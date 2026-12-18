@@ -10,7 +10,7 @@ namespace BungeoppangSim.Core
     public class Mold : MonoBehaviour
     {
         [SerializeField] private MoldSettings settings;
-        [Tooltip("꺼낼 때 생성할 붕어빵 프리팹 (비워두면 생성 안 함)")]
+        [Tooltip("꺼낼 때 생성할 붕어빵 프리팹 (필수)")]
         [SerializeField] private Bungeoppang bungeoppangPrefab;
         [Tooltip("붕어빵 생성 위치 (비워두면 틀 위)")]
         [SerializeField] private Transform spawnPoint;
@@ -47,7 +47,7 @@ namespace BungeoppangSim.Core
         public event Action<Mold> Flipped;
         /// <summary>(틀, 앞면이면 true) 한 면이 탐 기준을 처음 넘었을 때</summary>
         public event Action<Mold, bool> SideBurnt;
-        /// <summary>(틀, 결과 데이터, 생성된 오브젝트 또는 null)</summary>
+        /// <summary>(틀, 결과 데이터, 생성된 오브젝트)</summary>
         public event Action<Mold, BungeoppangData, Bungeoppang> TakenOut;
 
         private void Awake()
@@ -156,10 +156,18 @@ namespace BungeoppangSim.Core
         }
 
         // ---- 꺼내기 ----
-        /// <summary>틀에서 꺼냄. Baking(덜 익음 가능)/Done에서 가능. 틀은 Empty로 돌아감</summary>
-        public BungeoppangData TakeOut()
+        /// <summary>
+        /// 틀에서 꺼내 붕어빵 오브젝트를 생성해 돌려줌. Baking(덜 익음 가능)/Done에서 가능.
+        /// 틀은 Empty로 돌아감. 프리팹이 없으면 꺼내지 않고 null.
+        /// </summary>
+        public Bungeoppang TakeOut()
         {
             if (!enabled || !CanTakeOut) return null;
+            if (bungeoppangPrefab == null)
+            {
+                Debug.LogError($"[Mold] {name}: Bungeoppang 프리팹이 연결되지 않았습니다.", this);
+                return null;
+            }
 
             var data = new BungeoppangData
             {
@@ -170,18 +178,14 @@ namespace BungeoppangSim.Core
                 backDoneness = BackDoneness
             };
 
-            Bungeoppang spawned = null;
-            if (bungeoppangPrefab != null)
-            {
-                Transform at = spawnPoint != null ? spawnPoint : transform;
-                spawned = Instantiate(bungeoppangPrefab, at.position + Vector3.up * 0.3f, at.rotation);
-                spawned.Init(data);
-            }
+            Transform at = spawnPoint != null ? spawnPoint : transform;
+            Bungeoppang spawned = Instantiate(bungeoppangPrefab, at.position + Vector3.up * 0.3f, at.rotation);
+            spawned.Init(data);
 
             ResetValues();
             SetState(MoldState.Empty);
             TakenOut?.Invoke(this, data, spawned);
-            return data;
+            return spawned;
         }
 
         private void ResetValues()

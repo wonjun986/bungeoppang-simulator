@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 보온통. 칸 수만큼 붕어빵을 넣을 수 있고, 안에서는 천천히 식음 (CoolingSettings).
+    /// 칸 위치는 slotOrigin 기준 격자로 자동 배치. 드롭 판정용 Collider 필요.
+    /// </summary>
+    public class Warmer : MonoBehaviour, IBungeoppangReceiver
+    {
+        [SerializeField] private CoolingSettings cooling;
+        [Tooltip("첫 칸 위치 (비워두면 보온통 위치)")]
+        [SerializeField] private Transform slotOrigin;
+        [SerializeField] private int columns = 2;
+        [SerializeField] private float slotSpacing = 0.35f;
+
+        private readonly List<Bungeoppang> items = new List<Bungeoppang>();
+
+        public int Capacity { get; private set; }
+        public int Count => items.Count;
+        public bool IsFull => items.Count >= Capacity;
+        public IReadOnlyList<Bungeoppang> Items => items;
+
+        /// <summary>넣거나 뺐을 때</summary>
+        public event Action<Warmer> ContentsChanged;
+        /// <summary>꽉 차서 못 넣었을 때 (UI·FX 피드백용)</summary>
+        public event Action<Warmer, Bungeoppang> Rejected;
+        public event Action<Warmer> CapacityChanged;
+
+        private void Awake()
+        {
+            if (cooling == null)
+            {
+                Debug.LogError($"[Warmer] {name}: CoolingSettings가 연결되지 않았습니다.", this);
+                return;
+            }
+            Capacity = Mathf.Max(0, cooling.warmerStartCapacity);
+        }
+
+        public bool TryReceive(Bungeoppang b)
+        {
+            if (b == null || items.Contains(b)) return false;
+            if (IsFull)
+            {
+                Rejected?.Invoke(this, b);
+                return false;
+            }
+
+            items.Add(b);
+            b.SetWarmer(this);
+            LayoutSlots();
+            ContentsChanged?.Invoke(this);
+            return true;
+        }
+
+        /// <summary>붕어빵을 꺼냄 (드래그로 집을 때). 들어 있지 않으면 false</summary>
+        public bool Remove(Bungeoppang b)
+        {
+            if (!items.Remove(b)) return false;
+
+            b.SetWarmer(null);
+            LayoutSlots();
+            ContentsChanged?.Invoke(this);
+            return true;
+        }
+
+        /// <summary>칸 수 늘리기 (업그레이드용)</summary>
+        public void AddCapacity(int amount)
+        {
+            if (amount <= 0) return;
+            Capacity += amount;
+            CapacityChanged?.Invoke(this);
+        }
+
+        private void LayoutSlots()
+        {
+            Transform origin = slotOrigin != null ? slotOrigin : transform;
+            int cols = Mathf.Max(1, columns);
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i] == null) continue;
+                var local = new Vector3((i % cols) * slotSpacing, 0f, (i / cols) * slotSpacing);
+                items[i].transform.position = origin.TransformPoint(local);
+            }
+        }
+    }
+}

@@ -1,0 +1,224 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 마우스 입력 → Raycast로 대상 판정 → Mold/ToolStation/Bungeoppang 처리. 씬에 하나만 둠.
+    /// - 통 클릭: 도구 선택 (반죽 / 팥 / 슈크림)
+    /// - 반죽 도구로 틀 꾹 누르기: 반죽 붓기 (떼면 멈춤)
+    /// - 속 도구로 틀 클릭: 속 넣기
+    /// - 굽는 틀 클릭: 뒤집기 / 굽는 틀에서 드래그: 꺼내서 바로 들고 이동
+    /// - 붕어빵 드래그: 보온통·손님(IBungeoppangReceiver)에 놓으면 들어감, 빈 곳이면 가판대 위에 놓임
+    /// </summary>
+    public class InteractionController : MonoBehaviour
+    {
+        [SerializeField] private Camera cam;
+        [SerializeField] private LayerMask interactableLayers = ~0;
+        [SerializeField] private float maxRayDistance = 100f;
+        [Tooltip("이 픽셀 이상 움직이면 클릭이 아니라 드래그(꺼내기)")]
+        [SerializeField] private float dragThresholdPixels = 20f;
+
+        [Header("붕어빵 드래그")]
+        [Tooltip("가판대 윗면 높이 (월드 Y). 빈 곳에 놓으면 이 높이에 놓임")]
+        [SerializeField] private float counterHeight = 0.1f;
+        [Tooltip("들고 있을 때 가판대보다 띄우는 높이")]
+        [SerializeField] private float holdLift = 0.4f;
+
+        private Mold pouringMold;
+        private Mold pressedMold;
+        private Vector2 pressPosition;
+
+        private Bungeoppang held;
+        private Collider[] heldColliders;
+
+        public HandTool CurrentTool { get; private set; } = HandTool.None;
+        public Bungeoppang Held => held;
+        public bool IsDragging => held != null;
+
+        public event Action<HandTool> ToolChanged;
+        public event Action<Bungeoppang> DragStarted;
+        /// <summary>(붕어빵, 받은 대상 또는 null = 가판대 위에 놓임)</summary>
+        public event Action<Bungeoppang, IBungeoppangReceiver> DragEnded;
+
+        private void Awake()
+        {
+            if (cam == null) cam = Camera.main;
+        }
+
+        private void OnDisable()
+        {
+            if (pouringMold != null) pouringMold.EndPour();
+            pouringMold = null;
+            pressedMold = null;
+            if (held != null) PlaceOnCounter(held.transform.position);
+        }
+
+        private void Update()
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null || cam == null) return;
+
+            Vector2 pos = mouse.position.ReadValue();
+
+            if (mouse.leftButton.wasPressedThisFrame) OnPress(pos);
+
+            if (pressedMold != null && mouse.leftButton.isPressed &&
+                Vector2.Distance(pos, pressPosition) >= dragThresholdPixels)
+            {
+                Bungeoppang b = pressedMold.TakeOut();
+                pressedMold = null;
+                if (b != null) StartDrag(b);
+            }
+
+            if (held != null && TryGetCounterPoint(pos, out Vector3 point))
+            {
+                held.transform.position = point + Vector3.up * holdLift;
+            }
+
+            if (mouse.leftButton.wasReleasedThisFrame) OnRelease(pos);
+        }
+
+        public void SetTool(HandTool tool)
+        {
+            if (CurrentTool == tool) return;
+            CurrentTool = tool;
+            ToolChanged?.Invoke(tool);
+        }
+
+        private void OnPress(Vector2 screenPos)
+        {
+            if (!TryRaycast(screenPos, out RaycastHit hit)) return;
+
+            var station = hit.collider.GetComponentInParent<ToolStation>();
+            if (station != null)
+            {
+                SetTool(station.Tool);
+                return;
+            }
+
+            var bungeoppang = hit.collider.GetComponentInParent<Bungeoppang>();
+            if (bungeoppang != null)
+            {
+                if (bungeoppang.Warmer != null) bungeoppang.Warmer.Remove(bungeoppang);
+                StartDrag(bungeoppang);
+                return;
+            }
+
+            var mold = hit.collider.GetComponentInParent<Mold>();
+            if (mold == null) return;
+
+            if (CurrentTool == HandTool.Batter && mold.CanPour)
+            {
+                if (mold.BeginPour()) pouringMold = mold;
+            }
+            else if (CurrentTool.ToFilling() != FillingType.None && mold.CanAddFilling)
+            {
+                mold.AddFilling(CurrentTool.ToFilling());
+            }
+            else if (mold.CanFlip)
+            {
+                pressedMold = mold;
+                pressPosition = screenPos;
+            }
+        }
+
+        private void OnRelease(Vector2 screenPos)
+        {
+            if (pouringMold != null)
+            {
+                pouringMold.EndPour();
+                pouringMold = null;
+            }
+
+            if (pressedMold != null)
+            {
+                // 드래그 없이 뗌 = 클릭 → 뒤집기
+                pressedMold.Flip();
+                pressedMold = null;
+            }
+
+            if (held != null) Drop(screenPos);
+        }
+
+        // ---- 드래그 ----
+        private void StartDrag(Bungeoppang b)
+        {
+            held = b;
+            // 들고 있는 동안은 Raycast에 안 걸리게 (놓을 대상 판정용)
+            heldColliders = b.GetComponentsInChildren<Collider>();
+            SetHeldColliders(false);
+            b.NotifyPickedUp();
+            DragStarted?.Invoke(b);
+        }
+
+        private void Drop(Vector2 screenPos)
+        {
+            Bungeoppang b = held;
+            IBungeoppangReceiver receiver = null;
+
+            if (TryRaycast(screenPos, out RaycastHit hit))
+            {
+                var target = hit.collider.GetComponentInParent<IBungeoppangReceiver>();
+                if (target != null && target.TryReceive(b)) receiver = target;
+            }
+
+            if (receiver == null)
+            {
+                Vector3 point = TryGetCounterPoint(screenPos, out Vector3 p) ? p : b.transform.position;
+                PlaceOnCounter(point);
+            }
+            else
+            {
+                ReleaseHeld();
+            }
+
+            b.NotifyDropped();
+            DragEnded?.Invoke(b, receiver);
+        }
+
+        private void PlaceOnCounter(Vector3 point)
+        {
+            point.y = counterHeight;
+            held.transform.position = point;
+            ReleaseHeld();
+        }
+
+        private void ReleaseHeld()
+        {
+            SetHeldColliders(true);
+            held = null;
+            heldColliders = null;
+        }
+
+        private void SetHeldColliders(bool on)
+        {
+            if (heldColliders == null) return;
+            foreach (Collider c in heldColliders)
+            {
+                if (c != null) c.enabled = on;
+            }
+        }
+
+        // ---- 판정 ----
+        private bool TryRaycast(Vector2 screenPos, out RaycastHit hit)
+        {
+            Ray ray = cam.ScreenPointToRay(screenPos);
+            return Physics.Raycast(ray, out hit, maxRayDistance, interactableLayers);
+        }
+
+        private bool TryGetCounterPoint(Vector2 screenPos, out Vector3 point)
+        {
+            var plane = new Plane(Vector3.up, new Vector3(0f, counterHeight, 0f));
+            Ray ray = cam.ScreenPointToRay(screenPos);
+            if (plane.Raycast(ray, out float enter))
+            {
+                point = ray.GetPoint(enter);
+                return true;
+            }
+            point = default;
+            return false;
+        }
+    }
+}
