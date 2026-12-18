@@ -1,0 +1,43 @@
+using UnityEngine;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 꺼낸 붕어빵의 임시 시각 표현 (기본 도형용). Bungeoppang의 getter만 읽음.
+    /// 앞면 굽기 색 + 식을수록 회색빛으로.
+    /// </summary>
+    public class BungeoppangView : MonoBehaviour
+    {
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+        [SerializeField] private Bungeoppang bungeoppang;
+        [SerializeField] private Renderer bodyRenderer;
+        [Tooltip("굽기 색 기준 최대값 (MoldSettings.maxDoneness와 맞추기)")]
+        [SerializeField] private float maxDoneness = 1.5f;
+        [SerializeField] private Gradient donenessColor = DonenessColors.CreateDefault();
+        [SerializeField] private Color coldTint = new Color(0.55f, 0.6f, 0.65f);
+        [Tooltip("완전히 식었을 때 회색빛 섞는 정도")]
+        [SerializeField, Range(0f, 1f)] private float maxColdBlend = 0.5f;
+
+        private MaterialPropertyBlock block;
+
+        private void Awake()
+        {
+            if (bungeoppang == null) bungeoppang = GetComponentInParent<Bungeoppang>();
+            if (bodyRenderer == null) bodyRenderer = GetComponentInChildren<Renderer>();
+            block = new MaterialPropertyBlock();
+        }
+
+        private void LateUpdate()
+        {
+            if (bungeoppang == null || bungeoppang.Data == null || bodyRenderer == null) return;
+
+            Color baked = donenessColor.Evaluate(bungeoppang.FrontDoneness / maxDoneness);
+            Color c = Color.Lerp(baked, coldTint, (1f - bungeoppang.Temperature) * maxColdBlend);
+
+            bodyRenderer.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, c);
+            bodyRenderer.SetPropertyBlock(block);
+        }
+    }
+}
