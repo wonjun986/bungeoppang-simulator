@@ -11,7 +11,8 @@ namespace BungeoppangSim.Core
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         [SerializeField] private Bungeoppang bungeoppang;
-        [SerializeField] private Renderer bodyRenderer;
+        [Tooltip("비워두면 자식 Renderer 전부")]
+        [SerializeField] private Renderer[] bodyRenderers;
         [Tooltip("굽기 색 기준 최대값 (MoldSettings.maxDoneness와 맞추기)")]
         [SerializeField] private float maxDoneness = 1.5f;
         [SerializeField] private Gradient donenessColor = DonenessColors.CreateDefault();
@@ -24,20 +25,25 @@ namespace BungeoppangSim.Core
         private void Awake()
         {
             if (bungeoppang == null) bungeoppang = GetComponentInParent<Bungeoppang>();
-            if (bodyRenderer == null) bodyRenderer = GetComponentInChildren<Renderer>();
+            if (bodyRenderers == null || bodyRenderers.Length == 0)
+                bodyRenderers = GetComponentsInChildren<Renderer>();
             block = new MaterialPropertyBlock();
         }
 
         private void LateUpdate()
         {
-            if (bungeoppang == null || bungeoppang.Data == null || bodyRenderer == null) return;
+            if (bungeoppang == null || bungeoppang.Data == null) return;
 
             Color baked = donenessColor.Evaluate(bungeoppang.FrontDoneness / maxDoneness);
             Color c = Color.Lerp(baked, coldTint, (1f - bungeoppang.Temperature) * maxColdBlend);
 
-            bodyRenderer.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, c);
-            bodyRenderer.SetPropertyBlock(block);
+            foreach (Renderer r in bodyRenderers)
+            {
+                if (r == null) continue;
+                r.GetPropertyBlock(block);
+                block.SetColor(BaseColorId, c);
+                r.SetPropertyBlock(block);
+            }
         }
     }
 }

@@ -17,7 +17,8 @@ namespace BungeoppangSim.Core
         [Header("반죽")]
         [Tooltip("반죽량에 따라 Y 스케일이 바뀌는 오브젝트")]
         [SerializeField] private Transform batterVisual;
-        [SerializeField] private Renderer batterRenderer;
+        [Tooltip("굽기 색을 칠할 반죽 Renderer들 (몸통, 꼬리 등)")]
+        [SerializeField] private Renderer[] batterRenderers;
 
         [Header("속")]
         [SerializeField] private Renderer fillingRenderer;
@@ -58,11 +59,14 @@ namespace BungeoppangSim.Core
                 batterBaseScale.y * mold.BatterAmount,
                 batterBaseScale.z);
 
-            if (batterRenderer != null)
+            if (batterRenderers == null) return;
+
+            // 위에서 보이는 면 = 불에 닿지 않은 면
+            float visible = mold.FrontIsDown ? mold.BackDoneness : mold.FrontDoneness;
+            Color c = donenessColor.Evaluate(visible / mold.Settings.maxDoneness);
+            foreach (Renderer r in batterRenderers)
             {
-                // 위에서 보이는 면 = 불에 닿지 않은 면
-                float visible = mold.FrontIsDown ? mold.BackDoneness : mold.FrontDoneness;
-                SetColor(batterRenderer, donenessColor.Evaluate(visible / mold.Settings.maxDoneness));
+                if (r != null) SetColor(r, c);
             }
         }
 

@@ -14,7 +14,8 @@ namespace BungeoppangSim.Core
         [Tooltip("첫 칸 위치 (비워두면 보온통 위치)")]
         [SerializeField] private Transform slotOrigin;
         [SerializeField] private int columns = 2;
-        [SerializeField] private float slotSpacing = 0.35f;
+        [Tooltip("칸 간격 (x = 가로, y = 세로/깊이)")]
+        [SerializeField] private Vector2 slotSpacing = new Vector2(0.5f, 0.8f);
 
         private readonly List<Bungeoppang> items = new List<Bungeoppang>();
 
@@ -81,7 +82,7 @@ namespace BungeoppangSim.Core
             for (int i = 0; i < items.Count; i++)
             {
                 if (items[i] == null) continue;
-                var local = new Vector3((i % cols) * slotSpacing, 0f, (i / cols) * slotSpacing);
+                var local = new Vector3((i % cols) * slotSpacing.x, 0f, (i / cols) * slotSpacing.y);
                 items[i].transform.position = origin.TransformPoint(local);
             }
         }

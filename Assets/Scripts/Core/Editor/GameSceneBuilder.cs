@@ -1,0 +1,331 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace BungeoppangSim.Core.EditorTools
+{
+    /// <summary>
+    /// 메뉴 Bungeoppang > 게임 씬에 적용
+    /// 게임 씬(Assets/Scenes/SampleScene.unity)에 Unity 기본 도형으로 포장마차를 배치하고 스크립트까지 연결함.
+    /// 이 스크립트가 만드는 최상위 오브젝트(ManagedRoots)만 지우고 다시 만듦 →
+    /// 카메라·조명·Global Volume, 그리고 Codex가 추가한 UI 등 다른 오브젝트는 그대로 둠.
+    /// 설정 에셋(Assets/Data) 값은 이미 있으면 유지.
+    ///
+    /// 배치 (위에서 본 모습, 아래쪽이 플레이어·카메라):
+    ///         [ 손님 자리 1 ][ 손님 자리 2 ][ 손님 자리 3 ]
+    ///   [보온통]  [틀1][틀2][틀3][틀4]  [반죽·팥·슈크림] [돈통]
+    ///
+    /// 에디터를 닫은 상태에서 배치 모드로도 실행 가능:
+    ///   Unity -batchmode -projectPath . -executeMethod BungeoppangSim.Core.EditorTools.GameSceneBuilder.ApplyBatch -quit
+    /// </summary>
+    public static class GameSceneBuilder
+    {
+        private const string GameScenePath = "Assets/Scenes/SampleScene.unity";
+        private const string DataFolder = "Assets/Data";
+        private const string MaterialFolder = "Assets/Prefabs/Greybox/Materials";
+        private const string BungeoppangPrefabPath = "Assets/Prefabs/Bungeoppang.prefab";
+
+        /// <summary>이 스크립트가 관리하는 최상위 오브젝트 이름. 다시 적용하면 이것만 지우고 새로 만듦</summary>
+        private static readonly string[] ManagedRoots = { "Environment", "Stall", "CustomerSeats", "Input" };
+
+        // 가판대 윗면 = y 0
+        private const float MoldSpacing = 1.4f;
+        private const float BungeoppangHalfHeight = 0.08f;
+
+        // ---- 색 ----
+        private static readonly Color BatterColor = new Color(1f, 0.95f, 0.75f);
+        private static readonly Color RedBeanColor = new Color(0.35f, 0.12f, 0.1f);
+        private static readonly Color CustardColor = new Color(1f, 0.88f, 0.45f);
+        private static readonly Color IronColor = new Color(0.22f, 0.22f, 0.24f);
+        private static readonly Color CavityColor = new Color(0.1f, 0.1f, 0.11f);
+        private static readonly Color WoodColor = new Color(0.55f, 0.38f, 0.22f);
+        private static readonly Color CounterColor = new Color(0.62f, 0.45f, 0.3f);
+        private static readonly Color SteelColor = new Color(0.7f, 0.72f, 0.75f);
+        private static readonly Color WarmerInsideColor = new Color(0.25f, 0.2f, 0.18f);
+        private static readonly Color MoneyColor = new Color(0.3f, 0.6f, 0.35f);
+        private static readonly Color CustomerColor = new Color(0.6f, 0.75f, 0.95f);
+        private static readonly Color FloorColor = new Color(0.45f, 0.47f, 0.5f);
+        private static readonly Color BakedColor = new Color(0.95f, 0.65f, 0.2f);
+
+        [MenuItem("Bungeoppang/게임 씬에 적용")]
+        public static void ApplyFromMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Apply();
+        }
+
+        /// <summary>배치 모드(-executeMethod)용. 저장 확인 창 없이 바로 적용</summary>
+        public static void ApplyBatch()
+        {
+            Apply();
+        }
+
+        private static void Apply()
+        {
+            EnsureFolder("Assets", "Data");
+            EnsureFolder("Assets", "Prefabs");
+            EnsureFolder("Assets/Prefabs", "Greybox");
+            EnsureFolder("Assets/Prefabs/Greybox", "Materials");
+
+            var moldSettings = LoadOrCreate<MoldSettings>($"{DataFolder}/MoldSettings.asset");
+            var cooling = LoadOrCreate<CoolingSettings>($"{DataFolder}/CoolingSettings.asset");
+            Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
+
+            var scene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (System.Array.IndexOf(ManagedRoots, root.name) >= 0) Object.DestroyImmediate(root);
+            }
+
+            Camera cam = SetupCameraAndLight();
+            BuildEnvironment();
+            BuildStall(moldSettings, cooling, bungeoppangPrefab);
+            BuildCustomerSeats();
+            BuildInput(cam);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[게임 씬] {GameScenePath}에 포장마차 배치 완료. Play를 눌러 테스트하세요.");
+        }
+
+        // ---- 카메라 · 환경 ----
+        private static Camera SetupCameraAndLight()
+        {
+            Camera cam = Camera.main != null ? Camera.main : Object.FindAnyObjectByType<Camera>();
+            if (cam == null)
+            {
+                var go = new GameObject("Main Camera") { tag = "MainCamera" };
+                cam = go.AddComponent<Camera>();
+            }
+            cam.transform.SetPositionAndRotation(new Vector3(0f, 6f, -5.2f), Quaternion.Euler(50f, 0f, 0f));
+            cam.fieldOfView = 50f;
+
+            Light light = Object.FindAnyObjectByType<Light>();
+            if (light != null) light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            return cam;
+        }
+
+        private static void BuildEnvironment()
+        {
+            Transform env = Empty("Environment", null, Vector3.zero);
+            Prim(PrimitiveType.Plane, "Floor", env, new Vector3(0f, -1f, 0f), new Vector3(3f, 1f, 2f),
+                Mat("Floor", FloorColor));
+        }
+
+        // ---- 가판대 ----
+        private static void BuildStall(MoldSettings moldSettings, CoolingSettings cooling, Bungeoppang prefab)
+        {
+            Transform stall = Empty("Stall", null, Vector3.zero);
+
+            Prim(PrimitiveType.Cube, "Counter", stall, new Vector3(0f, -0.5f, 0f), new Vector3(9f, 1f, 2.4f),
+                Mat("Counter", CounterColor), keepCollider: true);
+
+            BuildWarmer(stall, new Vector3(-3.7f, 0f, 0f), cooling);
+
+            Transform molds = Empty("Molds", stall, Vector3.zero);
+            for (int i = 0; i < 4; i++)
+            {
+                float x = (i - 1.5f) * MoldSpacing;
+                BuildMold(i + 1, molds, new Vector3(x, 0f, 0f), moldSettings, prefab);
+            }
+
+            Transform stations = Empty("Stations", stall, Vector3.zero);
+            BuildStation(stations, "BatterStation", HandTool.Batter, new Vector3(3.25f, 0.2f, -0.7f), BatterColor);
+            BuildStation(stations, "RedBeanStation", HandTool.RedBean, new Vector3(3.25f, 0.2f, 0f), RedBeanColor);
+            BuildStation(stations, "CustardStation", HandTool.Custard, new Vector3(3.25f, 0.2f, 0.7f), CustardColor);
+
+            // 돈통: 12/26 손님·돈통 작업 때 스크립트 연결
+            Prim(PrimitiveType.Cube, "MoneyBox", stall, new Vector3(4.05f, 0.15f, 0f), new Vector3(0.6f, 0.3f, 0.6f),
+                Mat("MoneyBox", MoneyColor), keepCollider: true);
+        }
+
+        /// <summary>붕어빵 틀: 쇠판 + 물고기 모양 홈 + 손잡이 + 반죽(몸통·꼬리) + 속</summary>
+        private static void BuildMold(int index, Transform parent, Vector3 pos, MoldSettings settings, Bungeoppang prefab)
+        {
+            Transform root = Empty($"Mold{index}", parent, pos);
+            var mold = root.gameObject.AddComponent<Mold>();
+            var view = root.gameObject.AddComponent<MoldView>();
+
+            Material iron = Mat("MoldIron", IronColor);
+            Material cavity = Mat("MoldCavity", CavityColor);
+
+            // 클릭 판정은 쇠판 Collider 하나로
+            Prim(PrimitiveType.Cube, "Base", root, new Vector3(0f, 0.05f, 0f), new Vector3(1f, 0.1f, 1.4f),
+                iron, keepCollider: true);
+            Prim(PrimitiveType.Sphere, "CavityBody", root, new Vector3(0f, 0.1f, 0.1f), new Vector3(0.62f, 0.03f, 0.88f),
+                cavity);
+            Prim(PrimitiveType.Cube, "CavityTail", root, new Vector3(0f, 0.1f, -0.42f), new Vector3(0.32f, 0.03f, 0.32f),
+                cavity, euler: new Vector3(0f, 45f, 0f));
+            Prim(PrimitiveType.Cylinder, "Handle", root, new Vector3(0f, 0.08f, -0.95f), new Vector3(0.07f, 0.25f, 0.07f),
+                Mat("Wood", WoodColor), euler: new Vector3(90f, 0f, 0f));
+
+            // 반죽: 부모 Y 스케일이 반죽량에 따라 바뀜 (MoldView)
+            Material batterMat = Mat("Batter", BatterColor);
+            Transform batter = Empty("Batter", root, new Vector3(0f, 0.13f, 0f));
+            GameObject body = Prim(PrimitiveType.Sphere, "Body", batter, new Vector3(0f, 0f, 0.1f),
+                new Vector3(0.55f, 0.12f, 0.8f), batterMat);
+            GameObject tail = Prim(PrimitiveType.Cube, "Tail", batter, new Vector3(0f, 0f, -0.42f),
+                new Vector3(0.28f, 0.1f, 0.28f), batterMat, euler: new Vector3(0f, 45f, 0f));
+            batter.gameObject.SetActive(false);
+
+            GameObject filling = Prim(PrimitiveType.Sphere, "Filling", root, new Vector3(0f, 0.17f, 0.1f),
+                new Vector3(0.25f, 0.08f, 0.3f), Mat("Filling", RedBeanColor));
+            filling.SetActive(false);
+
+            var moldSo = new SerializedObject(mold);
+            Prop(moldSo, "settings").objectReferenceValue = settings;
+            Prop(moldSo, "bungeoppangPrefab").objectReferenceValue = prefab;
+            moldSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var viewSo = new SerializedObject(view);
+            Prop(viewSo, "mold").objectReferenceValue = mold;
+            Prop(viewSo, "batterVisual").objectReferenceValue = batter;
+            SerializedProperty renderers = Prop(viewSo, "batterRenderers");
+            renderers.arraySize = 2;
+            renderers.GetArrayElementAtIndex(0).objectReferenceValue = body.GetComponent<Renderer>();
+            renderers.GetArrayElementAtIndex(1).objectReferenceValue = tail.GetComponent<Renderer>();
+            Prop(viewSo, "fillingRenderer").objectReferenceValue = filling.GetComponent<Renderer>();
+            viewSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void BuildWarmer(Transform parent, Vector3 pos, CoolingSettings cooling)
+        {
+            Transform root = Empty("Warmer", parent, pos);
+            var box = root.gameObject.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.15f, 0f);
+            box.size = new Vector3(1.4f, 0.3f, 1.8f);
+            var warmer = root.gameObject.AddComponent<Warmer>();
+
+            Prim(PrimitiveType.Cube, "Box", root, new Vector3(0f, 0.15f, 0f), new Vector3(1.4f, 0.3f, 1.8f),
+                Mat("WarmerSteel", SteelColor));
+            Prim(PrimitiveType.Cube, "Inside", root, new Vector3(0f, 0.305f, 0f), new Vector3(1.25f, 0.01f, 1.65f),
+                Mat("WarmerInside", WarmerInsideColor));
+            Transform slotOrigin = Empty("SlotOrigin", root, new Vector3(-0.25f, 0.3f + BungeoppangHalfHeight, -0.4f));
+
+            var so = new SerializedObject(warmer);
+            Prop(so, "cooling").objectReferenceValue = cooling;
+            Prop(so, "slotOrigin").objectReferenceValue = slotOrigin;
+            Prop(so, "columns").intValue = 2;
+            Prop(so, "slotSpacing").vector2Value = new Vector2(0.5f, 0.8f);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void BuildStation(Transform parent, string name, HandTool tool, Vector3 pos, Color color)
+        {
+            GameObject go = Prim(PrimitiveType.Cylinder, name, parent, pos, new Vector3(0.5f, 0.2f, 0.5f),
+                Mat(name, color), keepCollider: true);
+            var station = go.AddComponent<ToolStation>();
+            var so = new SerializedObject(station);
+            Prop(so, "tool").enumValueIndex = (int)tool;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ---- 손님 자리 (12/26 손님 작업 때 스크립트 연결) ----
+        private static void BuildCustomerSeats()
+        {
+            Transform seats = Empty("CustomerSeats", null, Vector3.zero);
+            Material mat = Mat("Customer", CustomerColor);
+            for (int i = 0; i < 3; i++)
+            {
+                Prim(PrimitiveType.Capsule, $"CustomerSeat{i + 1}", seats, new Vector3((i - 1) * 2.5f, 0f, 2.4f),
+                    new Vector3(0.8f, 1f, 0.8f), mat, keepCollider: true);
+            }
+        }
+
+        private static void BuildInput(Camera cam)
+        {
+            Transform root = Empty("Input", null, Vector3.zero);
+            var input = root.gameObject.AddComponent<InteractionController>();
+            var so = new SerializedObject(input);
+            Prop(so, "cam").objectReferenceValue = cam;
+            Prop(so, "counterHeight").floatValue = BungeoppangHalfHeight;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ---- 붕어빵 프리팹 ----
+        private static Bungeoppang BuildBungeoppangPrefab(CoolingSettings cooling)
+        {
+            var root = new GameObject("Bungeoppang");
+            var box = root.AddComponent<BoxCollider>();
+            box.size = new Vector3(0.5f, 0.18f, 0.9f);
+            var b = root.AddComponent<Bungeoppang>();
+            root.AddComponent<BungeoppangView>();
+
+            Material mat = Mat("Bungeoppang", BakedColor);
+            Prim(PrimitiveType.Sphere, "Body", root.transform, new Vector3(0f, 0f, 0.08f),
+                new Vector3(0.45f, 0.14f, 0.65f), mat);
+            Prim(PrimitiveType.Cube, "Tail", root.transform, new Vector3(0f, 0f, -0.34f),
+                new Vector3(0.24f, 0.09f, 0.24f), mat, euler: new Vector3(0f, 45f, 0f));
+
+            var so = new SerializedObject(b);
+            Prop(so, "cooling").objectReferenceValue = cooling;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, BungeoppangPrefabPath);
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<Bungeoppang>();
+        }
+
+        // ---- 도우미 ----
+        private static GameObject Prim(PrimitiveType type, string name, Transform parent, Vector3 localPos,
+            Vector3 localScale, Material mat, bool keepCollider = false, Vector3? euler = null)
+        {
+            GameObject go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localEulerAngles = euler ?? Vector3.zero;
+            go.transform.localScale = localScale;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            if (!keepCollider) Object.DestroyImmediate(go.GetComponent<Collider>());
+            return go;
+        }
+
+        private static Transform Empty(string name, Transform parent, Vector3 localPos)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            return go.transform;
+        }
+
+        private static Material Mat(string name, Color color)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_BaseColor", color);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        private static void EnsureFolder(string parent, string name)
+        {
+            if (!AssetDatabase.IsValidFolder($"{parent}/{name}")) AssetDatabase.CreateFolder(parent, name);
+        }
+
+        private static SerializedProperty Prop(SerializedObject so, string name)
+        {
+            SerializedProperty p = so.FindProperty(name);
+            if (p == null)
+                throw new System.InvalidOperationException(
+                    $"[게임 씬] {so.targetObject.GetType().Name}에 '{name}' 필드가 없어요. 스크립트 필드 이름을 확인하세요.");
+            return p;
+        }
+    }
+}
