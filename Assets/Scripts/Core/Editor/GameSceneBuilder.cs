@@ -62,6 +62,10 @@ namespace BungeoppangSim.Core.EditorTools
 
         private static void Apply()
         {
+            // 씬을 먼저 열어야 함: OpenScene(Single)이 안 쓰는 에셋을 메모리에서 내려서,
+            // 그 전에 불러둔 설정 에셋·프리팹 참조가 비어버림 (씬에 {fileID: 0}으로 저장됨)
+            var scene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
+
             EnsureFolder("Assets", "Data");
             EnsureFolder("Assets", "Prefabs");
             EnsureFolder("Assets/Prefabs", "Greybox");
@@ -70,8 +74,8 @@ namespace BungeoppangSim.Core.EditorTools
             var moldSettings = LoadOrCreate<MoldSettings>($"{DataFolder}/MoldSettings.asset");
             var cooling = LoadOrCreate<CoolingSettings>($"{DataFolder}/CoolingSettings.asset");
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
-
-            var scene = EditorSceneManager.OpenScene(GameScenePath, OpenSceneMode.Single);
+            if (moldSettings == null || cooling == null || bungeoppangPrefab == null)
+                throw new System.InvalidOperationException("[게임 씬] 설정 에셋이나 붕어빵 프리팹을 불러오지 못했어요.");
             foreach (GameObject root in scene.GetRootGameObjects())
             {
                 if (System.Array.IndexOf(ManagedRoots, root.name) >= 0) Object.DestroyImmediate(root);
