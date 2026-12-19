@@ -81,10 +81,11 @@ namespace BungeoppangSim.Core.EditorTools
             var moneySettings = LoadOrCreate<MoneySettings>($"{DataFolder}/MoneySettings.asset");
             var daySettings = LoadOrCreate<DaySettings>($"{DataFolder}/DaySettings.asset");
             var upgradeSettings = LoadOrCreate<UpgradeSettings>($"{DataFolder}/UpgradeSettings.asset");
+            var cameraSettings = LoadOrCreate<CameraSettings>($"{DataFolder}/CameraSettings.asset");
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
             Money moneyPrefab = BuildMoneyPrefab(moneySettings);
-            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null ||
+            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null || cameraSettings == null ||
                 bungeoppangPrefab == null || customerPrefab == null || moneyPrefab == null)
                 throw new System.InvalidOperationException("[게임 씬] 설정 에셋이나 붕어빵 프리팹을 불러오지 못했어요.");
             foreach (GameObject root in scene.GetRootGameObjects())
@@ -92,7 +93,7 @@ namespace BungeoppangSim.Core.EditorTools
                 if (System.Array.IndexOf(ManagedRoots, root.name) >= 0) Object.DestroyImmediate(root);
             }
 
-            Camera cam = SetupCameraAndLight();
+            Camera cam = SetupCameraAndLight(cameraSettings);
             BuildEnvironment();
             MoneyBox moneyBox = BuildStall(moldSettings, cooling, bungeoppangPrefab);
             MoneyDropper dropper = BuildCustomers(customerSettings, customerPrefab, moneySettings, moneyBox, moneyPrefab);
@@ -106,7 +107,7 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // ---- 카메라 · 환경 ----
-        private static Camera SetupCameraAndLight()
+        private static Camera SetupCameraAndLight(CameraSettings settings)
         {
             Camera cam = Camera.main != null ? Camera.main : Object.FindAnyObjectByType<Camera>();
             if (cam == null)
@@ -114,8 +115,15 @@ namespace BungeoppangSim.Core.EditorTools
                 var go = new GameObject("Main Camera") { tag = "MainCamera" };
                 cam = go.AddComponent<Camera>();
             }
-            cam.transform.SetPositionAndRotation(new Vector3(0f, 6f, -5.2f), Quaternion.Euler(50f, 0f, 0f));
-            cam.fieldOfView = 50f;
+            // 1인칭: 가판대 뒤 눈높이에서 정면 아래를 봄, 오른쪽 버튼 드래그로 고개 돌리기
+            cam.transform.SetPositionAndRotation(settings.eyePosition, Quaternion.Euler(settings.startPitch, 0f, 0f));
+            cam.fieldOfView = settings.fieldOfView;
+            cam.nearClipPlane = 0.05f;
+            var look = cam.GetComponent<FirstPersonCamera>();
+            if (look == null) look = cam.gameObject.AddComponent<FirstPersonCamera>();
+            var so = new SerializedObject(look);
+            Prop(so, "settings").objectReferenceValue = settings;
+            so.ApplyModifiedPropertiesWithoutUndo();
 
             Light light = Object.FindAnyObjectByType<Light>();
             if (light != null) light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
