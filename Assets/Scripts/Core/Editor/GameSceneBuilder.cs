@@ -25,6 +25,7 @@ namespace BungeoppangSim.Core.EditorTools
         private const string MaterialFolder = "Assets/Prefabs/Greybox/Materials";
         private const string BungeoppangPrefabPath = "Assets/Prefabs/Bungeoppang.prefab";
         private const string CustomerPrefabPath = "Assets/Prefabs/Customer.prefab";
+        private const string MoneyPrefabPath = "Assets/Prefabs/Money.prefab";
 
         /// <summary>이 스크립트가 관리하는 최상위 오브젝트 이름. 다시 적용하면 이것만 지우고 새로 만듦</summary>
         // "CustomerSeats"는 예전 이름 (도형만 있던 손님 자리). 다시 적용할 때 지우려고 남겨둠
@@ -45,6 +46,7 @@ namespace BungeoppangSim.Core.EditorTools
         private static readonly Color SteelColor = new Color(0.7f, 0.72f, 0.75f);
         private static readonly Color WarmerInsideColor = new Color(0.25f, 0.2f, 0.18f);
         private static readonly Color MoneyColor = new Color(0.3f, 0.6f, 0.35f);
+        private static readonly Color CoinColor = new Color(1f, 0.8f, 0.25f);
         private static readonly Color CustomerColor = new Color(0.6f, 0.75f, 0.95f);
         private static readonly Color FloorColor = new Color(0.45f, 0.47f, 0.5f);
         private static readonly Color BakedColor = new Color(0.95f, 0.65f, 0.2f);
@@ -76,10 +78,12 @@ namespace BungeoppangSim.Core.EditorTools
             var moldSettings = LoadOrCreate<MoldSettings>($"{DataFolder}/MoldSettings.asset");
             var cooling = LoadOrCreate<CoolingSettings>($"{DataFolder}/CoolingSettings.asset");
             var customerSettings = LoadOrCreate<CustomerSettings>($"{DataFolder}/CustomerSettings.asset");
+            var moneySettings = LoadOrCreate<MoneySettings>($"{DataFolder}/MoneySettings.asset");
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
-            if (moldSettings == null || cooling == null || customerSettings == null ||
-                bungeoppangPrefab == null || customerPrefab == null)
+            Money moneyPrefab = BuildMoneyPrefab(moneySettings);
+            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null ||
+                bungeoppangPrefab == null || customerPrefab == null || moneyPrefab == null)
                 throw new System.InvalidOperationException("[게임 씬] 설정 에셋이나 붕어빵 프리팹을 불러오지 못했어요.");
             foreach (GameObject root in scene.GetRootGameObjects())
             {
@@ -88,8 +92,8 @@ namespace BungeoppangSim.Core.EditorTools
 
             Camera cam = SetupCameraAndLight();
             BuildEnvironment();
-            BuildStall(moldSettings, cooling, bungeoppangPrefab);
-            BuildCustomers(customerSettings, customerPrefab);
+            MoneyBox moneyBox = BuildStall(moldSettings, cooling, bungeoppangPrefab);
+            BuildCustomers(customerSettings, customerPrefab, moneySettings, moneyBox, moneyPrefab);
             BuildInput(cam);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -123,7 +127,7 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // ---- 가판대 ----
-        private static void BuildStall(MoldSettings moldSettings, CoolingSettings cooling, Bungeoppang prefab)
+        private static MoneyBox BuildStall(MoldSettings moldSettings, CoolingSettings cooling, Bungeoppang prefab)
         {
             Transform stall = Empty("Stall", null, Vector3.zero);
 
@@ -144,9 +148,45 @@ namespace BungeoppangSim.Core.EditorTools
             BuildStation(stations, "RedBeanStation", HandTool.RedBean, new Vector3(3.25f, 0.2f, 0f), RedBeanColor);
             BuildStation(stations, "CustardStation", HandTool.Custard, new Vector3(3.25f, 0.2f, 0.7f), CustardColor);
 
-            // 돈통: 12/26 손님·돈통 작업 때 스크립트 연결
-            Prim(PrimitiveType.Cube, "MoneyBox", stall, new Vector3(4.05f, 0.15f, 0f), new Vector3(0.6f, 0.3f, 0.6f),
+            return BuildMoneyBox(stall, new Vector3(4.05f, 0f, 0f));
+        }
+
+        // ---- 돈 ----
+        /// <summary>돈통: 초록 상자 + 돈이 날아와 들어가는 지점</summary>
+        private static MoneyBox BuildMoneyBox(Transform parent, Vector3 pos)
+        {
+            Transform root = Empty("MoneyBox", parent, pos);
+            Prim(PrimitiveType.Cube, "Box", root, new Vector3(0f, 0.15f, 0f), new Vector3(0.6f, 0.3f, 0.6f),
                 Mat("MoneyBox", MoneyColor), keepCollider: true);
+            Transform drop = Empty("DropPoint", root, new Vector3(0f, 0.35f, 0f));
+            var box = root.gameObject.AddComponent<MoneyBox>();
+
+            var so = new SerializedObject(box);
+            Prop(so, "dropPoint").objectReferenceValue = drop;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return box;
+        }
+
+        /// <summary>돈 프리팹: 동전 더미(원기둥). 금액이 클수록 높게 쌓임</summary>
+        private static Money BuildMoneyPrefab(MoneySettings settings)
+        {
+            var root = new GameObject("Money");
+            var col = root.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, 0.12f, 0f);
+            col.size = new Vector3(0.45f, 0.3f, 0.45f);
+            var money = root.AddComponent<Money>();
+
+            GameObject coins = Prim(PrimitiveType.Cylinder, "CoinStack", root.transform, new Vector3(0f, 0.025f, 0f),
+                new Vector3(0.36f, 0.025f, 0.36f), Mat("Coin", CoinColor));
+
+            var so = new SerializedObject(money);
+            Prop(so, "settings").objectReferenceValue = settings;
+            Prop(so, "coinStack").objectReferenceValue = coins.transform;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, MoneyPrefabPath);
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<Money>();
         }
 
         /// <summary>붕어빵 틀: 쇠판 + 물고기 모양 홈 + 손잡이 + 반죽(몸통·꼬리) + 속</summary>
@@ -231,8 +271,9 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // ---- 손님 ----
-        /// <summary>손님 자리 3개 + 스포너. 손님은 Play 중에 빈 자리로 옴</summary>
-        private static void BuildCustomers(CustomerSettings settings, Customer prefab)
+        /// <summary>손님 자리 3개 + 스포너 + 돈 놓기. 손님은 Play 중에 빈 자리로 옴</summary>
+        private static void BuildCustomers(CustomerSettings settings, Customer prefab,
+            MoneySettings moneySettings, MoneyBox moneyBox, Money moneyPrefab)
         {
             Transform root = Empty("Customers", null, Vector3.zero);
             var spawner = root.gameObject.AddComponent<CustomerSpawner>();
@@ -251,6 +292,16 @@ namespace BungeoppangSim.Core.EditorTools
             for (int i = 0; i < seats.Length; i++)
                 seatProp.GetArrayElementAtIndex(i).objectReferenceValue = seats[i];
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            // 손님이 떠나면 자리 앞 가판대 끝에 돈을 놓음
+            var dropper = root.gameObject.AddComponent<MoneyDropper>();
+            var dso = new SerializedObject(dropper);
+            Prop(dso, "settings").objectReferenceValue = moneySettings;
+            Prop(dso, "spawner").objectReferenceValue = spawner;
+            Prop(dso, "moneyBox").objectReferenceValue = moneyBox;
+            Prop(dso, "moneyPrefab").objectReferenceValue = moneyPrefab;
+            Prop(dso, "counterTopY").floatValue = 0f;
+            dso.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>손님 프리팹: 캡슐 몸 + 인내심 막대 + 주문 아이콘 자리</summary>
