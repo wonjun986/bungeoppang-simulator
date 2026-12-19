@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 손님 자리(seats)가 비어 있으면 일정 간격으로 손님을 데려옴.
+    /// 하루 진행(12/27)에서 StartSpawning / StopSpawning으로 켜고 끔.
+    /// </summary>
+    public class CustomerSpawner : MonoBehaviour
+    {
+        [SerializeField] private CustomerSettings settings;
+        [SerializeField] private Customer customerPrefab;
+        [SerializeField] private Transform[] seats;
+        [Tooltip("시작하자마자 손님을 받을지 (하루 진행이 생기면 끄고 그쪽에서 호출)")]
+        [SerializeField] private bool spawnOnStart = true;
+
+        private Customer[] occupants;
+        private float timer;
+
+        public bool IsSpawning { get; private set; }
+        public int SeatCount => seats != null ? seats.Length : 0;
+
+        public event Action<Customer> CustomerArrived;
+        public event Action<Customer, CustomerResult> CustomerLeft;
+
+        private void Awake()
+        {
+            occupants = new Customer[SeatCount];
+            if (settings == null || customerPrefab == null)
+            {
+                Debug.LogError($"[CustomerSpawner] {name}: CustomerSettings 또는 손님 프리팹이 연결되지 않았습니다.", this);
+                enabled = false;
+            }
+        }
+
+        private void Start()
+        {
+            if (spawnOnStart) StartSpawning();
+        }
+
+        public void StartSpawning()
+        {
+            IsSpawning = true;
+            timer = settings.firstSpawnDelay;
+        }
+
+        public void StopSpawning()
+        {
+            IsSpawning = false;
+        }
+
+        /// <summary>자리에 앉아 있는 손님 (없으면 null)</summary>
+        public Customer GetCustomerAt(int seat) => occupants[seat];
+
+        private void Update()
+        {
+            if (!IsSpawning) return;
+
+            timer -= Time.deltaTime;
+            if (timer > 0f) return;
+
+            // 자리가 꽉 찼으면 잠깐 뒤 다시 확인
+            timer = TrySpawn()
+                ? UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax)
+                : 0.5f;
+        }
+
+        private bool TrySpawn()
+        {
+            var free = new List<int>();
+            for (int i = 0; i < occupants.Length; i++)
+            {
+                if (occupants[i] == null && seats[i] != null) free.Add(i);
+            }
+            if (free.Count == 0) return false;
+
+            int seat = free[UnityEngine.Random.Range(0, free.Count)];
+            Customer c = Instantiate(customerPrefab, seats[seat].position, seats[seat].rotation, transform);
+            c.Init(Order.CreateRandom(settings.minOrder, settings.maxOrder));
+            c.Left += OnCustomerLeft;
+            occupants[seat] = c;
+            CustomerArrived?.Invoke(c);
+            return true;
+        }
+
+        private void OnCustomerLeft(Customer c, CustomerResult result)
+        {
+            c.Left -= OnCustomerLeft;
+            int seat = Array.IndexOf(occupants, c);
+            if (seat >= 0) occupants[seat] = null;
+            CustomerLeft?.Invoke(c, result);
+        }
+    }
+}
