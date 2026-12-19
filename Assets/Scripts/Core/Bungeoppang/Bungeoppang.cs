@@ -52,7 +52,9 @@ namespace BungeoppangSim.Core
         {
             if (cooling == null) return;
 
-            Temperature = Mathf.Max(0f, Temperature - cooling.CoolRate(InWarmer) * Time.deltaTime);
+            // 보온통 업그레이드: 식는 시간이 길어짐 = 식는 속도를 나눔
+            float rate = cooling.CoolRate(InWarmer) / (InWarmer ? Mathf.Max(0.01f, GameModifiers.WarmerCooldown) : 1f);
+            Temperature = Mathf.Max(0f, Temperature - rate * Time.deltaTime);
             if (!coldNotified && IsCold)
             {
                 coldNotified = true;

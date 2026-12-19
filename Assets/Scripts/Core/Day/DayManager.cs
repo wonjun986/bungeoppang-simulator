@@ -7,7 +7,8 @@ namespace BungeoppangSim.Core
     /// <summary>
     /// 하루 진행: 영업(3분) → 마감(새 손님 없음, 남은 손님 대기, 돈 챙길 시간) → 결과 → 다음 날 / 엔딩.
     /// 날마다 목표 매출을 못 채우면 폐업(Bankrupt), 마지막 날까지 채우면 클리어(Cleared).
-    /// 결과 화면·다음 날 버튼·엔딩 화면은 Codex UI가 이벤트를 받아 표시하고 StartNextDay / RestartGame을 호출.
+    /// 결과 화면·엔딩 화면은 Codex UI가 이벤트를 받아 표시. 하루 결과 뒤에는 업그레이드를 고르면(UpgradeManager.Choose)
+    /// 다음 날이 시작됨. 다시 하기는 RestartGame.
     /// </summary>
     public class DayManager : MonoBehaviour
     {
@@ -33,6 +34,8 @@ namespace BungeoppangSim.Core
             ? TimeRemaining / settings.dayLengthSeconds : 0f;
         public int TodaySales => moneyBox != null ? moneyBox.Total : 0;
         public int TodayTarget => settings != null ? settings.TargetFor(Day) : 0;
+        /// <summary>true면 업그레이드를 고를 때까지 다음 날을 시작하지 않음 (UpgradeManager가 켜고 끔)</summary>
+        public bool WaitingForUpgrade { get; set; }
         /// <summary>가장 최근에 끝난 날의 결과 (없으면 null)</summary>
         public DayResult LastResult { get; private set; }
 
@@ -98,6 +101,7 @@ namespace BungeoppangSim.Core
         public bool StartNextDay()
         {
             if (!enabled || (Phase != GamePhase.NotStarted && Phase != GamePhase.DayResult)) return false;
+            if (WaitingForUpgrade) return false; // 업그레이드를 먼저 고르기 (UpgradeManager.Choose가 다음 날을 시작)
 
             Day++;
             happyToday = 0;
