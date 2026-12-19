@@ -39,6 +39,8 @@ namespace BungeoppangSim.Core
         private Warmer pickupWarmer;
 
         public HandTool CurrentTool { get; private set; } = HandTool.None;
+        /// <summary>false면 마우스 입력을 무시 (영업 시간이 아닐 때, DayManager가 끔)</summary>
+        public bool InputEnabled { get; set; } = true;
         public Bungeoppang Held => held;
         public bool IsDragging => held != null;
 
@@ -54,16 +56,28 @@ namespace BungeoppangSim.Core
 
         private void OnDisable()
         {
+            CancelInteraction();
+        }
+
+        /// <summary>붓기·누르기·드래그 중인 조작을 끝냄 (들고 있던 붕어빵은 가판대 위에 놓임)</summary>
+        public void CancelInteraction()
+        {
             if (pouringMold != null) pouringMold.EndPour();
             pouringMold = null;
             pressedMold = null;
-            if (held != null) PlaceOnCounter(held.transform.position);
+            if (held != null)
+            {
+                Bungeoppang b = held;
+                PlaceOnCounter(held.transform.position);
+                b.NotifyDropped();
+                DragEnded?.Invoke(b, null);
+            }
         }
 
         private void Update()
         {
             Mouse mouse = Mouse.current;
-            if (mouse == null || cam == null) return;
+            if (!InputEnabled || mouse == null || cam == null) return;
 
             Vector2 pos = mouse.position.ReadValue();
 

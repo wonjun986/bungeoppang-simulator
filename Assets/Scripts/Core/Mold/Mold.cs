@@ -188,6 +188,18 @@ namespace BungeoppangSim.Core
             return spawned;
         }
 
+        /// <summary>틀을 빈 틀로 되돌림 (하루 끝 정리). 붓는 중이면 멈춤</summary>
+        public void Clear()
+        {
+            if (IsPouring)
+            {
+                IsPouring = false;
+                PourEnded?.Invoke(this);
+            }
+            ResetValues();
+            SetState(MoldState.Empty);
+        }
+
         private void ResetValues()
         {
             BatterAmount = 0f;

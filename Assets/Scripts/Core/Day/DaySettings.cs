@@ -1,0 +1,32 @@
+using UnityEngine;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>하루 진행 조정 수치. 에셋은 Assets/Data에 생성 (Create > Bungeoppang > Day Settings)</summary>
+    [CreateAssetMenu(fileName = "DaySettings", menuName = "Bungeoppang/Day Settings")]
+    public class DaySettings : ScriptableObject
+    {
+        [Header("하루")]
+        [Tooltip("하루 장사 시간 (초). 끝나면 새 손님이 안 옴")]
+        public float dayLengthSeconds = 180f;
+        [Tooltip("마감 후 마지막 손님이 떠난 다음, 가판대 돈을 챙길 시간 (초). 돈을 다 챙기면 바로 끝남")]
+        public float moneyGraceSeconds = 5f;
+
+        [Header("목표 매출 (하루 수 = 배열 길이)")]
+        [Tooltip("날마다 목표 매출. 못 채우면 폐업, 마지막 날까지 채우면 클리어")]
+        public int[] dailyTargets = { 6000, 9000, 12000, 15000, 18000 };
+
+        [Header("시작")]
+        [Tooltip("Play를 누르면 1일차를 바로 시작 (타이틀 화면이 생기면 끄고 UI에서 StartNextDay 호출)")]
+        public bool autoStartFirstDay = true;
+
+        public int DayCount => dailyTargets != null ? dailyTargets.Length : 0;
+
+        /// <summary>1부터 세는 날의 목표 매출</summary>
+        public int TargetFor(int day)
+        {
+            if (DayCount == 0) return 0;
+            return dailyTargets[Mathf.Clamp(day - 1, 0, DayCount - 1)];
+        }
+    }
+}

@@ -6,21 +6,35 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 손님 자리(seats)가 비어 있으면 일정 간격으로 손님을 데려옴.
-    /// 하루 진행(12/27)에서 StartSpawning / StopSpawning으로 켜고 끔.
+    /// 하루 진행(DayManager)이 StartSpawning / StopSpawning으로 켜고 끔.
     /// </summary>
     public class CustomerSpawner : MonoBehaviour
     {
         [SerializeField] private CustomerSettings settings;
         [SerializeField] private Customer customerPrefab;
         [SerializeField] private Transform[] seats;
-        [Tooltip("시작하자마자 손님을 받을지 (하루 진행이 생기면 끄고 그쪽에서 호출)")]
-        [SerializeField] private bool spawnOnStart = true;
+        [Tooltip("시작하자마자 손님을 받을지. 하루 진행(DayManager)이 있으면 끄고 그쪽에서 StartSpawning 호출")]
+        [SerializeField] private bool spawnOnStart = false;
 
         private Customer[] occupants;
         private float timer;
 
         public bool IsSpawning { get; private set; }
         public int SeatCount => seats != null ? seats.Length : 0;
+        /// <summary>지금 자리에 있는 손님 수 (떠나는 중인 손님은 빠짐)</summary>
+        public int ActiveCount
+        {
+            get
+            {
+                int n = 0;
+                if (occupants == null) return 0;
+                foreach (Customer c in occupants)
+                {
+                    if (c != null) n++;
+                }
+                return n;
+            }
+        }
 
         public event Action<Customer> CustomerArrived;
         public event Action<Customer, CustomerResult> CustomerLeft;

@@ -1,0 +1,202 @@
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 하루 진행: 영업(3분) → 마감(새 손님 없음, 남은 손님 대기, 돈 챙길 시간) → 결과 → 다음 날 / 엔딩.
+    /// 날마다 목표 매출을 못 채우면 폐업(Bankrupt), 마지막 날까지 채우면 클리어(Cleared).
+    /// 결과 화면·다음 날 버튼·엔딩 화면은 Codex UI가 이벤트를 받아 표시하고 StartNextDay / RestartGame을 호출.
+    /// </summary>
+    public class DayManager : MonoBehaviour
+    {
+        [SerializeField] private DaySettings settings;
+        [SerializeField] private CustomerSpawner spawner;
+        [SerializeField] private MoneyBox moneyBox;
+        [SerializeField] private MoneyDropper moneyDropper;
+        [SerializeField] private InteractionController input;
+
+        private float graceTimer;
+        private int happyToday;
+        private int angryToday;
+
+        public DaySettings Settings => settings;
+        public GamePhase Phase { get; private set; } = GamePhase.NotStarted;
+        /// <summary>1부터 셈. 시작 전이면 0</summary>
+        public int Day { get; private set; }
+        public int DayCount => settings != null ? settings.DayCount : 0;
+        /// <summary>영업 남은 시간 (초). 마감 이후 0</summary>
+        public float TimeRemaining { get; private set; }
+        /// <summary>영업 남은 시간 비율 1 → 0</summary>
+        public float TimeRemaining01 => settings != null && settings.dayLengthSeconds > 0f
+            ? TimeRemaining / settings.dayLengthSeconds : 0f;
+        public int TodaySales => moneyBox != null ? moneyBox.Total : 0;
+        public int TodayTarget => settings != null ? settings.TargetFor(Day) : 0;
+        /// <summary>가장 최근에 끝난 날의 결과 (없으면 null)</summary>
+        public DayResult LastResult { get; private set; }
+
+        /// <summary>(이전 단계, 새 단계)</summary>
+        public event Action<GamePhase, GamePhase> PhaseChanged;
+        /// <summary>(몇 일차, 목표 매출)</summary>
+        public event Action<int, int> DayStarted;
+        /// <summary>영업 시간이 끝나 마감 시작 (새 손님 안 옴)</summary>
+        public event Action<int> ClosingStarted;
+        /// <summary>하루가 끝남 (통과·실패 모두). 그다음 GameCleared나 GameOver가 올 수 있음</summary>
+        public event Action<DayResult> DayEnded;
+        public event Action<DayResult> GameCleared;
+        public event Action<DayResult> GameOver;
+
+        private void Awake()
+        {
+            if (settings == null || spawner == null || moneyBox == null || moneyDropper == null || input == null)
+            {
+                Debug.LogError($"[DayManager] {name}: 설정·스포너·돈통·MoneyDropper·입력 중 연결 안 된 것이 있습니다.", this);
+                enabled = false;
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (spawner != null) spawner.CustomerLeft += OnCustomerLeft;
+        }
+
+        private void OnDisable()
+        {
+            if (spawner != null) spawner.CustomerLeft -= OnCustomerLeft;
+        }
+
+        private void Start()
+        {
+            if (!enabled) return;
+            spawner.StopSpawning();
+            input.InputEnabled = false;
+            if (settings.autoStartFirstDay) StartNextDay();
+        }
+
+        private void Update()
+        {
+            if (Phase == GamePhase.Open)
+            {
+                TimeRemaining = Mathf.Max(0f, TimeRemaining - Time.deltaTime);
+                if (TimeRemaining <= 0f) BeginClosing();
+            }
+            else if (Phase == GamePhase.Closing)
+            {
+                if (spawner.ActiveCount > 0) return; // 남은 손님 대기
+
+                // 손님이 다 떠나면 가판대 돈을 챙길 시간을 줌. 다 챙기면 바로 끝
+                bool moneyLeft = moneyDropper.OnCounter.Count > 0 || moneyDropper.InFlightCount > 0;
+                graceTimer -= Time.deltaTime;
+                if (!moneyLeft || graceTimer <= 0f) EndDay();
+            }
+        }
+
+        // ---- UI가 부르는 것 ----
+        /// <summary>다음 날 시작 (1일차 시작 포함). 시작 전이거나 하루 결과 화면일 때만 가능</summary>
+        [ContextMenu("다음 날 시작")]
+        public bool StartNextDay()
+        {
+            if (!enabled || (Phase != GamePhase.NotStarted && Phase != GamePhase.DayResult)) return false;
+
+            Day++;
+            happyToday = 0;
+            angryToday = 0;
+            moneyBox.ResetTotal();
+            TimeRemaining = settings.dayLengthSeconds;
+            input.InputEnabled = true;
+            spawner.StartSpawning();
+            SetPhase(GamePhase.Open);
+            DayStarted?.Invoke(Day, TodayTarget);
+            return true;
+        }
+
+        /// <summary>처음부터 다시 (엔딩 화면의 다시 하기). 씬을 다시 불러옴</summary>
+        public void RestartGame()
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        /// <summary>남은 영업 시간을 0으로 (테스트·시연용: Inspector 우클릭 메뉴)</summary>
+        [ContextMenu("영업 시간 바로 끝내기")]
+        public void SkipToClosing()
+        {
+            if (Phase == GamePhase.Open) TimeRemaining = 0f;
+        }
+
+        // ---- 진행 ----
+        private void BeginClosing()
+        {
+            TimeRemaining = 0f;
+            graceTimer = settings.moneyGraceSeconds;
+            spawner.StopSpawning();
+            SetPhase(GamePhase.Closing);
+            ClosingStarted?.Invoke(Day);
+        }
+
+        private void EndDay()
+        {
+            input.CancelInteraction();
+            input.InputEnabled = false;
+
+            int lost = moneyDropper.ClearUncollected();
+            ClearStall();
+
+            int sales = moneyBox.Total;
+            int target = TodayTarget;
+            var result = new DayResult
+            {
+                day = Day,
+                sales = sales,
+                target = target,
+                passed = sales >= target,
+                isFinalDay = Day >= DayCount,
+                uncollectedLost = lost,
+                happyCustomers = happyToday,
+                angryCustomers = angryToday
+            };
+            LastResult = result;
+
+            if (!result.passed)
+            {
+                SetPhase(GamePhase.Bankrupt);
+                DayEnded?.Invoke(result);
+                GameOver?.Invoke(result);
+            }
+            else if (result.isFinalDay)
+            {
+                SetPhase(GamePhase.Cleared);
+                DayEnded?.Invoke(result);
+                GameCleared?.Invoke(result);
+            }
+            else
+            {
+                SetPhase(GamePhase.DayResult);
+                DayEnded?.Invoke(result);
+            }
+        }
+
+        /// <summary>틀은 빈 틀로, 보온통·가판대의 붕어빵은 모두 없앰</summary>
+        private void ClearStall()
+        {
+            foreach (Mold m in FindObjectsByType<Mold>(FindObjectsInactive.Exclude)) m.Clear();
+            foreach (Warmer w in FindObjectsByType<Warmer>(FindObjectsInactive.Exclude)) w.ClearAll();
+            foreach (Bungeoppang b in FindObjectsByType<Bungeoppang>(FindObjectsInactive.Exclude)) Destroy(b.gameObject);
+        }
+
+        private void OnCustomerLeft(Customer c, CustomerResult r)
+        {
+            if (r == null) return;
+            if (r.completed) happyToday++;
+            else angryToday++;
+        }
+
+        private void SetPhase(GamePhase next)
+        {
+            if (Phase == next) return;
+            GamePhase prev = Phase;
+            Phase = next;
+            PhaseChanged?.Invoke(prev, next);
+        }
+    }
+}
