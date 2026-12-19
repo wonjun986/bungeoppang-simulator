@@ -67,6 +67,18 @@ namespace BungeoppangSim.Core
             return true;
         }
 
+        /// <summary>들어 있는 붕어빵을 전부 없앰 (하루 끝 정리)</summary>
+        public void ClearAll()
+        {
+            if (items.Count == 0) return;
+            foreach (Bungeoppang b in items)
+            {
+                if (b != null) Destroy(b.gameObject);
+            }
+            items.Clear();
+            ContentsChanged?.Invoke(this);
+        }
+
         /// <summary>칸 수 늘리기 (업그레이드용)</summary>
         public void AddCapacity(int amount)
         {

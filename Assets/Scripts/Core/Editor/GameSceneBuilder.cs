@@ -29,7 +29,7 @@ namespace BungeoppangSim.Core.EditorTools
 
         /// <summary>이 스크립트가 관리하는 최상위 오브젝트 이름. 다시 적용하면 이것만 지우고 새로 만듦</summary>
         // "CustomerSeats"는 예전 이름 (도형만 있던 손님 자리). 다시 적용할 때 지우려고 남겨둠
-        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input" };
+        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game" };
 
         // 가판대 윗면 = y 0
         private const float MoldSpacing = 1.4f;
@@ -79,10 +79,11 @@ namespace BungeoppangSim.Core.EditorTools
             var cooling = LoadOrCreate<CoolingSettings>($"{DataFolder}/CoolingSettings.asset");
             var customerSettings = LoadOrCreate<CustomerSettings>($"{DataFolder}/CustomerSettings.asset");
             var moneySettings = LoadOrCreate<MoneySettings>($"{DataFolder}/MoneySettings.asset");
+            var daySettings = LoadOrCreate<DaySettings>($"{DataFolder}/DaySettings.asset");
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
             Money moneyPrefab = BuildMoneyPrefab(moneySettings);
-            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null ||
+            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null ||
                 bungeoppangPrefab == null || customerPrefab == null || moneyPrefab == null)
                 throw new System.InvalidOperationException("[게임 씬] 설정 에셋이나 붕어빵 프리팹을 불러오지 못했어요.");
             foreach (GameObject root in scene.GetRootGameObjects())
@@ -93,8 +94,9 @@ namespace BungeoppangSim.Core.EditorTools
             Camera cam = SetupCameraAndLight();
             BuildEnvironment();
             MoneyBox moneyBox = BuildStall(moldSettings, cooling, bungeoppangPrefab);
-            BuildCustomers(customerSettings, customerPrefab, moneySettings, moneyBox, moneyPrefab);
-            BuildInput(cam);
+            MoneyDropper dropper = BuildCustomers(customerSettings, customerPrefab, moneySettings, moneyBox, moneyPrefab);
+            InteractionController input = BuildInput(cam);
+            BuildGame(daySettings, dropper.GetComponent<CustomerSpawner>(), moneyBox, dropper, input);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -272,7 +274,7 @@ namespace BungeoppangSim.Core.EditorTools
 
         // ---- 손님 ----
         /// <summary>손님 자리 3개 + 스포너 + 돈 놓기. 손님은 Play 중에 빈 자리로 옴</summary>
-        private static void BuildCustomers(CustomerSettings settings, Customer prefab,
+        private static MoneyDropper BuildCustomers(CustomerSettings settings, Customer prefab,
             MoneySettings moneySettings, MoneyBox moneyBox, Money moneyPrefab)
         {
             Transform root = Empty("Customers", null, Vector3.zero);
@@ -287,6 +289,7 @@ namespace BungeoppangSim.Core.EditorTools
             var so = new SerializedObject(spawner);
             Prop(so, "settings").objectReferenceValue = settings;
             Prop(so, "customerPrefab").objectReferenceValue = prefab;
+            Prop(so, "spawnOnStart").boolValue = false; // DayManager가 켬
             SerializedProperty seatProp = Prop(so, "seats");
             seatProp.arraySize = seats.Length;
             for (int i = 0; i < seats.Length; i++)
@@ -302,6 +305,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(dso, "moneyPrefab").objectReferenceValue = moneyPrefab;
             Prop(dso, "counterTopY").floatValue = 0f;
             dso.ApplyModifiedPropertiesWithoutUndo();
+            return dropper;
         }
 
         /// <summary>손님 프리팹: 캡슐 몸 + 인내심 막대 + 주문 아이콘 자리</summary>
@@ -338,13 +342,29 @@ namespace BungeoppangSim.Core.EditorTools
             return prefab.GetComponent<Customer>();
         }
 
-        private static void BuildInput(Camera cam)
+        private static InteractionController BuildInput(Camera cam)
         {
             Transform root = Empty("Input", null, Vector3.zero);
             var input = root.gameObject.AddComponent<InteractionController>();
             var so = new SerializedObject(input);
             Prop(so, "cam").objectReferenceValue = cam;
             Prop(so, "counterHeight").floatValue = BungeoppangHalfHeight;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return input;
+        }
+
+        // ---- 하루 진행 ----
+        private static void BuildGame(DaySettings settings, CustomerSpawner spawner, MoneyBox moneyBox,
+            MoneyDropper dropper, InteractionController input)
+        {
+            Transform root = Empty("Game", null, Vector3.zero);
+            var day = root.gameObject.AddComponent<DayManager>();
+            var so = new SerializedObject(day);
+            Prop(so, "settings").objectReferenceValue = settings;
+            Prop(so, "spawner").objectReferenceValue = spawner;
+            Prop(so, "moneyBox").objectReferenceValue = moneyBox;
+            Prop(so, "moneyDropper").objectReferenceValue = dropper;
+            Prop(so, "input").objectReferenceValue = input;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

@@ -18,6 +18,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private float counterTopY = 0f;
 
         private readonly List<Money> onCounter = new List<Money>();
+        private readonly List<Money> inFlight = new List<Money>();
 
         /// <summary>가판대에 놓여 있고 아직 돈통에 안 넣은 돈</summary>
         public IReadOnlyList<Money> OnCounter => onCounter;
@@ -28,6 +29,16 @@ namespace BungeoppangSim.Core
                 int sum = 0;
                 foreach (Money m in onCounter) sum += m.Amount;
                 return sum;
+            }
+        }
+
+        /// <summary>클릭해서 돈통으로 날아가는 중인 돈 개수</summary>
+        public int InFlightCount
+        {
+            get
+            {
+                inFlight.RemoveAll(m => m == null);
+                return inFlight.Count;
             }
         }
 
@@ -98,6 +109,7 @@ namespace BungeoppangSim.Core
         {
             money.CollectStarted -= OnCollectStarted;
             onCounter.Remove(money);
+            inFlight.Add(money);
         }
     }
 }
