@@ -10,7 +10,8 @@ namespace BungeoppangSim.Core
     /// - 반죽 도구로 틀 꾹 누르기: 반죽 붓기 (떼면 멈춤)
     /// - 속 도구로 틀 클릭: 속 넣기
     /// - 굽는 틀 클릭: 뒤집기 / 굽는 틀에서 드래그: 꺼내서 바로 들고 이동
-    /// - 붕어빵 드래그: 보온통·손님(IBungeoppangReceiver)에 놓으면 들어감, 빈 곳이면 가판대 위에 놓임
+    /// - 붕어빵 드래그: 보온통·손님(IBungeoppangReceiver)에 놓으면 들어감, 빈 곳이면 가판대 위에 놓임.
+    ///   대상이 거부하면(틀린 속, 꽉 참) 집었던 곳(보온통이면 보온통)으로 돌아감
     /// </summary>
     public class InteractionController : MonoBehaviour
     {
@@ -32,6 +33,9 @@ namespace BungeoppangSim.Core
 
         private Bungeoppang held;
         private Collider[] heldColliders;
+        // 놓을 대상이 거부하면 돌아갈 곳
+        private Vector3 pickupPosition;
+        private Warmer pickupWarmer;
 
         public HandTool CurrentTool { get; private set; } = HandTool.None;
         public Bungeoppang Held => held;
@@ -69,7 +73,7 @@ namespace BungeoppangSim.Core
             {
                 Bungeoppang b = pressedMold.TakeOut();
                 pressedMold = null;
-                if (b != null) StartDrag(b);
+                if (b != null) StartDrag(b, null);
             }
 
             if (held != null && TryGetCounterPoint(pos, out Vector3 point))
@@ -101,8 +105,9 @@ namespace BungeoppangSim.Core
             var bungeoppang = hit.collider.GetComponentInParent<Bungeoppang>();
             if (bungeoppang != null)
             {
-                if (bungeoppang.Warmer != null) bungeoppang.Warmer.Remove(bungeoppang);
-                StartDrag(bungeoppang);
+                Warmer from = bungeoppang.Warmer;
+                if (from != null) from.Remove(bungeoppang);
+                StartDrag(bungeoppang, from);
                 return;
             }
 
@@ -143,9 +148,11 @@ namespace BungeoppangSim.Core
         }
 
         // ---- 드래그 ----
-        private void StartDrag(Bungeoppang b)
+        private void StartDrag(Bungeoppang b, Warmer from)
         {
             held = b;
+            pickupPosition = b.transform.position;
+            pickupWarmer = from;
             // 들고 있는 동안은 Raycast에 안 걸리게 (놓을 대상 판정용)
             heldColliders = b.GetComponentsInChildren<Collider>();
             SetHeldColliders(false);
@@ -157,14 +164,32 @@ namespace BungeoppangSim.Core
         {
             Bungeoppang b = held;
             IBungeoppangReceiver receiver = null;
+            bool rejected = false;
 
             if (TryRaycast(screenPos, out RaycastHit hit))
             {
                 var target = hit.collider.GetComponentInParent<IBungeoppangReceiver>();
-                if (target != null && target.TryReceive(b)) receiver = target;
+                if (target != null)
+                {
+                    if (target.TryReceive(b)) receiver = target;
+                    else rejected = true;
+                }
             }
 
-            if (receiver == null)
+            if (rejected)
+            {
+                // 거부됨 (틀린 속, 꽉 찬 보온통 등) → 집었던 곳으로 돌려놓기
+                if (pickupWarmer != null && pickupWarmer.TryReceive(b))
+                {
+                    receiver = pickupWarmer;
+                    ReleaseHeld();
+                }
+                else
+                {
+                    PlaceOnCounter(pickupPosition);
+                }
+            }
+            else if (receiver == null)
             {
                 Vector3 point = TryGetCounterPoint(screenPos, out Vector3 p) ? p : b.transform.position;
                 PlaceOnCounter(point);
@@ -174,6 +199,7 @@ namespace BungeoppangSim.Core
                 ReleaseHeld();
             }
 
+            pickupWarmer = null;
             b.NotifyDropped();
             DragEnded?.Invoke(b, receiver);
         }

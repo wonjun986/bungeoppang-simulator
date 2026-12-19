@@ -12,7 +12,7 @@ namespace BungeoppangSim.Core.EditorTools
     /// 설정 에셋(Assets/Data) 값은 이미 있으면 유지.
     ///
     /// 배치 (위에서 본 모습, 아래쪽이 플레이어·카메라):
-    ///         [ 손님 자리 1 ][ 손님 자리 2 ][ 손님 자리 3 ]
+    ///         [ 손님 자리 1 ][ 손님 자리 2 ][ 손님 자리 3 ]   ← Play 중 손님이 빈 자리로 옴
     ///   [보온통]  [틀1][틀2][틀3][틀4]  [반죽·팥·슈크림] [돈통]
     ///
     /// 에디터를 닫은 상태에서 배치 모드로도 실행 가능:
@@ -24,9 +24,11 @@ namespace BungeoppangSim.Core.EditorTools
         private const string DataFolder = "Assets/Data";
         private const string MaterialFolder = "Assets/Prefabs/Greybox/Materials";
         private const string BungeoppangPrefabPath = "Assets/Prefabs/Bungeoppang.prefab";
+        private const string CustomerPrefabPath = "Assets/Prefabs/Customer.prefab";
 
         /// <summary>이 스크립트가 관리하는 최상위 오브젝트 이름. 다시 적용하면 이것만 지우고 새로 만듦</summary>
-        private static readonly string[] ManagedRoots = { "Environment", "Stall", "CustomerSeats", "Input" };
+        // "CustomerSeats"는 예전 이름 (도형만 있던 손님 자리). 다시 적용할 때 지우려고 남겨둠
+        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input" };
 
         // 가판대 윗면 = y 0
         private const float MoldSpacing = 1.4f;
@@ -73,8 +75,11 @@ namespace BungeoppangSim.Core.EditorTools
 
             var moldSettings = LoadOrCreate<MoldSettings>($"{DataFolder}/MoldSettings.asset");
             var cooling = LoadOrCreate<CoolingSettings>($"{DataFolder}/CoolingSettings.asset");
+            var customerSettings = LoadOrCreate<CustomerSettings>($"{DataFolder}/CustomerSettings.asset");
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
-            if (moldSettings == null || cooling == null || bungeoppangPrefab == null)
+            Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
+            if (moldSettings == null || cooling == null || customerSettings == null ||
+                bungeoppangPrefab == null || customerPrefab == null)
                 throw new System.InvalidOperationException("[게임 씬] 설정 에셋이나 붕어빵 프리팹을 불러오지 못했어요.");
             foreach (GameObject root in scene.GetRootGameObjects())
             {
@@ -84,7 +89,7 @@ namespace BungeoppangSim.Core.EditorTools
             Camera cam = SetupCameraAndLight();
             BuildEnvironment();
             BuildStall(moldSettings, cooling, bungeoppangPrefab);
-            BuildCustomerSeats();
+            BuildCustomers(customerSettings, customerPrefab);
             BuildInput(cam);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -225,16 +230,61 @@ namespace BungeoppangSim.Core.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // ---- 손님 자리 (12/26 손님 작업 때 스크립트 연결) ----
-        private static void BuildCustomerSeats()
+        // ---- 손님 ----
+        /// <summary>손님 자리 3개 + 스포너. 손님은 Play 중에 빈 자리로 옴</summary>
+        private static void BuildCustomers(CustomerSettings settings, Customer prefab)
         {
-            Transform seats = Empty("CustomerSeats", null, Vector3.zero);
-            Material mat = Mat("Customer", CustomerColor);
-            for (int i = 0; i < 3; i++)
+            Transform root = Empty("Customers", null, Vector3.zero);
+            var spawner = root.gameObject.AddComponent<CustomerSpawner>();
+
+            var seats = new Transform[3];
+            for (int i = 0; i < seats.Length; i++)
             {
-                Prim(PrimitiveType.Capsule, $"CustomerSeat{i + 1}", seats, new Vector3((i - 1) * 2.5f, 0f, 2.4f),
-                    new Vector3(0.8f, 1f, 0.8f), mat, keepCollider: true);
+                seats[i] = Empty($"Seat{i + 1}", root, new Vector3((i - 1) * 2.5f, 0f, 2.4f));
             }
+
+            var so = new SerializedObject(spawner);
+            Prop(so, "settings").objectReferenceValue = settings;
+            Prop(so, "customerPrefab").objectReferenceValue = prefab;
+            SerializedProperty seatProp = Prop(so, "seats");
+            seatProp.arraySize = seats.Length;
+            for (int i = 0; i < seats.Length; i++)
+                seatProp.GetArrayElementAtIndex(i).objectReferenceValue = seats[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>손님 프리팹: 캡슐 몸 + 인내심 막대 + 주문 아이콘 자리</summary>
+        private static Customer BuildCustomerPrefab(CustomerSettings settings, MoldSettings moldSettings)
+        {
+            var root = new GameObject("Customer");
+            var col = root.AddComponent<CapsuleCollider>();
+            col.radius = 0.4f;
+            col.height = 2f;
+            var customer = root.AddComponent<Customer>();
+            var view = root.AddComponent<CustomerView>();
+
+            GameObject body = Prim(PrimitiveType.Capsule, "Body", root.transform, Vector3.zero,
+                new Vector3(0.8f, 1f, 0.8f), Mat("Customer", CustomerColor));
+            GameObject bar = Prim(PrimitiveType.Cube, "PatienceBar", root.transform, new Vector3(0f, 1.2f, 0f),
+                new Vector3(0.8f, 0.07f, 0.07f), Mat("PatienceBar", Color.white));
+            Transform orderAnchor = Empty("OrderAnchor", root.transform, new Vector3(0f, 1.5f, 0f));
+
+            var so = new SerializedObject(customer);
+            Prop(so, "settings").objectReferenceValue = settings;
+            Prop(so, "moldSettings").objectReferenceValue = moldSettings;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var viewSo = new SerializedObject(view);
+            Prop(viewSo, "customer").objectReferenceValue = customer;
+            Prop(viewSo, "bodyRenderer").objectReferenceValue = body.GetComponent<Renderer>();
+            Prop(viewSo, "orderAnchor").objectReferenceValue = orderAnchor;
+            Prop(viewSo, "patienceBar").objectReferenceValue = bar.transform;
+            Prop(viewSo, "patienceBarRenderer").objectReferenceValue = bar.GetComponent<Renderer>();
+            viewSo.ApplyModifiedPropertiesWithoutUndo();
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, CustomerPrefabPath);
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<Customer>();
         }
 
         private static void BuildInput(Camera cam)
