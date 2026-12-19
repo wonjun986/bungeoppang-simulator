@@ -77,7 +77,7 @@ namespace BungeoppangSim.Core
 
             // 자리가 꽉 찼으면 잠깐 뒤 다시 확인
             timer = TrySpawn()
-                ? UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax)
+                ? UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval
                 : 0.5f;
         }
 

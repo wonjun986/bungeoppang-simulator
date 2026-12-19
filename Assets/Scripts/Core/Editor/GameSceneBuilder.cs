@@ -80,10 +80,11 @@ namespace BungeoppangSim.Core.EditorTools
             var customerSettings = LoadOrCreate<CustomerSettings>($"{DataFolder}/CustomerSettings.asset");
             var moneySettings = LoadOrCreate<MoneySettings>($"{DataFolder}/MoneySettings.asset");
             var daySettings = LoadOrCreate<DaySettings>($"{DataFolder}/DaySettings.asset");
+            var upgradeSettings = LoadOrCreate<UpgradeSettings>($"{DataFolder}/UpgradeSettings.asset");
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
             Money moneyPrefab = BuildMoneyPrefab(moneySettings);
-            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null ||
+            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null ||
                 bungeoppangPrefab == null || customerPrefab == null || moneyPrefab == null)
                 throw new System.InvalidOperationException("[게임 씬] 설정 에셋이나 붕어빵 프리팹을 불러오지 못했어요.");
             foreach (GameObject root in scene.GetRootGameObjects())
@@ -96,7 +97,7 @@ namespace BungeoppangSim.Core.EditorTools
             MoneyBox moneyBox = BuildStall(moldSettings, cooling, bungeoppangPrefab);
             MoneyDropper dropper = BuildCustomers(customerSettings, customerPrefab, moneySettings, moneyBox, moneyPrefab);
             InteractionController input = BuildInput(cam);
-            BuildGame(daySettings, dropper.GetComponent<CustomerSpawner>(), moneyBox, dropper, input);
+            BuildGame(daySettings, upgradeSettings, dropper.GetComponent<CustomerSpawner>(), moneyBox, dropper, input);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -354,7 +355,7 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // ---- 하루 진행 ----
-        private static void BuildGame(DaySettings settings, CustomerSpawner spawner, MoneyBox moneyBox,
+        private static void BuildGame(DaySettings settings, UpgradeSettings upgradeSettings, CustomerSpawner spawner, MoneyBox moneyBox,
             MoneyDropper dropper, InteractionController input)
         {
             Transform root = Empty("Game", null, Vector3.zero);
@@ -366,6 +367,13 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "moneyDropper").objectReferenceValue = dropper;
             Prop(so, "input").objectReferenceValue = input;
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            // 업그레이드 3택 1 (하루 결과 뒤)
+            var upgrades = root.gameObject.AddComponent<UpgradeManager>();
+            var uso = new SerializedObject(upgrades);
+            Prop(uso, "settings").objectReferenceValue = upgradeSettings;
+            Prop(uso, "dayManager").objectReferenceValue = day;
+            uso.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---- 붕어빵 프리팹 ----

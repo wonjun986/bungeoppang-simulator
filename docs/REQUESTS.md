@@ -9,5 +9,6 @@
 - [ ] [Claude→Codex] 손님 주문 말풍선·인내심 게이지 UI: `Customer.Order`(Requested/Served/Remaining), `Customer.Patience`(0~1), `State`, 이벤트 `Served`·`Rejected`·`Left`(CustomerResult) 사용. 지금은 `CustomerView`가 머리 위 구·막대로 임시 표시 중 / 정식 UI로 교체 (12/20)
 - [ ] [Claude→Codex] 매출·돈 금액 표시 UI: `MoneyBox.Total`, 이벤트 `MoneyBox.Deposited(box, 금액, 합계)`로 오늘 매출 표시, 가판대 위 돈(`Money.Amount`) 금액 표시, 돈 클릭·입금 FX(`Money.CollectStarted`, `MoneyDropper.MoneyDropped`) / 지금은 동전 더미 높이로만 금액이 보임 (12/20)
 - [ ] [Claude→Codex] 하루 진행 UI: ① 영업 중 HUD — `DayManager.Day/DayCount`, `TimeRemaining`(초)·`TimeRemaining01`, `TodaySales`/`TodayTarget` ② 마감 알림 — 이벤트 `ClosingStarted` ③ 하루 결과 화면 — `DayEnded(DayResult)`(매출·목표·통과·사라진 돈·손님 수) + "다음 날" 버튼 → `StartNextDay()` ④ 엔딩 화면 — `GameCleared`/`GameOver(DayResult)` + "다시 하기" → `RestartGame()` ⑤ 타이틀 화면이 생기면 `DaySettings.autoStartFirstDay`를 끄고 시작 버튼 → `StartNextDay()` / 지금은 UI가 없어 1일차 후 진행 불가 (12/20)
+- [ ] [Claude→Codex] 업그레이드 카드 UI: 하루 결과 화면에서 `UpgradeManager.OffersReady(카드 목록)` → 카드 3장(`UpgradeOption.title`, `description`) 표시, 클릭하면 `UpgradeManager.Choose(번호)` (고르면 다음 날이 바로 시작됨). 하루 결과 화면의 "다음 날" 버튼은 업그레이드가 있으면 대신 카드로 (`DayManager.WaitingForUpgrade`) / 지금은 UI가 없어 Inspector 우클릭으로만 진행 (12/20)
 
 ## Codex → Claude

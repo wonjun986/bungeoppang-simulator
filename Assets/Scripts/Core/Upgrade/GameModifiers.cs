@@ -1,0 +1,35 @@
+using UnityEngine;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 업그레이드로 바뀐 배율 (게임 중에만, 설정 에셋 값은 안 바꿈).
+    /// 각 시스템이 설정 값에 곱해서 씀. 새 게임(씬 로드)마다 UpgradeManager가 Reset.
+    /// </summary>
+    public static class GameModifiers
+    {
+        /// <summary>보온통 안에서 식는 시간 배율 (클수록 천천히 식음)</summary>
+        public static float WarmerCooldown { get; internal set; } = 1f;
+        /// <summary>굽는 속도 배율</summary>
+        public static float BakeSpeed { get; internal set; } = 1f;
+        /// <summary>반죽 붓는 속도 배율</summary>
+        public static float PourSpeed { get; internal set; } = 1f;
+        /// <summary>손님 인내심 시간 배율</summary>
+        public static float Patience { get; internal set; } = 1f;
+        /// <summary>손님 등장 간격 배율 (작을수록 자주)</summary>
+        public static float CustomerInterval { get; internal set; } = 1f;
+
+        public static void Reset()
+        {
+            WarmerCooldown = 1f;
+            BakeSpeed = 1f;
+            PourSpeed = 1f;
+            Patience = 1f;
+            CustomerInterval = 1f;
+        }
+
+        // Play 시작할 때마다 초기화 (도메인 리로드가 꺼져 있어도 이전 Play 값이 남지 않게)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay() => Reset();
+    }
+}

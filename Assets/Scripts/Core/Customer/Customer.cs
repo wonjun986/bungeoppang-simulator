@@ -65,7 +65,7 @@ namespace BungeoppangSim.Core
         {
             if (State != CustomerState.Waiting || Order == null) return;
 
-            float seconds = Mathf.Max(0.01f, settings.patienceSeconds);
+            float seconds = Mathf.Max(0.01f, settings.patienceSeconds * GameModifiers.Patience);
             Patience = Mathf.Max(0f, Patience - Time.deltaTime / seconds);
             if (Patience <= 0f) Leave(false);
         }

@@ -91,7 +91,7 @@ namespace BungeoppangSim.Core
 
         private void TickPour(float dt)
         {
-            BatterAmount = Mathf.Min(BatterAmount + settings.pourRate * dt, settings.maxBatter);
+            BatterAmount = Mathf.Min(BatterAmount + settings.pourRate * GameModifiers.PourSpeed * dt, settings.maxBatter);
             if (!IsOverflowed && BatterAmount >= settings.overflowThreshold)
             {
                 IsOverflowed = true;
@@ -113,8 +113,9 @@ namespace BungeoppangSim.Core
         // ---- 굽기 ----
         private void TickBake(float dt)
         {
-            float down = settings.bakeRateDown * dt;
-            float up = settings.bakeRateUp * dt;
+            float speed = GameModifiers.BakeSpeed; // 업그레이드 배율
+            float down = settings.bakeRateDown * speed * dt;
+            float up = settings.bakeRateUp * speed * dt;
             float max = settings.maxDoneness;
 
             if (FrontIsDown)
