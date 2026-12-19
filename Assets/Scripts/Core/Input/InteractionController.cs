@@ -12,6 +12,7 @@ namespace BungeoppangSim.Core
     /// - 굽는 틀 클릭: 뒤집기 / 굽는 틀에서 드래그: 꺼내서 바로 들고 이동
     /// - 붕어빵 드래그: 보온통·손님(IBungeoppangReceiver)에 놓으면 들어감, 빈 곳이면 가판대 위에 놓임.
     ///   대상이 거부하면(틀린 속, 꽉 참) 집었던 곳(보온통이면 보온통)으로 돌아감
+    /// - 돈 클릭: 돈통으로 날아감
     /// </summary>
     public class InteractionController : MonoBehaviour
     {
@@ -99,6 +100,13 @@ namespace BungeoppangSim.Core
             if (station != null)
             {
                 SetTool(station.Tool);
+                return;
+            }
+
+            var money = hit.collider.GetComponentInParent<Money>();
+            if (money != null)
+            {
+                money.Collect();
                 return;
             }
 
