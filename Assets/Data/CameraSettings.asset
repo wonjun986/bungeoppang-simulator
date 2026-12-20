@@ -22,4 +22,6 @@ MonoBehaviour:
   smoothing: 30
   aimDotSize: 10
   aimDotColor: {r: 1, g: 1, b: 1, a: 1}
+  aimDotHoverColor: {r: 1, g: 0.78, b: 0.15, a: 1}
+  aimDotHoverScale: 1.5
   aimDotOutline: {r: 0, g: 0, b: 0, a: 0.6}
