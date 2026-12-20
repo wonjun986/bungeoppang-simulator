@@ -13,9 +13,9 @@ namespace BungeoppangSim.Core
         public float startPitch = 30f;
         public float fieldOfView = 60f;
 
-        [Header("회전 (오른쪽 버튼 드래그)")]
+        [Header("회전 (마우스 이동)")]
         [Tooltip("마우스 1픽셀당 회전 각도")]
-        public float sensitivity = 0.15f;
+        public float sensitivity = 0.12f;
         [Tooltip("좌우 최대 각도 (정면 기준 ±)")]
         public float yawLimit = 55f;
         [Tooltip("위로 볼 수 있는 최대 각도 (음수 = 위)")]
@@ -23,15 +23,6 @@ namespace BungeoppangSim.Core
         [Tooltip("아래로 볼 수 있는 최대 각도")]
         public float maxPitch = 75f;
         [Tooltip("회전 부드러움 (클수록 빠르게 따라감, 0이면 즉시)")]
-        public float smoothing = 20f;
-
-        [Header("화면 가장자리 회전 (버튼 없이)")]
-        public bool edgeRotate = true;
-        [Tooltip("가장자리 영역 두께 (화면 크기 대비 비율)")]
-        [Range(0.01f, 0.3f)] public float edgeSize = 0.08f;
-        [Tooltip("좌우 끝에 커서를 붙였을 때 초당 회전 각도")]
-        public float edgeYawSpeed = 70f;
-        [Tooltip("위아래 끝에 커서를 붙였을 때 초당 회전 각도")]
-        public float edgePitchSpeed = 45f;
+        public float smoothing = 30f;
     }
 }

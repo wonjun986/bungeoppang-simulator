@@ -6,6 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 마우스 입력 → Raycast로 대상 판정 → Mold/ToolStation/Bungeoppang 처리. 씬에 하나만 둠.
+    /// 1인칭 카메라(FirstPersonCamera)가 커서를 고정하면 화면 가운데(조준점)를 대상으로 함.
     /// - 통 클릭: 도구 선택 (반죽 / 팥 / 슈크림)
     /// - 반죽 도구로 틀 꾹 누르기: 반죽 붓기 (떼면 멈춤)
     /// - 속 도구로 틀 클릭: 속 넣기
@@ -17,9 +18,11 @@ namespace BungeoppangSim.Core
     public class InteractionController : MonoBehaviour
     {
         [SerializeField] private Camera cam;
+        [Tooltip("있으면 커서가 고정됐을 때만 조작하고, 조준점(화면 가운데)을 대상으로 함")]
+        [SerializeField] private FirstPersonCamera look;
         [SerializeField] private LayerMask interactableLayers = ~0;
         [SerializeField] private float maxRayDistance = 100f;
-        [Tooltip("이 픽셀 이상 움직이면 클릭이 아니라 드래그(꺼내기)")]
+        [Tooltip("누른 채 마우스를 이 픽셀 이상 움직이면 클릭이 아니라 드래그(꺼내기)")]
         [SerializeField] private float dragThresholdPixels = 20f;
 
         [Header("붕어빵 드래그")]
@@ -30,7 +33,8 @@ namespace BungeoppangSim.Core
 
         private Mold pouringMold;
         private Mold pressedMold;
-        private Vector2 pressPosition;
+        // 누른 뒤 마우스가 움직인 양 (커서가 고정돼도 쓸 수 있게 위치 대신 이동량)
+        private Vector2 pressMove;
 
         private Bungeoppang held;
         private Collider[] heldColliders;
@@ -52,6 +56,7 @@ namespace BungeoppangSim.Core
         private void Awake()
         {
             if (cam == null) cam = Camera.main;
+            if (look == null && cam != null) look = cam.GetComponent<FirstPersonCamera>();
         }
 
         private void OnDisable()
@@ -79,12 +84,28 @@ namespace BungeoppangSim.Core
             Mouse mouse = Mouse.current;
             if (!InputEnabled || mouse == null || cam == null) return;
 
-            Vector2 pos = mouse.position.ReadValue();
+            Vector2 pos;
+            if (look != null)
+            {
+                // 커서가 풀려 있으면(Esc) 조작 안 함. 다시 고정하려고 누른 클릭도 무시
+                if (!look.CursorLocked)
+                {
+                    if (held != null || pouringMold != null || pressedMold != null) CancelInteraction();
+                    return;
+                }
+                pos = look.AimScreenPosition;
+            }
+            else pos = mouse.position.ReadValue();
 
-            if (mouse.leftButton.wasPressedThisFrame) OnPress(pos);
+            if (mouse.leftButton.wasPressedThisFrame && (look == null || look.LockedFrame != Time.frameCount))
+            {
+                pressMove = Vector2.zero;
+                OnPress(pos);
+            }
+            if (mouse.leftButton.isPressed) pressMove += mouse.delta.ReadValue();
 
             if (pressedMold != null && mouse.leftButton.isPressed &&
-                Vector2.Distance(pos, pressPosition) >= dragThresholdPixels)
+                pressMove.magnitude >= dragThresholdPixels)
             {
                 Bungeoppang b = pressedMold.TakeOut();
                 pressedMold = null;
@@ -147,7 +168,6 @@ namespace BungeoppangSim.Core
             else if (mold.CanFlip)
             {
                 pressedMold = mold;
-                pressPosition = screenPos;
             }
         }
 
