@@ -29,6 +29,10 @@ namespace BungeoppangSim.Core
         [Tooltip("지름 (픽셀)")]
         public float aimDotSize = 10f;
         public Color aimDotColor = Color.white;
+        [Tooltip("클릭할 수 있는 대상 위에 있을 때 색")]
+        public Color aimDotHoverColor = new Color(1f, 0.78f, 0.15f);
+        [Tooltip("대상 위에 있을 때 크기 배율")]
+        public float aimDotHoverScale = 1.5f;
         [Tooltip("테두리 색 (밝은 배경에서도 보이게)")]
         public Color aimDotOutline = new Color(0f, 0f, 0f, 0.6f);
     }

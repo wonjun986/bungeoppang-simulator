@@ -378,6 +378,9 @@ namespace BungeoppangSim.Core.EditorTools
             var inputSo = new SerializedObject(input);
             Prop(inputSo, "look").objectReferenceValue = look;
             inputSo.ApplyModifiedPropertiesWithoutUndo();
+            var dotSo = new SerializedObject(cam.GetComponent<AimDot>());
+            Prop(dotSo, "input").objectReferenceValue = input;
+            dotSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---- 하루 진행 ----

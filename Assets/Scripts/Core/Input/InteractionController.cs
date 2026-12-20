@@ -47,11 +47,19 @@ namespace BungeoppangSim.Core
         public bool InputEnabled { get; set; } = true;
         public Bungeoppang Held => held;
         public bool IsDragging => held != null;
+        /// <summary>
+        /// 지금 조준점(커서) 아래에서 클릭·놓기로 무언가 할 수 있는 대상. 없으면 null.
+        /// (통, 돈, 붕어빵, 지금 도구로 쓸 수 있는 틀 / 들고 있을 땐 보온통·손님)
+        /// </summary>
+        public Component AimTarget { get; private set; }
+        public bool IsAimingAtTarget => AimTarget != null;
 
         public event Action<HandTool> ToolChanged;
         public event Action<Bungeoppang> DragStarted;
         /// <summary>(붕어빵, 받은 대상 또는 null = 가판대 위에 놓임)</summary>
         public event Action<Bungeoppang, IBungeoppangReceiver> DragEnded;
+        /// <summary>조준 대상이 바뀜 (null = 대상 없음)</summary>
+        public event Action<Component> AimTargetChanged;
 
         private void Awake()
         {
@@ -82,7 +90,11 @@ namespace BungeoppangSim.Core
         private void Update()
         {
             Mouse mouse = Mouse.current;
-            if (!InputEnabled || mouse == null || cam == null) return;
+            if (!InputEnabled || mouse == null || cam == null)
+            {
+                SetAimTarget(null);
+                return;
+            }
 
             Vector2 pos;
             if (look != null)
@@ -91,6 +103,7 @@ namespace BungeoppangSim.Core
                 if (!look.CursorLocked)
                 {
                     if (held != null || pouringMold != null || pressedMold != null) CancelInteraction();
+                    SetAimTarget(null);
                     return;
                 }
                 pos = look.AimScreenPosition;
@@ -118,6 +131,42 @@ namespace BungeoppangSim.Core
             }
 
             if (mouse.leftButton.wasReleasedThisFrame) OnRelease(pos);
+
+            SetAimTarget(FindAimTarget(pos));
+        }
+
+        // OnPress·Drop과 같은 기준으로 "지금 누르면/놓으면 반응하는 대상"을 찾음
+        private Component FindAimTarget(Vector2 screenPos)
+        {
+            if (!TryRaycast(screenPos, out RaycastHit hit)) return null;
+            Collider col = hit.collider;
+
+            if (held != null)
+                return col.GetComponentInParent<IBungeoppangReceiver>() as Component;
+
+            var station = col.GetComponentInParent<ToolStation>();
+            if (station != null) return station;
+
+            var money = col.GetComponentInParent<Money>();
+            if (money != null) return money.IsCollecting ? null : money;
+
+            var bungeoppang = col.GetComponentInParent<Bungeoppang>();
+            if (bungeoppang != null) return bungeoppang;
+
+            var mold = col.GetComponentInParent<Mold>();
+            if (mold == null || !mold.enabled) return null;
+            if (mold == pouringMold) return mold;
+            bool usable = (CurrentTool == HandTool.Batter && mold.CanPour) ||
+                          (CurrentTool.ToFilling() != FillingType.None && mold.CanAddFilling) ||
+                          mold.CanFlip;
+            return usable ? mold : null;
+        }
+
+        private void SetAimTarget(Component target)
+        {
+            if (AimTarget == target) return;
+            AimTarget = target;
+            AimTargetChanged?.Invoke(target);
         }
 
         public void SetTool(HandTool tool)
