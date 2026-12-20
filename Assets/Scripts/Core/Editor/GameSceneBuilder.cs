@@ -66,10 +66,11 @@ namespace BungeoppangSim.Core.EditorTools
             var daySettings = LoadOrCreate<DaySettings>($"{DataFolder}/DaySettings.asset");
             var upgradeSettings = LoadOrCreate<UpgradeSettings>($"{DataFolder}/UpgradeSettings.asset");
             var cameraSettings = LoadOrCreate<CameraSettings>($"{DataFolder}/CameraSettings.asset");
+            var toonSettings = LoadOrCreate<ToonSettings>($"{DataFolder}/ToonSettings.asset");
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
             Money moneyPrefab = BuildMoneyPrefab(moneySettings);
-            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null || cameraSettings == null ||
+            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null || cameraSettings == null || toonSettings == null ||
                 bungeoppangPrefab == null || customerPrefab == null || moneyPrefab == null)
                 throw new System.InvalidOperationException("[게임 씬] 설정 에셋이나 붕어빵 프리팹을 불러오지 못했어요.");
             foreach (GameObject root in scene.GetRootGameObjects())
@@ -78,7 +79,7 @@ namespace BungeoppangSim.Core.EditorTools
             }
 
             Camera cam = SetupCameraAndLight(cameraSettings);
-            BuildEnvironment();
+            BuildEnvironment(toonSettings);
             MoneyBox moneyBox = BuildStall(moldSettings, cooling, bungeoppangPrefab);
             MoneyDropper dropper = BuildCustomers(customerSettings, customerPrefab, moneySettings, moneyBox, moneyPrefab);
             InteractionController input = BuildInput(cam);
@@ -121,15 +122,21 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // 거리(인도·차도·건너편 건물) + 포장마차 천막. 장식이라 Collider 없음
-        private static void BuildEnvironment()
+        private static void BuildEnvironment(ToonSettings toonSettings)
         {
             Transform env = Empty("Environment", null, Vector3.zero);
-            Material sidewalk = L.Mat("Sidewalk", L.Sidewalk);
+            // 툰 셰이더 공통 수치(명암·외곽선)를 전역 값으로 넣는 컴포넌트
+            var toon = env.gameObject.AddComponent<ToonLook>();
+            var toonSo = new SerializedObject(toon);
+            Prop(toonSo, "settings").objectReferenceValue = toonSettings;
+            toonSo.ApplyModifiedPropertiesWithoutUndo();
+            toon.Apply();
+            Material sidewalk = L.Mat("Sidewalk", L.Sidewalk, outline: 0f);
             L.Part("Sidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, -2f), scale: new Vector3(60f, 0.1f, 12f));
             L.Part("Curb", env, L.Cube, L.Mat("Curb", L.TarpLight * 0.85f), new Vector3(0f, -1.06f, 4.1f), scale: new Vector3(60f, 0.12f, 0.25f));
-            L.Part("Street", env, L.Cube, L.Mat("Asphalt", L.Asphalt), new Vector3(0f, -1.15f, 7.5f), scale: new Vector3(60f, 0.1f, 7f));
+            L.Part("Street", env, L.Cube, L.Mat("Asphalt", L.Asphalt, outline: 0f), new Vector3(0f, -1.15f, 7.5f), scale: new Vector3(60f, 0.1f, 7f));
             L.Part("FarSidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, 16f), scale: new Vector3(60f, 0.1f, 10f));
-            Material lane = L.Mat("LaneMark", L.TarpLight);
+            Material lane = L.Mat("LaneMark", L.TarpLight, outline: 0f);
             for (int i = -6; i <= 6; i++)
                 L.Part("LaneMark", env, L.Cube, lane, new Vector3(i * 4f, -1.095f, 7.5f), scale: new Vector3(2f, 0.01f, 0.15f));
             L.Part("BuildingsA", env, L.Buildings(false), L.Mat("Building", L.Building));
@@ -200,7 +207,7 @@ namespace BungeoppangSim.Core.EditorTools
             boxCol.size = new Vector3(0.6f, 0.3f, 0.6f);
             L.Part("Body", boxT, L.CashBoxBody, L.Mat("CashBox", L.CashBox, 0.3f));
             L.Part("Lid", boxT, L.CashBoxLidMesh, L.Mat("CashBoxLid", L.CashBoxLid, 0.3f));
-            L.Part("Slot", boxT, L.Cube, L.Mat("Dark", L.Dark), new Vector3(0f, 0.3f, 0f), scale: new Vector3(0.28f, 0.01f, 0.05f));
+            L.Part("Slot", boxT, L.Cube, L.Mat("Dark", L.Dark, outline: 0f), new Vector3(0f, 0.3f, 0f), scale: new Vector3(0.28f, 0.01f, 0.05f));
             Transform drop = Empty("DropPoint", root, new Vector3(0f, 0.35f, 0f));
             var box = root.gameObject.AddComponent<MoneyBox>();
 
@@ -248,7 +255,7 @@ namespace BungeoppangSim.Core.EditorTools
             baseCol.center = new Vector3(0f, 0.05f, 0f);
             baseCol.size = new Vector3(1f, 0.1f, 1.4f);
             L.Part("Plate", baseT, L.MoldPlate, iron);
-            L.Part("Cavity", baseT, L.Fish, L.Mat("MoldCavity", L.Cavity), new Vector3(0f, 0.1f, 0f), scale: new Vector3(1.12f, 0.18f, 1.12f));
+            L.Part("Cavity", baseT, L.Fish, L.Mat("MoldCavity", L.Cavity, outline: 0f), new Vector3(0f, 0.1f, 0f), scale: new Vector3(1.12f, 0.18f, 1.12f));
             foreach (float x in new[] { -0.25f, 0.25f })
                 L.Part("Hinge", baseT, L.Rod6, iron, new Vector3(x, 0.1f, 0.64f), new Vector3(0f, 0f, 90f), new Vector3(0.08f, 0.18f, 0.08f));
             L.Part("HandleBar", baseT, L.Cube, iron, new Vector3(0f, 0.06f, -0.74f), scale: new Vector3(0.06f, 0.03f, 0.12f));
@@ -287,9 +294,9 @@ namespace BungeoppangSim.Core.EditorTools
             var warmer = root.gameObject.AddComponent<Warmer>();
 
             L.Part("Body", root, L.WarmerBody, L.Mat("WarmerSteel", L.Steel, 0.5f));
-            L.Part("Inside", root, L.Cube, L.Mat("WarmerInside", L.WarmerInside), new Vector3(0f, 0.265f, 0f),
+            L.Part("Inside", root, L.Cube, L.Mat("WarmerInside", L.WarmerInside, outline: 0f), new Vector3(0f, 0.265f, 0f),
                 scale: new Vector3(1.28f, 0.01f, 1.68f));
-            Material dark = L.Mat("Dark", L.Dark);
+            Material dark = L.Mat("Dark", L.Dark, outline: 0f);
             foreach (float x in new[] { -0.4f, 0f, 0.4f })
                 L.Part("Vent", root, L.Cube, dark, new Vector3(x, 0.13f, -0.905f), scale: new Vector3(0.25f, 0.03f, 0.01f));
             Transform slotOrigin = Empty("SlotOrigin", root, new Vector3(-0.25f, 0.3f + BungeoppangHalfHeight, -0.4f));
@@ -310,7 +317,7 @@ namespace BungeoppangSim.Core.EditorTools
             col.center = new Vector3(0f, 0.2f, 0f);
             col.size = new Vector3(0.52f, 0.4f, 0.52f);
             L.Part("Bowl", root, L.Bowl, L.Mat("Ceramic", L.Ceramic, 0.45f));
-            L.Part("Fill", root, L.BowlFill, L.Mat($"{name}Fill", color, 0.3f), new Vector3(0f, 0.26f, 0f));
+            L.Part("Fill", root, L.BowlFill, L.Mat($"{name}Fill", color, 0.3f, outline: 0f), new Vector3(0f, 0.26f, 0f));
             if (tool == HandTool.Batter)
             {
                 L.Part("Ladle", root, L.Rod6, L.Mat("Wood", L.Wood), new Vector3(0.1f, 0.42f, 0.02f), new Vector3(0f, 0f, -35f),
@@ -376,8 +383,8 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("Head", root.transform, L.CustomerHead, L.Mat("Skin", L.Skin));
             L.Part("Beanie", root.transform, L.CustomerBeanie, L.Mat("Beanie", L.Beanie));
             L.Part("Scarf", root.transform, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
-            L.Part("Eyes", root.transform, L.CustomerEyes, L.Mat("Dark", L.Dark));
-            GameObject bar = L.Part("PatienceBar", root.transform, L.Cube, L.Mat("PatienceBar", Color.white),
+            L.Part("Eyes", root.transform, L.CustomerEyes, L.Mat("Dark", L.Dark, outline: 0f));
+            GameObject bar = L.Part("PatienceBar", root.transform, L.Cube, L.Mat("PatienceBar", Color.white, outline: 0f),
                 new Vector3(0f, 1.2f, 0f), scale: new Vector3(0.8f, 0.07f, 0.07f));
             Transform orderAnchor = Empty("OrderAnchor", root.transform, new Vector3(0f, 1.5f, 0f));
 
@@ -458,7 +465,7 @@ namespace BungeoppangSim.Core.EditorTools
 
             // 물고기 몸통(굽기 색) + 눈(색 안 바뀜)
             GameObject body = L.Part("Body", root.transform, L.Fish, L.Mat("Bungeoppang", L.Baked, 0.3f));
-            L.Part("Eyes", root.transform, L.FishEyes, L.Mat("Dark", L.Dark));
+            L.Part("Eyes", root.transform, L.FishEyes, L.Mat("Dark", L.Dark, outline: 0f));
             var viewSo = new SerializedObject(root.GetComponent<BungeoppangView>());
             SerializedProperty bodies = Prop(viewSo, "bodyRenderers");
             bodies.arraySize = 1;

@@ -128,7 +128,33 @@ namespace BungeoppangSim.Core.EditorTools
             mesh.SetVertices(verts);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
+            mesh.SetUVs(3, SmoothNormals(mesh.normals));
             mesh.RecalculateBounds();
+        }
+
+        /// <summary>
+        /// 툰 외곽선용 부드러운 법선 (UV3에 저장). 면마다 법선이 갈라진 로우폴리 메시에서
+        /// 같은 위치 꼭짓점들의 법선을 평균내서, 외곽선을 부풀릴 때 모서리가 벌어지지 않게 함.
+        /// 앞뒤 양면 메시처럼 평균이 0이 되면 (0,0,0): 셰이더가 원래 법선을 씀.
+        /// </summary>
+        private List<Vector3> SmoothNormals(Vector3[] normals)
+        {
+            var sums = new Dictionary<Vector3Int, Vector3>();
+            var keys = new Vector3Int[verts.Count];
+            for (int i = 0; i < verts.Count; i++)
+            {
+                Vector3 p = verts[i] * 10000f;
+                keys[i] = new Vector3Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y), Mathf.RoundToInt(p.z));
+                sums.TryGetValue(keys[i], out Vector3 s);
+                sums[keys[i]] = s + normals[i];
+            }
+            var result = new List<Vector3>(verts.Count);
+            for (int i = 0; i < verts.Count; i++)
+            {
+                Vector3 s = sums[keys[i]];
+                result.Add(s.sqrMagnitude > 0.0001f ? s.normalized : Vector3.zero);
+            }
+            return result;
         }
     }
 }
