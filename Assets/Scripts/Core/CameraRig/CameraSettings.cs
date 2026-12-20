@@ -24,5 +24,14 @@ namespace BungeoppangSim.Core
         public float maxPitch = 75f;
         [Tooltip("회전 부드러움 (클수록 빠르게 따라감, 0이면 즉시)")]
         public float smoothing = 20f;
+
+        [Header("화면 가장자리 회전 (버튼 없이)")]
+        public bool edgeRotate = true;
+        [Tooltip("가장자리 영역 두께 (화면 크기 대비 비율)")]
+        [Range(0.01f, 0.3f)] public float edgeSize = 0.08f;
+        [Tooltip("좌우 끝에 커서를 붙였을 때 초당 회전 각도")]
+        public float edgeYawSpeed = 70f;
+        [Tooltip("위아래 끝에 커서를 붙였을 때 초당 회전 각도")]
+        public float edgePitchSpeed = 45f;
     }
 }

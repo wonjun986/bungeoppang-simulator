@@ -20,3 +20,7 @@ MonoBehaviour:
   minPitch: -10
   maxPitch: 75
   smoothing: 20
+  edgeRotate: 1
+  edgeSize: 0.08
+  edgeYawSpeed: 70
+  edgePitchSpeed: 45
