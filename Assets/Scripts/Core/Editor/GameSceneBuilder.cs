@@ -1,12 +1,14 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using L = BungeoppangSim.Core.EditorTools.LowPolyModels;
 
 namespace BungeoppangSim.Core.EditorTools
 {
     /// <summary>
     /// 메뉴 Bungeoppang > 게임 씬에 적용
-    /// 게임 씬(Assets/Scenes/SampleScene.unity)에 Unity 기본 도형으로 포장마차를 배치하고 스크립트까지 연결함.
+    /// 게임 씬(Assets/Scenes/SampleScene.unity)에 로우폴리 포장마차를 배치하고 스크립트까지 연결함.
+    /// 모델(메시·재질)은 LowPolyModels가 코드로 만들어 Assets/Prefabs/LowPoly에 저장.
     /// 이 스크립트가 만드는 최상위 오브젝트(ManagedRoots)만 지우고 다시 만듦 →
     /// 카메라·조명·Global Volume, 그리고 Codex가 추가한 UI 등 다른 오브젝트는 그대로 둠.
     /// 설정 에셋(Assets/Data) 값은 이미 있으면 유지.
@@ -22,7 +24,6 @@ namespace BungeoppangSim.Core.EditorTools
     {
         private const string GameScenePath = "Assets/Scenes/SampleScene.unity";
         private const string DataFolder = "Assets/Data";
-        private const string MaterialFolder = "Assets/Prefabs/Greybox/Materials";
         private const string BungeoppangPrefabPath = "Assets/Prefabs/Bungeoppang.prefab";
         private const string CustomerPrefabPath = "Assets/Prefabs/Customer.prefab";
         private const string MoneyPrefabPath = "Assets/Prefabs/Money.prefab";
@@ -34,22 +35,6 @@ namespace BungeoppangSim.Core.EditorTools
         // 가판대 윗면 = y 0
         private const float MoldSpacing = 1.4f;
         private const float BungeoppangHalfHeight = 0.08f;
-
-        // ---- 색 ----
-        private static readonly Color BatterColor = new Color(1f, 0.95f, 0.75f);
-        private static readonly Color RedBeanColor = new Color(0.35f, 0.12f, 0.1f);
-        private static readonly Color CustardColor = new Color(1f, 0.88f, 0.45f);
-        private static readonly Color IronColor = new Color(0.22f, 0.22f, 0.24f);
-        private static readonly Color CavityColor = new Color(0.1f, 0.1f, 0.11f);
-        private static readonly Color WoodColor = new Color(0.55f, 0.38f, 0.22f);
-        private static readonly Color CounterColor = new Color(0.62f, 0.45f, 0.3f);
-        private static readonly Color SteelColor = new Color(0.7f, 0.72f, 0.75f);
-        private static readonly Color WarmerInsideColor = new Color(0.25f, 0.2f, 0.18f);
-        private static readonly Color MoneyColor = new Color(0.3f, 0.6f, 0.35f);
-        private static readonly Color CoinColor = new Color(1f, 0.8f, 0.25f);
-        private static readonly Color CustomerColor = new Color(0.6f, 0.75f, 0.95f);
-        private static readonly Color FloorColor = new Color(0.45f, 0.47f, 0.5f);
-        private static readonly Color BakedColor = new Color(0.95f, 0.65f, 0.2f);
 
         [MenuItem("Bungeoppang/게임 씬에 적용")]
         public static void ApplyFromMenu()
@@ -72,9 +57,8 @@ namespace BungeoppangSim.Core.EditorTools
 
             EnsureFolder("Assets", "Data");
             EnsureFolder("Assets", "Prefabs");
-            EnsureFolder("Assets/Prefabs", "Greybox");
-            EnsureFolder("Assets/Prefabs/Greybox", "Materials");
 
+            L.BeginBuild();
             var moldSettings = LoadOrCreate<MoldSettings>($"{DataFolder}/MoldSettings.asset");
             var cooling = LoadOrCreate<CoolingSettings>($"{DataFolder}/CoolingSettings.asset");
             var customerSettings = LoadOrCreate<CustomerSettings>($"{DataFolder}/CustomerSettings.asset");
@@ -136,11 +120,40 @@ namespace BungeoppangSim.Core.EditorTools
             return cam;
         }
 
+        // 거리(인도·차도·건너편 건물) + 포장마차 천막. 장식이라 Collider 없음
         private static void BuildEnvironment()
         {
             Transform env = Empty("Environment", null, Vector3.zero);
-            Prim(PrimitiveType.Plane, "Floor", env, new Vector3(0f, -1f, 0f), new Vector3(3f, 1f, 2f),
-                Mat("Floor", FloorColor));
+            Material sidewalk = L.Mat("Sidewalk", L.Sidewalk);
+            L.Part("Sidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, -2f), scale: new Vector3(60f, 0.1f, 12f));
+            L.Part("Curb", env, L.Cube, L.Mat("Curb", L.TarpLight * 0.85f), new Vector3(0f, -1.06f, 4.1f), scale: new Vector3(60f, 0.12f, 0.25f));
+            L.Part("Street", env, L.Cube, L.Mat("Asphalt", L.Asphalt), new Vector3(0f, -1.15f, 7.5f), scale: new Vector3(60f, 0.1f, 7f));
+            L.Part("FarSidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, 16f), scale: new Vector3(60f, 0.1f, 10f));
+            Material lane = L.Mat("LaneMark", L.TarpLight);
+            for (int i = -6; i <= 6; i++)
+                L.Part("LaneMark", env, L.Cube, lane, new Vector3(i * 4f, -1.095f, 7.5f), scale: new Vector3(2f, 0.01f, 0.15f));
+            L.Part("BuildingsA", env, L.Buildings(false), L.Mat("Building", L.Building));
+            L.Part("BuildingsB", env, L.Buildings(true), L.Mat("BuildingAlt", L.BuildingAlt));
+            L.Part("Windows", env, L.BuildingWindows, L.Mat("Window", L.Window, emissive: true));
+
+            // 포장마차 천막: 기둥 4개 + 박공 지붕 + 줄무늬 처마 + 전구
+            Transform tent = Empty("Tent", env, Vector3.zero);
+            Material pole = L.Mat("Pole", L.Pole, 0.4f);
+            foreach (float x in new[] { -4.95f, 4.95f })
+            foreach (float z in new[] { -2.7f, 1.8f })
+                L.Part("Pole", tent, L.Rod6, pole, new Vector3(x, 0.75f, z), scale: new Vector3(0.1f, 3.5f, 0.1f));
+            L.Part("Roof", tent, L.TentRoof, L.Mat("Tarp", L.Tarp));
+            L.Part("ValanceA", tent, L.TentValance(false), L.Mat("Tarp", L.Tarp));
+            L.Part("ValanceB", tent, L.TentValance(true), L.Mat("TarpLight", L.TarpLight));
+            Material bulb = L.Mat("Bulb", L.Window, emissive: true);
+            foreach (float x in new[] { -2.8f, 0f, 2.8f })
+            {
+                L.Part("Cord", tent, L.Rod6, pole, new Vector3(x, 2.83f, -0.45f), scale: new Vector3(0.015f, 0.4f, 0.015f));
+                L.Part("Bulb", tent, L.Sphere, bulb, new Vector3(x, 2.58f, -0.45f), scale: Vector3.one * 0.14f);
+            }
+            // 천막은 그림자를 만들지 않음 (가판대 전체가 어두워지지 않게)
+            foreach (Renderer r in tent.GetComponentsInChildren<Renderer>())
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         // ---- 가판대 ----
@@ -148,8 +161,16 @@ namespace BungeoppangSim.Core.EditorTools
         {
             Transform stall = Empty("Stall", null, Vector3.zero);
 
-            Prim(PrimitiveType.Cube, "Counter", stall, new Vector3(0f, -0.5f, 0f), new Vector3(9f, 1f, 2.4f),
-                Mat("Counter", CounterColor), keepCollider: true);
+            // 가판대: 윗면 y 0. Collider는 예전 상자 크기 그대로
+            Transform counter = Empty("Counter", stall, Vector3.zero);
+            var counterCol = counter.gameObject.AddComponent<BoxCollider>();
+            counterCol.center = new Vector3(0f, -0.5f, 0f);
+            counterCol.size = new Vector3(9f, 1f, 2.4f);
+            Material counterTop = L.Mat("CounterTop", L.CounterTop);
+            L.Part("Body", counter, L.Cube, L.Mat("CounterWood", L.CounterWood), new Vector3(0f, -0.55f, 0f), scale: new Vector3(8.9f, 0.9f, 2.3f));
+            L.Part("Top", counter, L.Cube, counterTop, new Vector3(0f, -0.05f, 0f), scale: new Vector3(9.1f, 0.1f, 2.5f));
+            foreach (float y in new[] { -0.38f, -0.72f })
+                L.Part("Plank", counter, L.Cube, counterTop, new Vector3(0f, y, -1.155f), scale: new Vector3(8.9f, 0.03f, 0.02f));
 
             BuildWarmer(stall, new Vector3(-3.7f, 0f, 0f), cooling);
 
@@ -161,20 +182,25 @@ namespace BungeoppangSim.Core.EditorTools
             }
 
             Transform stations = Empty("Stations", stall, Vector3.zero);
-            BuildStation(stations, "BatterStation", HandTool.Batter, new Vector3(3.25f, 0.2f, -0.7f), BatterColor);
-            BuildStation(stations, "RedBeanStation", HandTool.RedBean, new Vector3(3.25f, 0.2f, 0f), RedBeanColor);
-            BuildStation(stations, "CustardStation", HandTool.Custard, new Vector3(3.25f, 0.2f, 0.7f), CustardColor);
+            BuildStation(stations, "BatterStation", HandTool.Batter, new Vector3(3.25f, 0f, -0.7f), L.Batter);
+            BuildStation(stations, "RedBeanStation", HandTool.RedBean, new Vector3(3.25f, 0f, 0f), L.RedBean);
+            BuildStation(stations, "CustardStation", HandTool.Custard, new Vector3(3.25f, 0f, 0.7f), L.Custard);
 
             return BuildMoneyBox(stall, new Vector3(4.05f, 0f, 0f));
         }
 
         // ---- 돈 ----
-        /// <summary>돈통: 초록 상자 + 돈이 날아와 들어가는 지점</summary>
+        /// <summary>돈통: 초록 금고 상자 + 동전 구멍 + 돈이 날아와 들어가는 지점</summary>
         private static MoneyBox BuildMoneyBox(Transform parent, Vector3 pos)
         {
             Transform root = Empty("MoneyBox", parent, pos);
-            Prim(PrimitiveType.Cube, "Box", root, new Vector3(0f, 0.15f, 0f), new Vector3(0.6f, 0.3f, 0.6f),
-                Mat("MoneyBox", MoneyColor), keepCollider: true);
+            Transform boxT = Empty("Box", root, Vector3.zero);
+            var boxCol = boxT.gameObject.AddComponent<BoxCollider>();
+            boxCol.center = new Vector3(0f, 0.15f, 0f);
+            boxCol.size = new Vector3(0.6f, 0.3f, 0.6f);
+            L.Part("Body", boxT, L.CashBoxBody, L.Mat("CashBox", L.CashBox, 0.3f));
+            L.Part("Lid", boxT, L.CashBoxLidMesh, L.Mat("CashBoxLid", L.CashBoxLid, 0.3f));
+            L.Part("Slot", boxT, L.Cube, L.Mat("Dark", L.Dark), new Vector3(0f, 0.3f, 0f), scale: new Vector3(0.28f, 0.01f, 0.05f));
             Transform drop = Empty("DropPoint", root, new Vector3(0f, 0.35f, 0f));
             var box = root.gameObject.AddComponent<MoneyBox>();
 
@@ -193,8 +219,9 @@ namespace BungeoppangSim.Core.EditorTools
             col.size = new Vector3(0.45f, 0.3f, 0.45f);
             var money = root.AddComponent<Money>();
 
-            GameObject coins = Prim(PrimitiveType.Cylinder, "CoinStack", root.transform, new Vector3(0f, 0.025f, 0f),
-                new Vector3(0.36f, 0.025f, 0.36f), Mat("Coin", CoinColor));
+            // 기본 Cylinder와 같은 크기의 10각 기둥이라 Money의 높이 조절이 그대로 맞음
+            GameObject coins = L.Part("CoinStack", root.transform, L.Cylinder10, L.Mat("Coin", L.Coin, 0.55f),
+                new Vector3(0f, 0.025f, 0f), scale: new Vector3(0.36f, 0.025f, 0.36f));
 
             var so = new SerializedObject(money);
             Prop(so, "settings").objectReferenceValue = settings;
@@ -206,37 +233,34 @@ namespace BungeoppangSim.Core.EditorTools
             return prefab.GetComponent<Money>();
         }
 
-        /// <summary>붕어빵 틀: 쇠판 + 물고기 모양 홈 + 손잡이 + 반죽(몸통·꼬리) + 속</summary>
+        /// <summary>붕어빵 틀: 쇠판 + 물고기 홈 + 경첩 + 나무 손잡이 + 반죽(물고기) + 속</summary>
         private static void BuildMold(int index, Transform parent, Vector3 pos, MoldSettings settings, Bungeoppang prefab)
         {
             Transform root = Empty($"Mold{index}", parent, pos);
             var mold = root.gameObject.AddComponent<Mold>();
             var view = root.gameObject.AddComponent<MoldView>();
 
-            Material iron = Mat("MoldIron", IronColor);
-            Material cavity = Mat("MoldCavity", CavityColor);
+            Material iron = L.Mat("MoldIron", L.Iron, 0.35f);
 
-            // 클릭 판정은 쇠판 Collider 하나로
-            Prim(PrimitiveType.Cube, "Base", root, new Vector3(0f, 0.05f, 0f), new Vector3(1f, 0.1f, 1.4f),
-                iron, keepCollider: true);
-            Prim(PrimitiveType.Sphere, "CavityBody", root, new Vector3(0f, 0.1f, 0.1f), new Vector3(0.62f, 0.03f, 0.88f),
-                cavity);
-            Prim(PrimitiveType.Cube, "CavityTail", root, new Vector3(0f, 0.1f, -0.42f), new Vector3(0.32f, 0.03f, 0.32f),
-                cavity, euler: new Vector3(0f, 45f, 0f));
-            Prim(PrimitiveType.Cylinder, "Handle", root, new Vector3(0f, 0.08f, -0.95f), new Vector3(0.07f, 0.25f, 0.07f),
-                Mat("Wood", WoodColor), euler: new Vector3(90f, 0f, 0f));
+            // 클릭 판정은 쇠판 크기 Collider 하나로
+            Transform baseT = Empty("Base", root, Vector3.zero);
+            var baseCol = baseT.gameObject.AddComponent<BoxCollider>();
+            baseCol.center = new Vector3(0f, 0.05f, 0f);
+            baseCol.size = new Vector3(1f, 0.1f, 1.4f);
+            L.Part("Plate", baseT, L.MoldPlate, iron);
+            L.Part("Cavity", baseT, L.Fish, L.Mat("MoldCavity", L.Cavity), new Vector3(0f, 0.1f, 0f), scale: new Vector3(1.12f, 0.18f, 1.12f));
+            foreach (float x in new[] { -0.25f, 0.25f })
+                L.Part("Hinge", baseT, L.Rod6, iron, new Vector3(x, 0.1f, 0.64f), new Vector3(0f, 0f, 90f), new Vector3(0.08f, 0.18f, 0.08f));
+            L.Part("HandleBar", baseT, L.Cube, iron, new Vector3(0f, 0.06f, -0.74f), scale: new Vector3(0.06f, 0.03f, 0.12f));
+            L.Part("Handle", baseT, L.Rod6, L.Mat("Wood", L.Wood), new Vector3(0f, 0.06f, -1f), new Vector3(90f, 0f, 0f), new Vector3(0.08f, 0.4f, 0.08f));
 
             // 반죽: 부모 Y 스케일이 반죽량에 따라 바뀜 (MoldView)
-            Material batterMat = Mat("Batter", BatterColor);
             Transform batter = Empty("Batter", root, new Vector3(0f, 0.13f, 0f));
-            GameObject body = Prim(PrimitiveType.Sphere, "Body", batter, new Vector3(0f, 0f, 0.1f),
-                new Vector3(0.55f, 0.12f, 0.8f), batterMat);
-            GameObject tail = Prim(PrimitiveType.Cube, "Tail", batter, new Vector3(0f, 0f, -0.42f),
-                new Vector3(0.28f, 0.1f, 0.28f), batterMat, euler: new Vector3(0f, 45f, 0f));
+            GameObject body = L.Part("Body", batter, L.Fish, L.Mat("Batter", L.Batter), scale: new Vector3(1f, 0.8f, 0.98f));
             batter.gameObject.SetActive(false);
 
-            GameObject filling = Prim(PrimitiveType.Sphere, "Filling", root, new Vector3(0f, 0.17f, 0.1f),
-                new Vector3(0.25f, 0.08f, 0.3f), Mat("Filling", RedBeanColor));
+            GameObject filling = L.Part("Filling", root, L.Sphere, L.Mat("Filling", L.RedBean),
+                new Vector3(0f, 0.17f, 0.08f), scale: new Vector3(0.25f, 0.08f, 0.3f));
             filling.SetActive(false);
 
             var moldSo = new SerializedObject(mold);
@@ -248,9 +272,8 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(viewSo, "mold").objectReferenceValue = mold;
             Prop(viewSo, "batterVisual").objectReferenceValue = batter;
             SerializedProperty renderers = Prop(viewSo, "batterRenderers");
-            renderers.arraySize = 2;
+            renderers.arraySize = 1;
             renderers.GetArrayElementAtIndex(0).objectReferenceValue = body.GetComponent<Renderer>();
-            renderers.GetArrayElementAtIndex(1).objectReferenceValue = tail.GetComponent<Renderer>();
             Prop(viewSo, "fillingRenderer").objectReferenceValue = filling.GetComponent<Renderer>();
             viewSo.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -263,10 +286,12 @@ namespace BungeoppangSim.Core.EditorTools
             box.size = new Vector3(1.4f, 0.3f, 1.8f);
             var warmer = root.gameObject.AddComponent<Warmer>();
 
-            Prim(PrimitiveType.Cube, "Box", root, new Vector3(0f, 0.15f, 0f), new Vector3(1.4f, 0.3f, 1.8f),
-                Mat("WarmerSteel", SteelColor));
-            Prim(PrimitiveType.Cube, "Inside", root, new Vector3(0f, 0.305f, 0f), new Vector3(1.25f, 0.01f, 1.65f),
-                Mat("WarmerInside", WarmerInsideColor));
+            L.Part("Body", root, L.WarmerBody, L.Mat("WarmerSteel", L.Steel, 0.5f));
+            L.Part("Inside", root, L.Cube, L.Mat("WarmerInside", L.WarmerInside), new Vector3(0f, 0.265f, 0f),
+                scale: new Vector3(1.28f, 0.01f, 1.68f));
+            Material dark = L.Mat("Dark", L.Dark);
+            foreach (float x in new[] { -0.4f, 0f, 0.4f })
+                L.Part("Vent", root, L.Cube, dark, new Vector3(x, 0.13f, -0.905f), scale: new Vector3(0.25f, 0.03f, 0.01f));
             Transform slotOrigin = Empty("SlotOrigin", root, new Vector3(-0.25f, 0.3f + BungeoppangHalfHeight, -0.4f));
 
             var so = new SerializedObject(warmer);
@@ -277,11 +302,23 @@ namespace BungeoppangSim.Core.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>재료 통: 도자기 그릇 + 내용물(색). 반죽 통에는 국자</summary>
         private static void BuildStation(Transform parent, string name, HandTool tool, Vector3 pos, Color color)
         {
-            GameObject go = Prim(PrimitiveType.Cylinder, name, parent, pos, new Vector3(0.5f, 0.2f, 0.5f),
-                Mat(name, color), keepCollider: true);
-            var station = go.AddComponent<ToolStation>();
+            Transform root = Empty(name, parent, pos);
+            var col = root.gameObject.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, 0.2f, 0f);
+            col.size = new Vector3(0.52f, 0.4f, 0.52f);
+            L.Part("Bowl", root, L.Bowl, L.Mat("Ceramic", L.Ceramic, 0.45f));
+            L.Part("Fill", root, L.BowlFill, L.Mat($"{name}Fill", color, 0.3f), new Vector3(0f, 0.26f, 0f));
+            if (tool == HandTool.Batter)
+            {
+                L.Part("Ladle", root, L.Rod6, L.Mat("Wood", L.Wood), new Vector3(0.1f, 0.42f, 0.02f), new Vector3(0f, 0f, -35f),
+                    new Vector3(0.035f, 0.42f, 0.035f));
+                L.Part("LadleCup", root, L.Sphere, L.Mat("WarmerSteel", L.Steel, 0.5f), new Vector3(-0.02f, 0.27f, 0.02f),
+                    scale: new Vector3(0.11f, 0.06f, 0.11f));
+            }
+            var station = root.gameObject.AddComponent<ToolStation>();
             var so = new SerializedObject(station);
             Prop(so, "tool").enumValueIndex = (int)tool;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -323,7 +360,7 @@ namespace BungeoppangSim.Core.EditorTools
             return dropper;
         }
 
-        /// <summary>손님 프리팹: 캡슐 몸 + 인내심 막대 + 주문 아이콘 자리</summary>
+        /// <summary>손님 프리팹: 털모자 쓴 사람(외투 색 = 기분) + 인내심 막대 + 주문 아이콘 자리</summary>
         private static Customer BuildCustomerPrefab(CustomerSettings settings, MoldSettings moldSettings)
         {
             var root = new GameObject("Customer");
@@ -333,10 +370,15 @@ namespace BungeoppangSim.Core.EditorTools
             var customer = root.AddComponent<Customer>();
             var view = root.AddComponent<CustomerView>();
 
-            GameObject body = Prim(PrimitiveType.Capsule, "Body", root.transform, Vector3.zero,
-                new Vector3(0.8f, 1f, 0.8f), Mat("Customer", CustomerColor));
-            GameObject bar = Prim(PrimitiveType.Cube, "PatienceBar", root.transform, new Vector3(0f, 1.2f, 0f),
-                new Vector3(0.8f, 0.07f, 0.07f), Mat("PatienceBar", Color.white));
+            // 발 y -1 ~ 모자 꼭대기 약 0.93 (Collider 캡슐 안)
+            GameObject body = L.Part("Body", root.transform, L.CustomerBody, L.Mat("Coat", L.Coat));
+            L.Part("Legs", root.transform, L.CustomerLegs, L.Mat("Pants", L.Pants));
+            L.Part("Head", root.transform, L.CustomerHead, L.Mat("Skin", L.Skin));
+            L.Part("Beanie", root.transform, L.CustomerBeanie, L.Mat("Beanie", L.Beanie));
+            L.Part("Scarf", root.transform, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
+            L.Part("Eyes", root.transform, L.CustomerEyes, L.Mat("Dark", L.Dark));
+            GameObject bar = L.Part("PatienceBar", root.transform, L.Cube, L.Mat("PatienceBar", Color.white),
+                new Vector3(0f, 1.2f, 0f), scale: new Vector3(0.8f, 0.07f, 0.07f));
             Transform orderAnchor = Empty("OrderAnchor", root.transform, new Vector3(0f, 1.5f, 0f));
 
             var so = new SerializedObject(customer);
@@ -414,11 +456,14 @@ namespace BungeoppangSim.Core.EditorTools
             var b = root.AddComponent<Bungeoppang>();
             root.AddComponent<BungeoppangView>();
 
-            Material mat = Mat("Bungeoppang", BakedColor);
-            Prim(PrimitiveType.Sphere, "Body", root.transform, new Vector3(0f, 0f, 0.08f),
-                new Vector3(0.45f, 0.14f, 0.65f), mat);
-            Prim(PrimitiveType.Cube, "Tail", root.transform, new Vector3(0f, 0f, -0.34f),
-                new Vector3(0.24f, 0.09f, 0.24f), mat, euler: new Vector3(0f, 45f, 0f));
+            // 물고기 몸통(굽기 색) + 눈(색 안 바뀜)
+            GameObject body = L.Part("Body", root.transform, L.Fish, L.Mat("Bungeoppang", L.Baked, 0.3f));
+            L.Part("Eyes", root.transform, L.FishEyes, L.Mat("Dark", L.Dark));
+            var viewSo = new SerializedObject(root.GetComponent<BungeoppangView>());
+            SerializedProperty bodies = Prop(viewSo, "bodyRenderers");
+            bodies.arraySize = 1;
+            bodies.GetArrayElementAtIndex(0).objectReferenceValue = body.GetComponent<Renderer>();
+            viewSo.ApplyModifiedPropertiesWithoutUndo();
 
             var so = new SerializedObject(b);
             Prop(so, "cooling").objectReferenceValue = cooling;
@@ -430,40 +475,12 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // ---- 도우미 ----
-        private static GameObject Prim(PrimitiveType type, string name, Transform parent, Vector3 localPos,
-            Vector3 localScale, Material mat, bool keepCollider = false, Vector3? euler = null)
-        {
-            GameObject go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localEulerAngles = euler ?? Vector3.zero;
-            go.transform.localScale = localScale;
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            if (!keepCollider) Object.DestroyImmediate(go.GetComponent<Collider>());
-            return go;
-        }
-
         private static Transform Empty(string name, Transform parent, Vector3 localPos)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             return go.transform;
-        }
-
-        private static Material Mat(string name, Color color)
-        {
-            string path = $"{MaterialFolder}/{name}.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            mat.SetColor("_BaseColor", color);
-            EditorUtility.SetDirty(mat);
-            return mat;
         }
 
         private static T LoadOrCreate<T>(string path) where T : ScriptableObject
