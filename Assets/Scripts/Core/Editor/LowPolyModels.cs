@@ -71,23 +71,32 @@ namespace BungeoppangSim.Core.EditorTools
             return go;
         }
 
-        public static Material Mat(string name, Color color, float smoothness = 0.15f, bool emissive = false)
+        public const string ToonShaderName = "BungeoppangSim/Toon";
+
+        /// <summary>
+        /// 툰 셰이더 재질. smoothness 0.3 이상이면 딱 떨어지는 하이라이트가 생김.
+        /// outline: 외곽선 두께 배율 (0 = 외곽선 없음. 바닥·창문·안쪽 면처럼 선이 거슬리는 곳)
+        /// </summary>
+        public static Material Mat(string name, Color color, float smoothness = 0.15f, bool emissive = false, float outline = 1f)
         {
             string path = $"{MaterialFolder}/{name}.mat";
+            Shader toon = Shader.Find(ToonShaderName);
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null)
             {
-                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                mat = new Material(toon);
                 AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != toon)
+            {
+                mat.shader = toon;
+                mat.shaderKeywords = new string[0]; // 예전 Lit 재질의 키워드 정리
             }
             mat.SetColor("_BaseColor", color);
             mat.SetFloat("_Smoothness", smoothness);
-            if (emissive)
-            {
-                mat.EnableKeyword("_EMISSION");
-                mat.SetColor("_EmissionColor", color * 0.8f);
-                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            }
+            mat.SetColor("_EmissionColor", emissive ? color * 0.8f : Color.black);
+            mat.SetFloat("_OutlineScale", emissive ? 0f : outline);
+            mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(mat);
             return mat;
         }
