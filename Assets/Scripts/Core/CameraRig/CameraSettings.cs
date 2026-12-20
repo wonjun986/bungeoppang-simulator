@@ -24,5 +24,12 @@ namespace BungeoppangSim.Core
         public float maxPitch = 75f;
         [Tooltip("회전 부드러움 (클수록 빠르게 따라감, 0이면 즉시)")]
         public float smoothing = 30f;
+
+        [Header("조준점 (화면 가운데)")]
+        [Tooltip("지름 (픽셀)")]
+        public float aimDotSize = 10f;
+        public Color aimDotColor = Color.white;
+        [Tooltip("테두리 색 (밝은 배경에서도 보이게)")]
+        public Color aimDotOutline = new Color(0f, 0f, 0f, 0.6f);
     }
 }

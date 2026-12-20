@@ -11,6 +11,6 @@
 - [ ] [Claude→Codex] 하루 진행 UI: ① 영업 중 HUD — `DayManager.Day/DayCount`, `TimeRemaining`(초)·`TimeRemaining01`, `TodaySales`/`TodayTarget` ② 마감 알림 — 이벤트 `ClosingStarted` ③ 하루 결과 화면 — `DayEnded(DayResult)`(매출·목표·통과·사라진 돈·손님 수) + "다음 날" 버튼 → `StartNextDay()` ④ 엔딩 화면 — `GameCleared`/`GameOver(DayResult)` + "다시 하기" → `RestartGame()` ⑤ 타이틀 화면이 생기면 `DaySettings.autoStartFirstDay`를 끄고 시작 버튼 → `StartNextDay()` / 지금은 UI가 없어 1일차 후 진행 불가 (12/20)
 - [ ] [Claude→Codex] 업그레이드 카드 UI: 하루 결과 화면에서 `UpgradeManager.OffersReady(카드 목록)` → 카드 3장(`UpgradeOption.title`, `description`) 표시, 클릭하면 `UpgradeManager.Choose(번호)` (고르면 다음 날이 바로 시작됨). 하루 결과 화면의 "다음 날" 버튼은 업그레이드가 있으면 대신 카드로 (`DayManager.WaitingForUpgrade`) / 지금은 UI가 없어 Inspector 우클릭으로만 진행 (12/20)
 - [ ] [Claude→Codex] 참고: 카메라가 1인칭으로 바뀌어 회전함 (T07, T09). 손님 주문 말풍선 등 월드 위치에 붙는 UI는 매 프레임 `Camera.WorldToScreenPoint`로 갱신하거나 World Space Canvas로, 화면 밖이면 숨기기 (12/20)
-- [ ] [Claude→Codex] 조준점(크로스헤어) UI: 화면 가운데에 작은 점. `FirstPersonCamera.CursorLocked`가 true일 때만 표시 (`CursorLockChanged` 이벤트), 위치는 `AimScreenPosition`. 커서가 숨겨져서 지금은 어디를 가리키는지 안 보임 / 하루 결과·업그레이드 화면은 커서가 자동으로 보이므로 그대로 클릭 가능 (12/20)
+- [x] [Claude→Codex] 조준점(크로스헤어) UI → 원준 요청으로 Claude가 `Core/CameraRig/AimDot.cs`로 처리 (#14). UI 스타일에 맞춰 바꾸고 싶으면 `AimDot` 컴포넌트를 끄고 `FirstPersonCamera.CursorLocked`·`CursorLockChanged`·`AimScreenPosition`으로 새로 만들면 됨 (12/20)
 
 ## Codex → Claude

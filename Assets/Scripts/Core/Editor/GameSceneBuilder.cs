@@ -125,6 +125,11 @@ namespace BungeoppangSim.Core.EditorTools
             var so = new SerializedObject(look);
             Prop(so, "settings").objectReferenceValue = settings;
             so.ApplyModifiedPropertiesWithoutUndo();
+            var dot = cam.GetComponent<AimDot>();
+            if (dot == null) dot = cam.gameObject.AddComponent<AimDot>();
+            var dotSo = new SerializedObject(dot);
+            Prop(dotSo, "settings").objectReferenceValue = settings;
+            dotSo.ApplyModifiedPropertiesWithoutUndo();
 
             Light light = Object.FindAnyObjectByType<Light>();
             if (light != null) light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
