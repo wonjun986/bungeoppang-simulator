@@ -11,7 +11,7 @@ namespace BungeoppangSim.Core
     /// - 반죽 도구로 틀 꾹 누르기: 반죽 붓기 (떼면 멈춤)
     /// - 속 도구로 틀 클릭: 속 넣기
     /// - 굽는 틀 클릭: 뒤집기 / 굽는 틀에서 드래그: 꺼내서 바로 들고 이동
-    /// - 붕어빵 드래그: 보온통·손님(IBungeoppangReceiver)에 놓으면 들어감, 빈 곳이면 가판대 위에 놓임.
+    /// - 붕어빵 드래그: 보온통·손님(IBungeoppangReceiver)에 놓으면 들어감, 빈 곳이면 가판대 위에 놓임 (붕어빵이 있는 자리면 위에 쌓임).
     ///   대상이 거부하면(틀린 속, 꽉 참) 집었던 곳(보온통이면 보온통)으로 돌아감
     /// - 돈 클릭: 돈통으로 날아감
     /// </summary>
@@ -26,7 +26,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private float dragThresholdPixels = 20f;
 
         [Header("붕어빵 드래그")]
-        [Tooltip("가판대 윗면 높이 (월드 Y). 빈 곳에 놓으면 이 높이에 놓임")]
+        [Tooltip("가판대 윗면 높이 (월드 Y). 빈 곳에 놓으면 이 높이에 놓임 (붕어빵 중심 높이)")]
         [SerializeField] private float counterHeight = 0.1f;
         [Tooltip("들고 있을 때 가판대보다 띄우는 높이")]
         [SerializeField] private float holdLift = 0.4f;
@@ -127,6 +127,8 @@ namespace BungeoppangSim.Core
 
             if (held != null && TryGetCounterPoint(pos, out Vector3 point))
             {
+                // 쌓인 붕어빵 위를 지날 때는 그 위로 띄움
+                point.y = CounterStack.RestY(held, point, counterHeight);
                 held.transform.position = point + Vector3.up * holdLift;
             }
 
@@ -247,6 +249,8 @@ namespace BungeoppangSim.Core
             // 들고 있는 동안은 Raycast에 안 걸리게 (놓을 대상 판정용)
             heldColliders = b.GetComponentsInChildren<Collider>();
             SetHeldColliders(false);
+            // 가판대에 쌓인 것 중 하나를 빼면 그 위의 붕어빵이 내려앉음
+            if (from == null) CounterStack.Settle(b, CounterStack.BoundsOf(b), counterHeight);
             b.NotifyPickedUp();
             DragStarted?.Invoke(b);
         }
@@ -297,7 +301,8 @@ namespace BungeoppangSim.Core
 
         private void PlaceOnCounter(Vector3 point)
         {
-            point.y = counterHeight;
+            // 이미 붕어빵이 있는 자리면 그 위에 쌓음
+            point.y = CounterStack.RestY(held, point, counterHeight);
             held.transform.position = point;
             ReleaseHeld();
         }
