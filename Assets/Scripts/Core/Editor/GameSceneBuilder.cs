@@ -98,6 +98,7 @@ namespace BungeoppangSim.Core.EditorTools
             MoneyBox moneyBox = BuildStall(moldSettings, cooling, bungeoppangPrefab);
             MoneyDropper dropper = BuildCustomers(customerSettings, customerPrefab, moneySettings, moneyBox, moneyPrefab);
             InteractionController input = BuildInput(cam);
+            LinkCameraAndInput(cam, input);
             BuildGame(daySettings, upgradeSettings, dropper.GetComponent<CustomerSpawner>(), moneyBox, dropper, input);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -360,6 +361,18 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "counterHeight").floatValue = BungeoppangHalfHeight;
             so.ApplyModifiedPropertiesWithoutUndo();
             return input;
+        }
+
+        // 1인칭 카메라 ↔ 입력: 입력이 꺼지면 커서 보이기, 커서가 고정되면 조준점으로 조작
+        private static void LinkCameraAndInput(Camera cam, InteractionController input)
+        {
+            var look = cam.GetComponent<FirstPersonCamera>();
+            var lookSo = new SerializedObject(look);
+            Prop(lookSo, "input").objectReferenceValue = input;
+            lookSo.ApplyModifiedPropertiesWithoutUndo();
+            var inputSo = new SerializedObject(input);
+            Prop(inputSo, "look").objectReferenceValue = look;
+            inputSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---- 하루 진행 ----

@@ -15,12 +15,8 @@ MonoBehaviour:
   eyePosition: {x: 0, y: 1.8, z: -3.2}
   startPitch: 30
   fieldOfView: 60
-  sensitivity: 0.15
+  sensitivity: 0.12
   yawLimit: 55
   minPitch: -10
   maxPitch: 75
-  smoothing: 20
-  edgeRotate: 1
-  edgeSize: 0.08
-  edgeYawSpeed: 70
-  edgePitchSpeed: 45
+  smoothing: 30
