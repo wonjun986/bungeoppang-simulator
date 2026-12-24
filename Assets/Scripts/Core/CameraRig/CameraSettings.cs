@@ -26,6 +26,17 @@ namespace BungeoppangSim.Core
         [Tooltip("회전 부드러움 (클수록 빠르게 따라감, 0이면 즉시)")]
         public float smoothing = 30f;
 
+        [Header("이동 (WASD·방향키, 가판대 뒤에서만)")]
+        public bool moveEnabled = true;
+        [Tooltip("걷는 빠르기 (m/초)")]
+        public float moveSpeed = 2.4f;
+        [Tooltip("출발·멈춤 부드러움 (클수록 바로 반응)")]
+        public float moveAcceleration = 14f;
+        [Tooltip("걸을 수 있는 범위 (x, z) 최소. 가판대 윗면 y=0, 가판대 몸체 x ±4.45 / z ±1.15, 뒤 기둥 x ±4.95 / z -2.7")]
+        public Vector2 moveMin = new Vector2(-4.2f, -3.6f);
+        [Tooltip("걸을 수 있는 범위 (x, z) 최대. z는 가판대 앞 모서리(-1.15)보다 조금 뒤")]
+        public Vector2 moveMax = new Vector2(4.2f, -1.55f);
+
         [Header("시점 전환 (휠 앞으로·오른쪽 클릭: 보는 쪽으로 가까이 / 휠 뒤로·다시 오른쪽 클릭: 전체 보기)")]
         public bool viewSwitchEnabled = true;
         [Tooltip("가까이 보기 자리. 조준점이 가리키는 가판대 x 위치로 고름")]

@@ -13,6 +13,8 @@ namespace BungeoppangSim.Core
     /// - 시점 전환 (T37): 휠 앞으로·오른쪽 클릭 → 조준점이 가리키는 쪽(보온통 / 틀 앞 / 재료·돈통)으로 가까이,
     ///   휠 뒤로·다시 오른쪽 클릭 → 전체 보기. 걸어 다니는 게 아니라 정해진 자리로 몸을 숙이는 것.
     ///   하루가 끝나 입력이 꺼지면 전체 보기로 돌아감. 자리는 CameraSettings.closeViews
+    /// - 이동 (T41): WASD·방향키로 가판대 뒤를 걸어 다님 (바라보는 방향 기준, 높이는 그대로, 범위는 CameraSettings).
+    ///   가까이 보기 중에 걸으면 그 자리에서 걷기로 돌아옴. 하루가 끝나면 처음 자리로
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class FirstPersonCamera : MonoBehaviour
@@ -49,13 +51,21 @@ namespace BungeoppangSim.Core
         /// <summary>시점이 바뀜 (새 번호, -1 = 전체 보기)</summary>
         public event Action<int> ViewChanged;
 
+        /// <summary>WASD로 걷는 중</summary>
+        public bool IsWalking => walkVelocity.sqrMagnitude > 0.01f;
+        /// <summary>걷는 자리 (전체 보기일 때 눈 위치). 하루가 시작될 때는 처음 자리</summary>
+        public Vector3 WalkPosition => homePosition;
+
         private float baseYaw;
         private float targetYaw, targetPitch;
-        private Vector3 homePosition;
+        private Vector3 startPosition, homePosition;
+        private Vector3 walkVelocity;
+        // 시점을 바꿀 때만 생기는 위치 차이 (점점 줄어서 부드럽게 옮겨감). 걸을 때는 바로 따라가게 따로 둠
+        private Vector3 viewOffset;
 
         private void Awake()
         {
-            homePosition = transform.position;
+            startPosition = homePosition = transform.position;
             baseYaw = transform.eulerAngles.y;
             float pitch = transform.eulerAngles.x;
             if (pitch > 180f) pitch -= 360f;
@@ -83,8 +93,12 @@ namespace BungeoppangSim.Core
             bool inputOn = input == null || input.InputEnabled;
             bool active = RotationEnabled && !IsReleasedByEscape && Application.isFocused && inputOn;
             SetCursorLocked(active);
-            // 하루 결과·타이틀 화면: 전체 보기로 (다음 날은 전체 보기에서 시작)
-            if (!inputOn && IsCloseView) SetView(-1);
+            // 하루 결과·타이틀 화면: 전체 보기, 처음 자리로 (다음 날은 처음 자리에서 시작)
+            if (!inputOn)
+            {
+                if (IsCloseView) SetView(-1);
+                if (homePosition != startPosition) MoveHome(startPosition);
+            }
 
             if (CursorLocked && mouse != null)
             {
@@ -105,14 +119,69 @@ namespace BungeoppangSim.Core
                 }
             }
 
-            float t = settings.smoothing <= 0f ? 1f : 1f - Mathf.Exp(-settings.smoothing * Time.unscaledDeltaTime);
+            float dt = Time.unscaledDeltaTime;
+            float t = settings.smoothing <= 0f ? 1f : 1f - Mathf.Exp(-settings.smoothing * dt);
             Yaw = Mathf.Lerp(Yaw, targetYaw, t);
             Pitch = Mathf.Lerp(Pitch, targetPitch, t);
             transform.rotation = Quaternion.Euler(Pitch, baseYaw + Yaw, 0f);
 
+            Walk(CursorLocked ? ReadMove(keyboard) : Vector2.zero, dt);
+
             Vector3 eye = IsCloseView ? settings.closeViews[CurrentView].eye : homePosition;
-            float m = settings.viewMoveSmoothing <= 0f ? 1f : 1f - Mathf.Exp(-settings.viewMoveSmoothing * Time.unscaledDeltaTime);
-            transform.position = Vector3.Lerp(transform.position, eye, m);
+            viewOffset = settings.viewMoveSmoothing <= 0f ? Vector3.zero : viewOffset * Mathf.Exp(-settings.viewMoveSmoothing * dt);
+            transform.position = eye + viewOffset;
+        }
+
+        // ---- 이동 ----
+        private Vector2 ReadMove(Keyboard keyboard)
+        {
+            if (keyboard == null || !settings.moveEnabled) return Vector2.zero;
+            float x = (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed ? 1f : 0f) -
+                      (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed ? 1f : 0f);
+            float y = (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1f : 0f) -
+                      (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed ? 1f : 0f);
+            return Vector2.ClampMagnitude(new Vector2(x, y), 1f);
+        }
+
+        private void Walk(Vector2 move, float dt)
+        {
+            // 가까이 보기 중에 걸으면: 지금 자리(높이는 원래 눈높이)에서 걷기 시작
+            if (move != Vector2.zero && IsCloseView)
+            {
+                Vector3 here = transform.position;
+                homePosition = ClampWalk(new Vector3(here.x, startPosition.y, here.z));
+                viewOffset = here - homePosition;
+                CurrentView = -1;
+                ViewChanged?.Invoke(-1);
+            }
+
+            // 바라보는 방향 기준 (위아래는 빼고)
+            Quaternion facing = Quaternion.Euler(0f, baseYaw + Yaw, 0f);
+            Vector3 target = (facing * new Vector3(move.x, 0f, move.y)) * settings.moveSpeed;
+            float k = settings.moveAcceleration <= 0f ? 1f : 1f - Mathf.Exp(-settings.moveAcceleration * dt);
+            walkVelocity = Vector3.Lerp(walkVelocity, target, k);
+            if (walkVelocity.sqrMagnitude < 0.0001f) walkVelocity = Vector3.zero;
+            if (walkVelocity == Vector3.zero || IsCloseView) return;
+
+            Vector3 next = homePosition + walkVelocity * dt;
+            Vector3 clamped = ClampWalk(next);
+            // 범위 끝에 닿은 쪽은 멈춤 (벽에 미끄러지듯)
+            if (!Mathf.Approximately(clamped.x, next.x)) walkVelocity.x = 0f;
+            if (!Mathf.Approximately(clamped.z, next.z)) walkVelocity.z = 0f;
+            homePosition = clamped;
+        }
+
+        private Vector3 ClampWalk(Vector3 p) => new Vector3(
+            Mathf.Clamp(p.x, settings.moveMin.x, settings.moveMax.x),
+            p.y,
+            Mathf.Clamp(p.z, settings.moveMin.y, settings.moveMax.y));
+
+        /// <summary>걷는 자리를 옮김 (부드럽게 따라감)</summary>
+        private void MoveHome(Vector3 p)
+        {
+            viewOffset = transform.position - p;
+            homePosition = p;
+            walkVelocity = Vector3.zero;
         }
 
         /// <summary>조준점이 가리키는 쪽 가까이 보기로 (이미 그 자리면 그대로)</summary>
@@ -133,6 +202,9 @@ namespace BungeoppangSim.Core
             if (index < -1 || index >= settings.closeViews.Length || index == CurrentView) return;
             if (index >= 0) LookFrom(settings.closeViews[index].eye, settings.closeViews[index].lookAt);
             else LookFrom(homePosition, AimPoint());
+            Vector3 eye = index >= 0 ? settings.closeViews[index].eye : homePosition;
+            viewOffset = transform.position - eye; // 지금 자리에서 부드럽게 옮겨감
+            walkVelocity = Vector3.zero;
             CurrentView = index;
             ViewChanged?.Invoke(index);
         }
@@ -181,11 +253,12 @@ namespace BungeoppangSim.Core
         private static bool IsInsideScreen(Vector2 pos) =>
             pos.x >= 0f && pos.y >= 0f && pos.x <= Screen.width && pos.y <= Screen.height;
 
-        /// <summary>처음 시점(전체 보기, 정면)으로 되돌림</summary>
+        /// <summary>처음 시점(처음 자리, 전체 보기, 정면)으로 되돌림</summary>
         public void ResetView()
         {
             if (settings == null) return;
             SetView(-1);
+            MoveHome(startPosition);
             targetYaw = 0f;
             targetPitch = settings.startPitch;
         }
