@@ -35,6 +35,12 @@ namespace BungeoppangSim.Core
         [Tooltip("남은 시간이 이 초 이하면 시계가 빨갛게")]
         public float hurrySeconds = 10f;
 
+        [Header("틀 디버그 표시 (F3)")]
+        [Tooltip("F3으로 틀 상태·반죽량·굽기 수치 표시를 켜고 끌 수 있음")]
+        public bool allowMoldDebug = true;
+        [Tooltip("Play하자마자 틀 디버그 표시를 켬")]
+        public bool moldDebugOnAtStart = false;
+
         [Header("색")]
         public Color panel = new Color(0.17f, 0.11f, 0.08f, 0.82f);
         public Color card = new Color(1f, 0.96f, 0.88f, 0.97f);

@@ -183,7 +183,8 @@ namespace BungeoppangSim.Core
             ButtonRow(("계속하기", s.accent, () => pause.Resume()),
                       ("처음부터 다시", s.bad, () => pause.RestartGame()));
             if (ui.Presenter != null && ui.Presenter.Enabled)
-                Line("발표자 단축키  F1 오늘 장사 끝내기 · F2 오늘 목표 채우기 · F4 손님 부르기", 22, s.cardText * 0.7f);
+                Line("발표자 단축키  F1 오늘 장사 끝내기 · F2 오늘 목표 채우기 · F4 손님 부르기" +
+                     (s.allowMoldDebug ? " · F3 틀 디버그 표시" : ""), 22, s.cardText * 0.7f);
         }
 
         // ---- 조각 ----

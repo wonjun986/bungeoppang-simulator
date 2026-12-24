@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
@@ -12,6 +13,7 @@ namespace BungeoppangSim.Core
     /// - 화면 (ScreenView): 타이틀 → 하루 결과 + 업그레이드 카드 → 엔딩(클리어/폐업), 일시정지(Esc)
     /// - 3D 위치 표시 (WorldMarkersView): 손님 주문 말풍선·인내심, 가판대 위 돈 금액
     /// - 조준 안내 (AimHintView): 조준점 아래 "지금 누르면 무엇이 되는지"
+    /// - 틀 디버그 표시 (MoldDebugView): F3으로 켜고 끔. 틀 상태·반죽량·굽기 수치
     /// 원준 요청으로 Claude가 Core에 만듦 (원래 Codex UI 담당). 씬에 하나 (GameSceneBuilder가 GameUI에 배치).
     /// </summary>
     public class GameUI : MonoBehaviour
@@ -37,6 +39,7 @@ namespace BungeoppangSim.Core
         private ScreenView screens;
         private WorldMarkersView markers;
         private AimHintView aimHint;
+        private MoldDebugView moldDebug;
         private Camera cam;
 
         public GameUISettings Settings => settings;
@@ -47,6 +50,8 @@ namespace BungeoppangSim.Core
         public MoldSettings MoldSettings => moldSettings;
         public GamePause Pause => pause;
         public PresenterKeys Presenter => presenter;
+        /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
+        public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
         /// <summary>UI를 그리는 Canvas (다른 UI를 같은 Canvas에 붙이고 싶을 때)</summary>
         public Canvas Canvas { get; private set; }
@@ -68,6 +73,8 @@ namespace BungeoppangSim.Core
             markers = new WorldMarkersView(this, root);
             aimHint = new AimHintView(this, root);
             hud = new HudView(this, root);
+            moldDebug = new MoldDebugView(this, root);
+            moldDebug.SetShown(settings.allowMoldDebug && settings.moldDebugOnAtStart);
             screens = new ScreenView(this, root);
         }
 
@@ -103,7 +110,15 @@ namespace BungeoppangSim.Core
             markers.Tick(inDay);
             aimHint.Tick(inDay);
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
+            if (settings.allowMoldDebug && Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) moldDebug.Toggle();
+            moldDebug.Tick();
             screens.Tick();
+        }
+
+        /// <summary>틀 디버그 표시 켜고 끄기 (F3과 같음)</summary>
+        public void SetMoldDebug(bool shown)
+        {
+            if (moldDebug != null) moldDebug.SetShown(shown);
         }
 
         /// <summary>버튼 소리를 내고 동작 실행 (화면 버튼이 씀)</summary>
