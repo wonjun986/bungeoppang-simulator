@@ -128,7 +128,23 @@ namespace BungeoppangSim.Core
         private bool RollPicky() =>
             settings.PickyAllowedOn(day) && !HasPickyCustomer && UnityEngine.Random.value < settings.pickyChance;
 
-        private bool TrySpawn(bool? picky = null)
+        // 특이 주문: 진상 손님이 아니고, 나오는 날이면 specialChance 확률로 바삭하게 / 날개 반반
+        private SpecialRequest RollRequest(bool picky)
+        {
+            if (picky || !settings.SpecialAllowedOn(day) || UnityEngine.Random.value >= settings.specialChance) return SpecialRequest.None;
+            return UnityEngine.Random.value < 0.5f ? SpecialRequest.Crispy : SpecialRequest.Winged;
+        }
+
+        /// <summary>빈자리가 있으면 지금 바로 특이 주문 손님을 데려옴 (발표자 단축키). 데려왔으면 true</summary>
+        public bool SpawnWithRequest(SpecialRequest request)
+        {
+            if (!enabled) return false;
+            bool ok = TrySpawn(false, request);
+            if (ok && IsSpawning) timer = NextInterval();
+            return ok;
+        }
+
+        private bool TrySpawn(bool? picky = null, SpecialRequest? request = null)
         {
             var free = new List<int>();
             for (int i = 0; i < occupants.Length; i++)
@@ -139,7 +155,8 @@ namespace BungeoppangSim.Core
 
             int seat = free[UnityEngine.Random.Range(0, free.Count)];
             Customer c = Instantiate(customerPrefab, seats[seat].position, seats[seat].rotation, transform);
-            c.Init(Order.CreateRandom(settings.minOrder, settings.maxOrder), picky ?? RollPicky());
+            bool isPicky = picky ?? RollPicky();
+            c.Init(Order.CreateRandom(settings.minOrder, settings.maxOrder), isPicky, request ?? RollRequest(isPicky));
             c.Left += OnCustomerLeft;
             occupants[seat] = c;
             CustomerArrived?.Invoke(c);

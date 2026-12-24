@@ -2,6 +2,14 @@ using UnityEngine;
 
 namespace BungeoppangSim.Core
 {
+    /// <summary>특이 주문 (손님 한 명의 모든 붕어빵에 해당)</summary>
+    public enum SpecialRequest
+    {
+        None,
+        Crispy, // 바삭하게: 앞뒤 모두 "조금 탐"(진하게 익음)
+        Winged  // 날개 붙은 걸로: 반죽이 넘쳐 테두리가 바삭한 것
+    }
+
     /// <summary>손님 주문: 속 종류별 주문 개수와 받은 개수</summary>
     public class Order
     {
