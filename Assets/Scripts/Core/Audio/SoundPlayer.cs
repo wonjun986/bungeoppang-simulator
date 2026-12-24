@@ -22,6 +22,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private InteractionController input;
         [SerializeField] private RushHour rush;
         [SerializeField] private FlipCombo combo;
+        [SerializeField] private Weather weather;
         [Tooltip("동시에 겹쳐 낼 수 있는 효과음 수")]
         [SerializeField] private int voices = 10;
 
@@ -37,6 +38,7 @@ namespace BungeoppangSim.Core
         private int nextVoice;
         private AudioSource music;
         private AudioSource ambience;
+        private AudioSource wind;
         private int lastTakeOutFrame = -1;
         private int lastCountdown = -1;
 
@@ -55,6 +57,7 @@ namespace BungeoppangSim.Core
             for (int i = 0; i < pool.Length; i++) pool[i] = NewSource($"Voice{i}", transform, false);
             music = NewSource("Music", transform, true);
             ambience = NewSource("Ambience", transform, true);
+            wind = NewSource("SnowWind", transform, true);
         }
 
         private void OnEnable()
@@ -158,6 +161,7 @@ namespace BungeoppangSim.Core
             // 볼륨은 매 프레임 넣음: Inspector에서 바꾸면 바로 반영
             music.volume = Volume(settings.music, settings.musicVolume);
             ambience.volume = Volume(settings.ambience, settings.musicVolume);
+            UpdateWind();
 
             foreach (KeyValuePair<Mold, MoldLoops> pair in molds)
             {
@@ -312,6 +316,24 @@ namespace BungeoppangSim.Core
                 lastCountdown = sec;
                 Play(settings.countdownTick);
             }
+        }
+
+        // 눈 오는 동안만 바람 소리. 켜고 끌 때 1초에 걸쳐 커지고 작아짐
+        private void UpdateWind()
+        {
+            bool on = weather != null && weather.IsSnowing;
+            float full = Volume(settings.snowWind, settings.musicVolume);
+            if (on && !wind.isPlaying)
+            {
+                AudioClip clip = settings.snowWind.Pick();
+                if (clip == null) return;
+                wind.clip = clip;
+                wind.volume = 0f;
+                wind.Play();
+            }
+            if (!wind.isPlaying) return;
+            wind.volume = Mathf.MoveTowards(wind.volume, on ? full : 0f, Mathf.Max(0.01f, full) * Time.unscaledDeltaTime);
+            if (!on && wind.volume <= 0f) wind.Stop();
         }
 
         // ---- 도우미 ----

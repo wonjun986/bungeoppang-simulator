@@ -149,3 +149,7 @@ MonoBehaviour:
     clips: []
     volume: 0.5
     pitchJitter: 0
+  snowWind:
+    clips: []
+    volume: 0.5
+    pitchJitter: 0

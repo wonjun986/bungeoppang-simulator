@@ -23,5 +23,10 @@ MonoBehaviour:
   demoRushSeconds: 15
   rushIntervalScale: 0.4
   rushPriceBonus: 1.2
+  snowEnabled: 1
+  snowDays: 0300000005000000i
+  demoSnowDays: 02000000i
+  snowCoolingScale: 1.6
+  snowIntervalScale: 0.85
   presenterKeys: 1
   pauseWhenWindowInactive: 1

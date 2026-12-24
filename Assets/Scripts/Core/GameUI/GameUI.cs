@@ -36,6 +36,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private RushHour rush;
         [Tooltip("뒤집기 콤보 (틀 위 글자·왼쪽 아래 콤보 수, 없어도 됨)")]
         [SerializeField] private FlipCombo combo;
+        [Tooltip("날씨 (눈 오는 날 알림·왼쪽 위 표시·결과 화면 예보, 없어도 됨)")]
+        [SerializeField] private Weather weather;
         [Tooltip("발표자 단축키 (쓰면 가운데 알림, 없어도 됨)")]
         [SerializeField] private PresenterKeys presenter;
 
@@ -56,6 +58,7 @@ namespace BungeoppangSim.Core
         public PresenterKeys Presenter => presenter;
         public RushHour Rush => rush;
         public FlipCombo Combo => combo;
+        public Weather Weather => weather;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -146,8 +149,13 @@ namespace BungeoppangSim.Core
             action?.Invoke();
         }
 
-        private void OnDayStarted(int day, int target) =>
-            hud.ShowBanner($"{day}일차 장사 시작!  목표 {UIKit.Won(target)}", settings.accent);
+        private void OnDayStarted(int day, int target)
+        {
+            if (weather != null && weather.IsSnowDay(day))
+                hud.ShowBanner($"{day}일차 장사 시작!  목표 {UIKit.Won(target)}\n<size=30>눈이 와요 · 보온통 밖 붕어빵이 빨리 식어요</size>", settings.snow);
+            else
+                hud.ShowBanner($"{day}일차 장사 시작!  목표 {UIKit.Won(target)}", settings.accent);
+        }
 
         private void OnClosingStarted(int day) =>
             hud.ShowBanner("영업 끝! 남은 손님만 받고 돈을 챙기세요", settings.bad);

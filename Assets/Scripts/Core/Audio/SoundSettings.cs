@@ -132,5 +132,7 @@ namespace BungeoppangSim.Core
         public SoundCue music = new SoundCue { pitchJitter = 0f };
         [Tooltip("거리 소음 등 환경음")]
         public SoundCue ambience = new SoundCue { volume = 0.5f, pitchJitter = 0f };
+        [Tooltip("눈 오는 날 바람 소리 (눈이 오는 동안만 반복)")]
+        public SoundCue snowWind = new SoundCue { volume = 0.5f, pitchJitter = 0f };
     }
 }

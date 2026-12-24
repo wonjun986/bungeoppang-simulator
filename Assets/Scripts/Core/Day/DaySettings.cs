@@ -37,6 +37,17 @@ namespace BungeoppangSim.Core
         [Tooltip("러시 타임에 판 붕어빵 값 배율 (1.2 = +20%)")]
         public float rushPriceBonus = 1.2f;
 
+        [Header("날씨 (눈 오는 날)")]
+        public bool snowEnabled = true;
+        [Tooltip("눈 오는 날 (1일차부터 셈)")]
+        public int[] snowDays = { 3, 5 };
+        [Tooltip("시연 모드에서 눈 오는 날")]
+        public int[] demoSnowDays = { 2 };
+        [Tooltip("눈 오는 날 보온통 밖에서 식는 속도 배율 (클수록 빨리 식음. 보온통 안은 그대로)")]
+        [Range(1f, 3f)] public float snowCoolingScale = 1.6f;
+        [Tooltip("눈 오는 날 손님 등장 간격 배율 (작을수록 자주: 추우면 붕어빵 생각이 남)")]
+        [Range(0.3f, 1.5f)] public float snowIntervalScale = 0.85f;
+
         [Header("발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4 손님 부르기)")]
         public bool presenterKeys = true;
 
@@ -60,6 +71,13 @@ namespace BungeoppangSim.Core
         public int DayCountFor(bool demo) => Targets(demo)?.Length ?? 0;
         public float DayLength(bool demo) => demo ? demoDayLengthSeconds : dayLengthSeconds;
         public float RushSeconds(bool demo) => demo ? demoRushSeconds : rushSeconds;
+
+        /// <summary>1부터 세는 날에 눈이 오는지 (demo = 시연 모드)</summary>
+        public bool IsSnowDay(int day, bool demo)
+        {
+            int[] days = demo ? demoSnowDays : snowDays;
+            return snowEnabled && days != null && System.Array.IndexOf(days, day) >= 0;
+        }
 
         private int[] Targets(bool demo) =>
             demo && demoDailyTargets != null && demoDailyTargets.Length > 0 ? demoDailyTargets : dailyTargets;

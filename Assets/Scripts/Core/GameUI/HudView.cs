@@ -38,6 +38,7 @@ namespace BungeoppangSim.Core
         private readonly GameObject comboPanel;
         private readonly Text comboText;
         private readonly Image rushBadge;
+        private readonly Image snowBadge;
         private readonly Text rushText;
 
         private readonly List<Popup> popups = new List<Popup>();
@@ -72,6 +73,13 @@ namespace BungeoppangSim.Core
             rushText = UIKit.Label(rushBadge.transform, "Text", "", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             rushText.rectTransform.Stretch(4f);
             rushBadge.gameObject.SetActive(false);
+
+            // 눈 오는 날: 날짜 칸 오른쪽 (아래에 두면 고개를 숙였을 때 왼쪽 손님 말풍선과 겹침)
+            snowBadge = UIKit.Panel(r, "Snow", s.snow);
+            snowBadge.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(296f, -30f), new Vector2(250f, 96f));
+            UIKit.Label(snowBadge.transform, "Text", "눈 오는 날\n<size=22>밖은 빨리 식어요</size>", 30, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold)
+                .rectTransform.Stretch(4f);
+            snowBadge.gameObject.SetActive(false);
 
             // 오른쪽 위: 오늘 매출 / 목표
             Image sales = UIKit.Panel(r, "Sales", s.panel);
@@ -177,6 +185,10 @@ namespace BungeoppangSim.Core
             bool comboOn = combo != null && combo.Combo >= 2;
             if (comboPanel.activeSelf != comboOn) comboPanel.SetActive(comboOn);
             if (comboOn) comboText.text = $"뒤집기 콤보 ×{combo.Combo}";
+
+            Weather weather = ui.Weather;
+            bool snowOn = weather != null && weather.IsSnowing;
+            if (snowBadge.gameObject.activeSelf != snowOn) snowBadge.gameObject.SetActive(snowOn);
 
             RushHour rush = ui.Rush;
             bool rushOn = rush != null && rush.IsRush;

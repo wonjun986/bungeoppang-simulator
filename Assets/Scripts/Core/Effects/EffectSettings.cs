@@ -72,5 +72,26 @@ namespace BungeoppangSim.Core
         public Vector2 sparkleSize = new Vector2(0.09f, 0.16f);
         public Vector2 sparkleLifetime = new Vector2(0.35f, 0.7f);
         public float sparkleSpeed = 1.1f;
+
+        [Header("눈 (눈 오는 날, SnowFall)")]
+        [Tooltip("눈송이 색 (알파 = 진하기)")]
+        public Color snowColor = new Color(1f, 1f, 1f, 0.85f);
+        [Tooltip("초당 눈송이 개수")]
+        [Range(0f, 600f)] public float snowRate = 240f;
+        public Vector2 snowSize = new Vector2(0.06f, 0.13f);
+        [Tooltip("떨어지는 속도 (m/초)")]
+        public Vector2 snowFallSpeed = new Vector2(0.55f, 0.95f);
+        [Tooltip("옆으로 흩날리는 속도 (m/초)")]
+        public float snowDrift = 0.25f;
+        [Tooltip("살랑이는 정도")]
+        [Range(0f, 1f)] public float snowWobble = 0.35f;
+        [Tooltip("눈이 생기는 범위 중심 (월드). 천막(앞 끝 z 1.9) 밖 거리 위")]
+        public Vector3 snowAreaCenter = new Vector3(0f, 5f, 11f);
+        [Tooltip("눈이 생기는 범위 크기 (가로·두께·깊이)")]
+        public Vector3 snowAreaSize = new Vector3(40f, 0.5f, 18f);
+        [Tooltip("땅 높이 (여기까지 내려오면 사라짐)")]
+        public float snowGroundY = -1.1f;
+        [Tooltip("눈이 그칠 때 줄어드는 시간 (초)")]
+        public float snowFadeSeconds = 2f;
     }
 }
