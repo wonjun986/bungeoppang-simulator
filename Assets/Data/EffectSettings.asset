@@ -50,7 +50,7 @@ MonoBehaviour:
   snowFallSpeed: {x: 0.55, y: 0.95}
   snowDrift: 0.25
   snowWobble: 0.35
-  snowAreaCenter: {x: 0, y: 5, z: 11}
+  snowAreaCenter: {x: 0, y: 5, z: 12}
   snowAreaSize: {x: 40, y: 0.5, z: 18}
   snowGroundY: -1.1
   snowFadeSeconds: 2

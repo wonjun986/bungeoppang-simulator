@@ -17,7 +17,9 @@ namespace BungeoppangSim.Core
         [SerializeField] private bool spawnOnStart = false;
 
         private Customer[] occupants;
+        private float[] freeAt; // 떠나는 손님이 사라질 때까지 그 자리에 새 손님을 앉히지 않음 (겹쳐 보이지 않게)
         private float timer;
+        private int day; // 진상 손님이 나오는 날인지 보려고
 
         public bool IsSpawning { get; private set; }
         public int SeatCount => seats != null ? seats.Length : 0;
@@ -42,6 +44,7 @@ namespace BungeoppangSim.Core
         private void Awake()
         {
             occupants = new Customer[SeatCount];
+            freeAt = new float[SeatCount];
             if (settings == null || customerPrefab == null)
             {
                 Debug.LogError($"[CustomerSpawner] {name}: CustomerSettings 또는 손님 프리팹이 연결되지 않았습니다.", this);
@@ -54,8 +57,12 @@ namespace BungeoppangSim.Core
             if (spawnOnStart) StartSpawning();
         }
 
-        public void StartSpawning()
+        public void StartSpawning() => StartSpawning(0);
+
+        /// <summary>손님 받기 시작. day = 오늘 (1일차부터, 진상 손님이 나오는 날인지 판단)</summary>
+        public void StartSpawning(int today)
         {
+            day = today;
             IsSpawning = true;
             timer = settings.firstSpawnDelay;
         }
@@ -65,11 +72,11 @@ namespace BungeoppangSim.Core
             IsSpawning = false;
         }
 
-        /// <summary>빈자리가 있으면 지금 바로 손님을 데려옴 (발표자 단축키). 데려왔으면 true</summary>
-        public bool SpawnNow()
+        /// <summary>빈자리가 있으면 지금 바로 손님을 데려옴 (발표자 단축키). picky = 진상 손님으로. 데려왔으면 true</summary>
+        public bool SpawnNow(bool picky = false)
         {
             if (!enabled) return false;
-            bool ok = TrySpawn();
+            bool ok = TrySpawn(picky ? true : (bool?)null);
             if (ok && IsSpawning) timer = NextInterval();
             else if (!ok && IsSpawning) timer = Mathf.Min(timer, 0.5f); // 자리가 나면 바로 오게
             return ok;
@@ -103,18 +110,36 @@ namespace BungeoppangSim.Core
         private float NextInterval() =>
             UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval * GameModifiers.RushInterval * GameModifiers.WeatherInterval;
 
-        private bool TrySpawn()
+        /// <summary>자리에 진상 손님이 있음</summary>
+        public bool HasPickyCustomer
+        {
+            get
+            {
+                if (occupants == null) return false;
+                foreach (Customer c in occupants)
+                {
+                    if (c != null && c.IsPicky) return true;
+                }
+                return false;
+            }
+        }
+
+        // 진상 손님: 나오는 날이고, 자리에 진상 손님이 없을 때 pickyChance 확률
+        private bool RollPicky() =>
+            settings.PickyAllowedOn(day) && !HasPickyCustomer && UnityEngine.Random.value < settings.pickyChance;
+
+        private bool TrySpawn(bool? picky = null)
         {
             var free = new List<int>();
             for (int i = 0; i < occupants.Length; i++)
             {
-                if (occupants[i] == null && seats[i] != null) free.Add(i);
+                if (occupants[i] == null && seats[i] != null && Time.time >= freeAt[i]) free.Add(i);
             }
             if (free.Count == 0) return false;
 
             int seat = free[UnityEngine.Random.Range(0, free.Count)];
             Customer c = Instantiate(customerPrefab, seats[seat].position, seats[seat].rotation, transform);
-            c.Init(Order.CreateRandom(settings.minOrder, settings.maxOrder));
+            c.Init(Order.CreateRandom(settings.minOrder, settings.maxOrder), picky ?? RollPicky());
             c.Left += OnCustomerLeft;
             occupants[seat] = c;
             CustomerArrived?.Invoke(c);
@@ -125,7 +150,11 @@ namespace BungeoppangSim.Core
         {
             c.Left -= OnCustomerLeft;
             int seat = Array.IndexOf(occupants, c);
-            if (seat >= 0) occupants[seat] = null;
+            if (seat >= 0)
+            {
+                occupants[seat] = null;
+                freeAt[seat] = Time.time + settings.leaveDelay;
+            }
             CustomerLeft?.Invoke(c, result);
         }
     }

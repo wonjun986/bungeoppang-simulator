@@ -21,6 +21,7 @@ namespace BungeoppangSim.Core
             public Image patience;
             public Text leaveText;
             public bool leaveShown;
+            public bool chipsDirty; // 진상 손님이 주문을 바꿈 → 칸을 다시 그림
         }
 
         private class MoneyLabel
@@ -44,6 +45,7 @@ namespace BungeoppangSim.Core
         private const float TopHudMargin = 150f;
         private const float ChipWidth = 78f;
         private const float ChipHeight = 58f;
+        private const float PickyTagHeight = 36f; // 진상 손님 이름표 (말풍선 위로 튀어나옴)
 
         private readonly GameUI ui;
         private readonly GameUISettings s;
@@ -74,12 +76,49 @@ namespace BungeoppangSim.Core
             tail.rectTransform.localEulerAngles = new Vector3(0f, 0f, 45f);
             tail.transform.SetAsFirstSibling();
 
-            Order order = c.Order;
-            int total = order.TotalRequested;
+            int total = c.Order.TotalRequested;
             float width = Mathf.Max(150f, total * (ChipWidth + 8f) + 26f);
             b.root.sizeDelta = new Vector2(width, ChipHeight + 46f);
 
             b.orderPart = UIKit.Rect("Order", bg.transform).Stretch().gameObject;
+            BuildChips(b);
+            b.patience = UIKit.Bar(b.orderPart.transform, "Patience", s.barBack, s.good);
+            ((RectTransform)b.patience.transform.parent).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f),
+                new Vector2(width - 28f, 12f));
+
+            b.leaveText = UIKit.Label(bg.transform, "Leave", "", 30, s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold);
+            b.leaveText.rectTransform.Stretch(6f);
+            b.leaveText.gameObject.SetActive(false);
+
+            // 진상 손님: 말풍선 위에 이름표, 퇴짜·주문 바꾸기 때 떠오르는 글자
+            if (c.IsPicky)
+            {
+                Image tag = UIKit.Panel(bg.transform, "Picky", s.bad);
+                tag.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(170f, PickyTagHeight - 4f));
+                UIKit.Label(tag.transform, "Text", "까다로운 손님", 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
+            }
+            c.OrderChanged += (cu, from, to) =>
+            {
+                b.chipsDirty = true;
+                AddFloater(cu.transform.position + Vector3.up * 0.45f, $"{FillingName(to)}으로 바꿔 주세요!", s.bad, 30);
+            };
+            c.Rejected += (cu, bread) =>
+            {
+                if (cu.LastRejectReason == RejectReason.BadQuality)
+                    AddFloater(cu.transform.position + Vector3.up * 0.45f, "이건 안 먹어요!", s.bad, 30);
+            };
+            bubbles.Add(b);
+        }
+
+        private static string FillingName(FillingType f) => f == FillingType.RedBean ? "팥" : "슈크림";
+
+        // 주문 칸: 팥 먼저, 그다음 슈크림
+        private void BuildChips(Bubble b)
+        {
+            foreach (var (chip, _, _) in b.chips) Object.Destroy(chip.gameObject);
+            b.chips.Clear();
+            Order order = b.customer.Order;
+            int total = order.TotalRequested;
             int n = 0;
             foreach (FillingType f in new[] { FillingType.RedBean, FillingType.Custard })
             {
@@ -89,19 +128,11 @@ namespace BungeoppangSim.Core
                     Image chip = UIKit.Panel(b.orderPart.transform, "Chip", redBean ? s.redBeanColor : s.custardColor);
                     float x = (n - (total - 1) * 0.5f) * (ChipWidth + 8f);
                     chip.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, -12f), new Vector2(ChipWidth, ChipHeight));
-                    UIKit.Label(chip.transform, "Text", redBean ? "팥" : "슈크림", redBean ? 30 : 23,
+                    UIKit.Label(chip.transform, "Text", FillingName(f), redBean ? 30 : 23,
                         redBean ? Color.white : s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
                     b.chips.Add((chip, f, i));
                 }
             }
-            b.patience = UIKit.Bar(b.orderPart.transform, "Patience", s.barBack, s.good);
-            ((RectTransform)b.patience.transform.parent).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f),
-                new Vector2(width - 28f, 12f));
-
-            b.leaveText = UIKit.Label(bg.transform, "Leave", "", 30, s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold);
-            b.leaveText.rectTransform.Stretch(6f);
-            b.leaveText.gameObject.SetActive(false);
-            bubbles.Add(b);
         }
 
         public void AddMoney(Money m)
@@ -160,7 +191,8 @@ namespace BungeoppangSim.Core
                     continue;
                 }
                 UpdateBubble(b);
-                Follow(cam, b.root, b.customer.transform.position + Vector3.up * BubbleHeight, keepBelowHud: true);
+                Follow(cam, b.root, b.customer.transform.position + Vector3.up * BubbleHeight, keepBelowHud: true,
+                    extraTop: b.customer.IsPicky ? PickyTagHeight : 0f);
             }
 
             for (int i = moneyLabels.Count - 1; i >= 0; i--)
@@ -189,12 +221,20 @@ namespace BungeoppangSim.Core
                 bool happy = r != null && r.completed;
                 string money = r != null && r.Total > 0 ? "\n<size=26>+" + UIKit.Won(r.Total) + "</size>" : "";
                 bool dismissed = r != null && r.dismissed;
-                b.leaveText.text = (dismissed ? "또 올게요" : happy ? "고마워요!" : "너무 늦어요…") + money;
+                string say = dismissed ? "또 올게요"
+                    : c.IsPicky ? (happy ? "흠, 봐줄게요" : "다신 안 와요!")
+                    : happy ? "고마워요!" : "너무 늦어요…";
+                b.leaveText.text = say + money;
                 b.leaveText.color = dismissed ? s.cardText : happy ? s.good : s.bad;
                 b.root.sizeDelta = new Vector2(Mathf.Max(b.root.sizeDelta.x, 200f), r != null && r.Total > 0 ? 96f : 64f);
                 return;
             }
 
+            if (b.chipsDirty)
+            {
+                b.chipsDirty = false;
+                BuildChips(b);
+            }
             foreach ((Image chip, FillingType filling, int index) in b.chips)
             {
                 bool served = index < c.Order.Served(filling);
@@ -211,7 +251,7 @@ namespace BungeoppangSim.Core
         }
 
         // 월드 위치 → 화면 위치. 카메라 뒤면 숨기고, 멀면 조금 작게
-        private void Follow(Camera cam, RectTransform rt, Vector3 world, bool keepBelowHud = false)
+        private void Follow(Camera cam, RectTransform rt, Vector3 world, bool keepBelowHud = false, float extraTop = 0f)
         {
             if (cam == null) return;
             Vector3 sp = cam.WorldToScreenPoint(world);
@@ -223,7 +263,7 @@ namespace BungeoppangSim.Core
             float scale = Mathf.Clamp(5.5f / sp.z, 0.55f, 1.15f);
             if (keepBelowHud)
             {
-                float maxY = layer.rect.height * 0.5f - TopHudMargin - rt.sizeDelta.y * scale;
+                float maxY = layer.rect.height * 0.5f - TopHudMargin - (rt.sizeDelta.y + extraTop) * scale;
                 local.y = Mathf.Min(local.y, maxY);
             }
             rt.anchoredPosition = local;

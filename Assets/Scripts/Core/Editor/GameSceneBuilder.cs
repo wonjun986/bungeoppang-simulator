@@ -437,6 +437,13 @@ namespace BungeoppangSim.Core.EditorTools
             GameObject scarf = L.Part("Scarf", root.transform, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
             L.Part("Buttons", root.transform, L.CustomerButtons, L.Mat("Dark", L.Dark, outline: 0f));
             L.Part("Eyes", root.transform, L.CustomerEyes, L.Mat("Dark", L.Dark, outline: 0f));
+            GameObject smile = L.Part("Smile", root.transform, L.CustomerSmile, L.Mat("Dark", L.Dark, outline: 0f));
+            // 진상 손님만: 뾰로통한 입 + 화남 표시 (CustomerView가 켬)
+            GameObject frown = L.Part("Frown", root.transform, L.CustomerFrown, L.Mat("Dark", L.Dark, outline: 0f));
+            GameObject anger = L.Part("AngerMark", root.transform, L.CustomerAngerMark,
+                L.Mat("Anger", new Color(0.92f, 0.13f, 0.12f), emissive: true, outline: 0f, emission: 0.5f));
+            frown.SetActive(false);
+            anger.SetActive(false);
 
             var so = new SerializedObject(customer);
             Prop(so, "settings").objectReferenceValue = settings;
@@ -446,6 +453,9 @@ namespace BungeoppangSim.Core.EditorTools
             var viewSo = new SerializedObject(view);
             Prop(viewSo, "customer").objectReferenceValue = customer;
             Prop(viewSo, "bodyRenderer").objectReferenceValue = body.GetComponent<Renderer>();
+            Prop(viewSo, "smile").objectReferenceValue = smile;
+            Prop(viewSo, "frown").objectReferenceValue = frown;
+            Prop(viewSo, "angerMark").objectReferenceValue = anger.transform;
             // 손님마다 모자·장갑 / 목도리 / 바지 색을 무작위로
             SetTints(Prop(viewSo, "randomTints"), new[]
             {

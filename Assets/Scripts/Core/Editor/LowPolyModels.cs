@@ -410,9 +410,34 @@ namespace BungeoppangSim.Core.EditorTools
         {
             m.Sphere(new Vector3(-0.07f, 0.63f, -0.186f), new Vector3(0.022f, 0.03f, 0.012f), 6, 4);
             m.Sphere(new Vector3(0.07f, 0.63f, -0.186f), new Vector3(0.022f, 0.03f, 0.012f), 6, 4);
-            // 입 (작게 웃음)
+        });
+
+        /// <summary>입: 작게 웃음 (보통 손님)</summary>
+        public static Mesh CustomerSmile => Save("CustomerSmile", m =>
+        {
             m.Bar(new Vector3(-0.03f, 0.525f, -0.19f), new Vector3(0f, 0.515f, -0.196f), 0.012f, 0.012f, Vector3.back);
             m.Bar(new Vector3(0f, 0.515f, -0.196f), new Vector3(0.03f, 0.525f, -0.19f), 0.012f, 0.012f, Vector3.back);
+        });
+
+        /// <summary>입: 뾰로통 (진상 손님, 웃는 입을 뒤집은 모양)</summary>
+        public static Mesh CustomerFrown => Save("CustomerFrown", m =>
+        {
+            m.Bar(new Vector3(-0.032f, 0.512f, -0.19f), new Vector3(0f, 0.526f, -0.196f), 0.012f, 0.012f, Vector3.back);
+            m.Bar(new Vector3(0f, 0.526f, -0.196f), new Vector3(0.032f, 0.512f, -0.19f), 0.012f, 0.012f, Vector3.back);
+        });
+
+        /// <summary>화남 표시 (만화의 핏대): 모자 오른쪽 위에 뜬 ㄱ자 네 개, 꺾인 곳이 가운데를 봄</summary>
+        public static Mesh CustomerAngerMark => Save("CustomerAngerMark", m =>
+        {
+            var c = new Vector3(0.25f, 0.82f, -0.1f);
+            const float gap = 0.022f, arm = 0.055f;
+            foreach (float sx in new[] { -1f, 1f })
+            foreach (float sy in new[] { -1f, 1f })
+            {
+                Vector3 corner = c + new Vector3(sx * gap, sy * gap, 0f);
+                m.Bar(corner, corner + new Vector3(sx * arm, 0f, 0f), 0.024f, 0.014f, Vector3.back);
+                m.Bar(corner, corner + new Vector3(0f, sy * arm, 0f), 0.024f, 0.014f, Vector3.back);
+            }
         });
 
         /// <summary>붕어빵 눈 (머리 쪽 윗면·아랫면, 등지느러미 쪽)</summary>

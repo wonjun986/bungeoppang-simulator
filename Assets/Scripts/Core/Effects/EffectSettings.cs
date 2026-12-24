@@ -85,8 +85,8 @@ namespace BungeoppangSim.Core
         public float snowDrift = 0.25f;
         [Tooltip("살랑이는 정도")]
         [Range(0f, 1f)] public float snowWobble = 0.35f;
-        [Tooltip("눈이 생기는 범위 중심 (월드). 천막(앞 끝 z 1.9) 밖 거리 위")]
-        public Vector3 snowAreaCenter = new Vector3(0f, 5f, 11f);
+        [Tooltip("눈이 생기는 범위 중심 (월드). 천막(앞 끝 z 1.9) 밖 거리 위. 너무 가까우면 눈앞에 큰 덩어리로 보임")]
+        public Vector3 snowAreaCenter = new Vector3(0f, 5f, 12f);
         [Tooltip("눈이 생기는 범위 크기 (가로·두께·깊이)")]
         public Vector3 snowAreaSize = new Vector3(40f, 0.5f, 18f);
         [Tooltip("땅 높이 (여기까지 내려오면 사라짐)")]

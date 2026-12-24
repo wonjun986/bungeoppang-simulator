@@ -40,6 +40,33 @@ namespace BungeoppangSim.Core
         [Tooltip("받은 금액 대비 팁 비율")]
         public float tipRate = 0.1f;
 
+        [Header("진상 손님 (정해진 날부터 가끔)")]
+        public bool pickyEnabled = true;
+        [Tooltip("이 날(1일차부터 셈)부터 나옴")]
+        public int pickyFromDay = 2;
+        [Tooltip("손님이 올 때 진상 손님일 확률 (자리에 진상 손님은 한 명만)")]
+        [Range(0f, 1f)] public float pickyChance = 0.2f;
+        [Tooltip("인내심 시간 배율 (작을수록 급함)")]
+        [Range(0.2f, 1f)] public float pickyPatienceScale = 0.65f;
+        [Tooltip("인내심이 이만큼 남았을 때 주문 하나를 다른 속으로 바꿈 (0이면 안 바꿈)")]
+        [Range(0f, 1f)] public float pickyChangeAt = 0.6f;
+        [Tooltip("식은 붕어빵도 안 받음 (덜 익거나 탄 것은 늘 안 받음)")]
+        public bool pickyRejectsCold = true;
+        [Tooltip("주문을 다 받고 기분 좋게 떠나면 팁 배율")]
+        public float pickyTipScale = 2f;
+
+        /// <summary>그날 진상 손님이 나올 수 있는지</summary>
+        public bool PickyAllowedOn(int day) => pickyEnabled && day >= pickyFromDay;
+
+        /// <summary>진상 손님이 받는 붕어빵인지: 덜 익거나 탄 면이 있으면 안 받음, 식은 것도 (pickyRejectsCold)</summary>
+        public bool PickyAccepts(Bungeoppang b, MoldSettings mold)
+        {
+            CookLevel front = mold.GetCookLevel(b.FrontDoneness), back = mold.GetCookLevel(b.BackDoneness);
+            if (front == CookLevel.Undercooked || front == CookLevel.Burnt) return false;
+            if (back == CookLevel.Undercooked || back == CookLevel.Burnt) return false;
+            return !(pickyRejectsCold && b.IsCold);
+        }
+
         public float CookMultiplier(CookLevel level)
         {
             switch (level)

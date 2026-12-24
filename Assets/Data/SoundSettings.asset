@@ -76,6 +76,10 @@ MonoBehaviour:
     clips: []
     volume: 1
     pitchJitter: 0.05
+  pickyComplain:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
   customerHappy:
     clips: []
     volume: 1
