@@ -35,6 +35,8 @@ namespace BungeoppangSim.Core
         private readonly Image bannerPanel;
         private readonly Text bannerText;
         private readonly GameObject escNotice;
+        private readonly GameObject comboPanel;
+        private readonly Text comboText;
         private readonly Image rushBadge;
         private readonly Text rushText;
 
@@ -88,6 +90,14 @@ namespace BungeoppangSim.Core
             toolSwatch.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(40f, 40f));
             toolText = UIKit.Label(toolPanel.transform, "Text", "", 30, s.text, TextAnchor.MiddleLeft, FontStyle.Bold);
             toolText.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(72f, 0f), new Vector2(220f, 60f));
+
+            // 왼쪽 아래 도구 위: 뒤집기 콤보 (2콤보부터)
+            Image comboBg = UIKit.Panel(r, "Combo", s.panel);
+            comboBg.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30f, 152f), new Vector2(300f, 56f));
+            comboText = UIKit.Label(comboBg.transform, "Text", "", 30, s.accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            comboText.rectTransform.Stretch(4f);
+            comboPanel = comboBg.gameObject;
+            comboPanel.SetActive(false);
 
             // 아래: 조작법
             if (s.showControlsHint)
@@ -162,6 +172,11 @@ namespace BungeoppangSim.Core
                 targetReachedShown = true;
                 ShowBanner("오늘 목표 매출 달성!", s.good);
             }
+
+            FlipCombo combo = ui.Combo;
+            bool comboOn = combo != null && combo.Combo >= 2;
+            if (comboPanel.activeSelf != comboOn) comboPanel.SetActive(comboOn);
+            if (comboOn) comboText.text = $"뒤집기 콤보 ×{combo.Combo}";
 
             RushHour rush = ui.Rush;
             bool rushOn = rush != null && rush.IsRush;

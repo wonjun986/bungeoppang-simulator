@@ -93,12 +93,13 @@ namespace BungeoppangSim.Core.EditorTools
             UpgradeManager upgrades = BuildGame(daySettings, upgradeSettings, spawner, moneyBox, dropper, input);
             var day = upgrades.GetComponent<DayManager>();
             RushHour rush = AddRushHour(day, spawner);
-            SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush);
+            FlipCombo combo = AddFlipCombo(day, moneyBox);
+            SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo);
             BuildEffects(effectSettings, moneyBox, dropper);
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>());
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -509,7 +510,7 @@ namespace BungeoppangSim.Core.EditorTools
         // ---- 소리 ----
         /// <summary>소리 재생기: 다른 시스템 이벤트를 듣고 SoundSettings의 소리를 틈</summary>
         private static SoundPlayer BuildAudio(SoundSettings settings, DayManager day, UpgradeManager upgrades, CustomerSpawner spawner,
-            MoneyBox moneyBox, MoneyDropper dropper, InteractionController input, RushHour rush)
+            MoneyBox moneyBox, MoneyDropper dropper, InteractionController input, RushHour rush, FlipCombo combo)
         {
             Transform root = Empty("Audio", null, Vector3.zero);
             var player = root.gameObject.AddComponent<SoundPlayer>();
@@ -522,6 +523,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "moneyDropper").objectReferenceValue = dropper;
             Prop(so, "input").objectReferenceValue = input;
             Prop(so, "rush").objectReferenceValue = rush;
+            Prop(so, "combo").objectReferenceValue = combo;
             so.ApplyModifiedPropertiesWithoutUndo();
             return player;
         }
@@ -547,7 +549,7 @@ namespace BungeoppangSim.Core.EditorTools
         /// <summary>HUD·타이틀·결과·업그레이드·엔딩 화면. Canvas는 Play 때 GameUI가 코드로 만듦</summary>
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
-            CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush)
+            CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -565,7 +567,19 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "pause").objectReferenceValue = pause;
             Prop(so, "presenter").objectReferenceValue = presenter;
             Prop(so, "rush").objectReferenceValue = rush;
+            Prop(so, "combo").objectReferenceValue = combo;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>뒤집기 콤보: 하루 진행(Game)에 붙임</summary>
+        private static FlipCombo AddFlipCombo(DayManager day, MoneyBox moneyBox)
+        {
+            var combo = day.gameObject.AddComponent<FlipCombo>();
+            var so = new SerializedObject(combo);
+            Prop(so, "dayManager").objectReferenceValue = day;
+            Prop(so, "moneyBox").objectReferenceValue = moneyBox;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return combo;
         }
 
         /// <summary>러시 타임: 하루 진행(Game)에 붙임</summary>

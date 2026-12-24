@@ -32,6 +32,13 @@ namespace BungeoppangSim.Core
         [Tooltip("굽기 정도 상한")]
         public float maxDoneness = 1.5f;
 
+        [Header("뒤집기 콤보 (딱 좋을 때 뒤집으면 +1, 2콤보부터 보너스)")]
+        public bool comboEnabled = true;
+        [Tooltip("콤보 하나당 보너스 (원). 2콤보 = 1배, 3콤보 = 2배 …")]
+        public int comboBonusPerStep = 100;
+        [Tooltip("한 번에 받는 보너스 최대 (원)")]
+        public int comboMaxBonus = 500;
+
         public CookLevel GetCookLevel(float doneness)
         {
             if (doneness < cookedMin) return CookLevel.Undercooked;
