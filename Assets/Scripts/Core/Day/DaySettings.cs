@@ -20,6 +20,10 @@ namespace BungeoppangSim.Core
         [Tooltip("Play를 누르면 타이틀 없이 1일차를 바로 시작 (테스트용). 끄면 타이틀 화면의 장사 시작 버튼으로 시작")]
         public bool autoStartFirstDay = true;
 
+        [Header("일시정지")]
+        [Tooltip("장사 중에 게임 창이 비활성화되면(Alt+Tab, 다른 창 클릭) 자동으로 일시정지")]
+        public bool pauseWhenWindowInactive = true;
+
         public int DayCount => dailyTargets != null ? dailyTargets.Length : 0;
 
         /// <summary>1부터 세는 날의 목표 매출</summary>
