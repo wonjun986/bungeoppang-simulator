@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec1a557d43589ed41af3f96a189a1367, type: 3}
+  m_Name: EffectSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.EffectSettings
+  puffMaterial: {fileID: 2100000, guid: 3e73bffa42422cd4d874ed2a629b5465, type: 2}
+  sparkleMaterial: {fileID: 2100000, guid: 8b8a97767ee76d840a8757e71463463e, type: 2}
+  steamColor: {r: 1, g: 1, b: 1, a: 0.3}
+  moldSteamRate: 9
+  moldEmitHeight: 0.2
+  moldEmitArea: {x: 0.28, y: 0.32}
+  steamSize: {x: 0.07, y: 0.14}
+  steamLifetime: {x: 0.9, y: 1.5}
+  steamRiseSpeed: {x: 0.35, y: 0.6}
+  steamWobble: 0.25
+  smokeColor: {r: 0.16, g: 0.14, b: 0.13, a: 0.6}
+  smokeRate: 14
+  smokeSizeScale: 1.5
+  burntBurst: 16
+  flipBurst: 14
+  takeOutBurst: 8
+  burstSpread: 0.5
+  breadSteamRate: 3
+  heldSteamScale: 0.4
+  breadEmitHeight: 0.08
+  batterColor: {r: 1, g: 0.9, b: 0.55, a: 1}
+  overflowBurst: 14
+  overflowDripRate: 10
+  dropSize: {x: 0.03, y: 0.06}
+  dropSpeed: 0.9
+  sparkleColor: {r: 2.4, g: 1.9, b: 0.6, a: 1}
+  moneyDropBurst: 8
+  moneyCollectBurst: 6
+  depositBurst: 18
+  sparkleSize: {x: 0.09, y: 0.16}
+  sparkleLifetime: {x: 0.35, y: 0.7}
+  sparkleSpeed: 1.1
