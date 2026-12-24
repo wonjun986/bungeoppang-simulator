@@ -30,7 +30,7 @@ namespace BungeoppangSim.Core.EditorTools
 
         /// <summary>이 스크립트가 관리하는 최상위 오브젝트 이름. 다시 적용하면 이것만 지우고 새로 만듦</summary>
         // "CustomerSeats"는 예전 이름 (도형만 있던 손님 자리). 다시 적용할 때 지우려고 남겨둠
-        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game", "Audio" };
+        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game", "Audio", "GameUI" };
 
         // 가판대 윗면 = y 0
         private const float MoldSpacing = 1.4f;
@@ -68,11 +68,12 @@ namespace BungeoppangSim.Core.EditorTools
             var cameraSettings = LoadOrCreate<CameraSettings>($"{DataFolder}/CameraSettings.asset");
             var toonSettings = LoadOrCreate<ToonSettings>($"{DataFolder}/ToonSettings.asset");
             var soundSettings = LoadOrCreate<SoundSettings>($"{DataFolder}/SoundSettings.asset");
+            var uiSettings = LoadOrCreate<GameUISettings>($"{DataFolder}/GameUISettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
             Money moneyPrefab = BuildMoneyPrefab(moneySettings);
-            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null || cameraSettings == null || toonSettings == null || soundSettings == null ||
+            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null || cameraSettings == null || toonSettings == null || soundSettings == null || uiSettings == null ||
                 bungeoppangPrefab == null || customerPrefab == null || moneyPrefab == null)
                 throw new System.InvalidOperationException("[게임 씬] 설정 에셋이나 붕어빵 프리팹을 불러오지 못했어요.");
             foreach (GameObject root in scene.GetRootGameObjects())
@@ -88,7 +89,9 @@ namespace BungeoppangSim.Core.EditorTools
             LinkCameraAndInput(cam, input);
             var spawner = dropper.GetComponent<CustomerSpawner>();
             UpgradeManager upgrades = BuildGame(daySettings, upgradeSettings, spawner, moneyBox, dropper, input);
-            BuildAudio(soundSettings, upgrades.GetComponent<DayManager>(), upgrades, spawner, moneyBox, dropper, input);
+            var day = upgrades.GetComponent<DayManager>();
+            SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input);
+            BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -461,7 +464,7 @@ namespace BungeoppangSim.Core.EditorTools
 
         // ---- 소리 ----
         /// <summary>소리 재생기: 다른 시스템 이벤트를 듣고 SoundSettings의 소리를 틈</summary>
-        private static void BuildAudio(SoundSettings settings, DayManager day, UpgradeManager upgrades, CustomerSpawner spawner,
+        private static SoundPlayer BuildAudio(SoundSettings settings, DayManager day, UpgradeManager upgrades, CustomerSpawner spawner,
             MoneyBox moneyBox, MoneyDropper dropper, InteractionController input)
         {
             Transform root = Empty("Audio", null, Vector3.zero);
@@ -474,6 +477,25 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "moneyBox").objectReferenceValue = moneyBox;
             Prop(so, "moneyDropper").objectReferenceValue = dropper;
             Prop(so, "input").objectReferenceValue = input;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return player;
+        }
+
+        // ---- 화면 UI ----
+        /// <summary>HUD·타이틀·결과·업그레이드·엔딩 화면. Canvas는 Play 때 GameUI가 코드로 만듦</summary>
+        private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
+            InteractionController input, FirstPersonCamera look, SoundPlayer sound)
+        {
+            Transform root = Empty("GameUI", null, Vector3.zero);
+            var ui = root.gameObject.AddComponent<GameUI>();
+            var so = new SerializedObject(ui);
+            Prop(so, "settings").objectReferenceValue = settings;
+            Prop(so, "dayManager").objectReferenceValue = day;
+            Prop(so, "upgradeManager").objectReferenceValue = upgrades;
+            Prop(so, "moneyBox").objectReferenceValue = moneyBox;
+            Prop(so, "input").objectReferenceValue = input;
+            Prop(so, "look").objectReferenceValue = look;
+            Prop(so, "sound").objectReferenceValue = sound;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

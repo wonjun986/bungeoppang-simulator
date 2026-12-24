@@ -17,7 +17,7 @@ namespace BungeoppangSim.Core
         public int[] dailyTargets = { 6000, 9000, 12000, 15000, 18000 };
 
         [Header("시작")]
-        [Tooltip("Play를 누르면 1일차를 바로 시작 (타이틀 화면이 생기면 끄고 UI에서 StartNextDay 호출)")]
+        [Tooltip("Play를 누르면 타이틀 없이 1일차를 바로 시작 (테스트용). 끄면 타이틀 화면의 장사 시작 버튼으로 시작")]
         public bool autoStartFirstDay = true;
 
         public int DayCount => dailyTargets != null ? dailyTargets.Length : 0;

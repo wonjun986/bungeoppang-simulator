@@ -1,0 +1,56 @@
+using UnityEngine;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 게임 화면 UI(HUD·타이틀·결과·업그레이드·엔딩) 수치와 색. 에셋은 Assets/Data/GameUISettings
+    /// (Create > Bungeoppang > Game UI Settings). Play 중에 바꾼 색·글자는 다음 화면부터 반영.
+    /// </summary>
+    [CreateAssetMenu(fileName = "GameUISettings", menuName = "Bungeoppang/Game UI Settings")]
+    public class GameUISettings : ScriptableObject
+    {
+        [Header("글꼴")]
+        [Tooltip("비워두면 컴퓨터의 한글 글꼴(맑은 고딕 등)을 씀. 다른 글꼴을 쓰려면 .ttf를 넣고 여기 연결")]
+        public Font font;
+        [Tooltip("화면 기준 해상도 (이 크기 기준으로 글자·패널 크기를 맞춤)")]
+        public Vector2 referenceResolution = new Vector2(1920f, 1080f);
+
+        [Header("타이틀")]
+        public string gameTitle = "붕어빵 시뮬레이터";
+        public string gameSubtitle = "포장마차에서 5일 동안 목표 매출을 채워요";
+        [TextArea(4, 8)]
+        public string howToPlay =
+            "1. 반죽 통을 누르고, 틀을 꾹 눌러 반죽을 부어요\n" +
+            "2. 팥·슈크림 통을 누르고 틀을 눌러 속을 넣은 뒤, 반죽을 한 번 더\n" +
+            "3. 틀을 눌러 뒤집고, 노릇하게 익으면 끌어서 꺼내요\n" +
+            "4. 손님에게 끌어다 주고, 놓고 간 돈을 눌러 돈통에 넣어요\n" +
+            "5. 식으면 값이 떨어져요. 보온통에 넣으면 천천히 식어요";
+
+        [Header("영업 중 화면")]
+        [Tooltip("화면 아래 조작법 한 줄")]
+        public bool showControlsHint = true;
+        public string controlsHint = "마우스: 둘러보기  ·  왼쪽 꾹: 반죽 붓기  ·  클릭: 통 고르기·속 넣기·뒤집기·돈 걷기  ·  끌기: 꺼내기·보관·서빙  ·  Esc: 커서 풀기";
+        [Tooltip("하루 시작·마감 등 가운데 알림이 떠 있는 시간 (초)")]
+        public float bannerSeconds = 2.5f;
+        [Tooltip("남은 시간이 이 초 이하면 시계가 빨갛게")]
+        public float hurrySeconds = 10f;
+
+        [Header("색")]
+        public Color panel = new Color(0.17f, 0.11f, 0.08f, 0.82f);
+        public Color card = new Color(1f, 0.96f, 0.88f, 0.97f);
+        [Tooltip("업그레이드 카드 바탕")]
+        public Color upgradeCard = new Color(0.42f, 0.26f, 0.16f);
+        public Color cardText = new Color(0.25f, 0.16f, 0.1f);
+        public Color text = new Color(1f, 0.96f, 0.88f);
+        public Color accent = new Color(0.95f, 0.55f, 0.15f);
+        public Color good = new Color(0.36f, 0.72f, 0.33f);
+        public Color bad = new Color(0.86f, 0.3f, 0.25f);
+        public Color dim = new Color(0f, 0f, 0f, 0.55f);
+        public Color barBack = new Color(0f, 0f, 0f, 0.35f);
+
+        [Header("도구 색 (손에 든 것 표시)")]
+        public Color batterColor = new Color(1f, 0.93f, 0.72f);
+        public Color redBeanColor = new Color(0.45f, 0.16f, 0.12f);
+        public Color custardColor = new Color(1f, 0.86f, 0.42f);
+    }
+}
