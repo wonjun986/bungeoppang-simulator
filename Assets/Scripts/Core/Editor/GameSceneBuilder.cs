@@ -96,12 +96,13 @@ namespace BungeoppangSim.Core.EditorTools
             RushHour rush = AddRushHour(day, spawner);
             FlipCombo combo = AddFlipCombo(day, moneyBox);
             Weather weather = AddWeather(day);
-            SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo, weather);
+            NewMenu newMenu = AddNewMenu(day, spawner);
+            SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo, weather, newMenu);
             BuildEffects(effectSettings, moneyBox, dropper, weather);
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>());
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -229,9 +230,11 @@ namespace BungeoppangSim.Core.EditorTools
             }
 
             Transform stations = Empty("Stations", stall, Vector3.zero);
-            BuildStation(stations, "BatterStation", HandTool.Batter, new Vector3(3.25f, 0f, -0.7f), L.Batter);
-            BuildStation(stations, "RedBeanStation", HandTool.RedBean, new Vector3(3.25f, 0f, 0f), L.RedBean);
-            BuildStation(stations, "CustardStation", HandTool.Custard, new Vector3(3.25f, 0f, 0.7f), L.Custard);
+            // 네 통을 한 줄로 (고구마 통은 새 메뉴 날까지 NewMenu가 숨김)
+            BuildStation(stations, "BatterStation", HandTool.Batter, new Vector3(3.25f, 0f, -0.84f), L.Batter);
+            BuildStation(stations, "RedBeanStation", HandTool.RedBean, new Vector3(3.25f, 0f, -0.28f), L.RedBean);
+            BuildStation(stations, "CustardStation", HandTool.Custard, new Vector3(3.25f, 0f, 0.28f), L.Custard);
+            BuildStation(stations, "SweetPotatoStation", HandTool.SweetPotato, new Vector3(3.25f, 0f, 0.84f), L.SweetPotato);
 
             return BuildMoneyBox(stall, new Vector3(4.05f, 0f, 0f));
         }
@@ -367,6 +370,9 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("Fill", root, L.BowlFill, L.Mat($"{name}Fill", color, 0.3f, outline: 0f), new Vector3(0f, 0.26f, 0f));
             if (tool == HandTool.RedBean)
                 L.Part("Beans", root, L.BeanTopping, L.Mat("BeanDark", L.BeanDark, 0.4f, outline: 0f), new Vector3(0f, 0.27f, 0f));
+            if (tool == HandTool.SweetPotato)
+                L.Part("Chunks", root, L.BeanTopping, L.Mat("SweetPotatoChunk", L.SweetPotatoChunk, 0.3f, outline: 0f), new Vector3(0f, 0.27f, 0f),
+                    new Vector3(0f, 40f, 0f), new Vector3(1.3f, 1.4f, 1.3f));
             if (tool == HandTool.Batter)
             {
                 L.Part("Ladle", root, L.Rod6, L.Mat("Wood", L.Wood), new Vector3(0.1f, 0.42f, 0.02f), new Vector3(0f, 0f, -35f),
@@ -522,7 +528,7 @@ namespace BungeoppangSim.Core.EditorTools
         // ---- 소리 ----
         /// <summary>소리 재생기: 다른 시스템 이벤트를 듣고 SoundSettings의 소리를 틈</summary>
         private static SoundPlayer BuildAudio(SoundSettings settings, DayManager day, UpgradeManager upgrades, CustomerSpawner spawner,
-            MoneyBox moneyBox, MoneyDropper dropper, InteractionController input, RushHour rush, FlipCombo combo, Weather weather)
+            MoneyBox moneyBox, MoneyDropper dropper, InteractionController input, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu)
         {
             Transform root = Empty("Audio", null, Vector3.zero);
             var player = root.gameObject.AddComponent<SoundPlayer>();
@@ -537,6 +543,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "rush").objectReferenceValue = rush;
             Prop(so, "combo").objectReferenceValue = combo;
             Prop(so, "weather").objectReferenceValue = weather;
+            Prop(so, "newMenu").objectReferenceValue = newMenu;
             so.ApplyModifiedPropertiesWithoutUndo();
             return player;
         }
@@ -568,7 +575,7 @@ namespace BungeoppangSim.Core.EditorTools
         /// <summary>HUD·타이틀·결과·업그레이드·엔딩 화면. Canvas는 Play 때 GameUI가 코드로 만듦</summary>
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
-            CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather)
+            CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -588,7 +595,21 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "rush").objectReferenceValue = rush;
             Prop(so, "combo").objectReferenceValue = combo;
             Prop(so, "weather").objectReferenceValue = weather;
+            Prop(so, "newMenu").objectReferenceValue = newMenu;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>새 메뉴 (고구마): 하루 진행(Game)에 붙이고 고구마 통을 연결</summary>
+        private static NewMenu AddNewMenu(DayManager day, CustomerSpawner spawner)
+        {
+            var menu = day.gameObject.AddComponent<NewMenu>();
+            var so = new SerializedObject(menu);
+            Prop(so, "dayManager").objectReferenceValue = day;
+            Prop(so, "spawner").objectReferenceValue = spawner;
+            GameObject station = GameObject.Find("SweetPotatoStation");
+            Prop(so, "sweetPotatoStation").objectReferenceValue = station;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return menu;
         }
 
         /// <summary>날씨 (눈 오는 날): 하루 진행(Game)에 붙임</summary>

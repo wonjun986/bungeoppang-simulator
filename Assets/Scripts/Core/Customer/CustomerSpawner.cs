@@ -21,7 +21,10 @@ namespace BungeoppangSim.Core
         private float timer;
         private int day; // 진상 손님이 나오는 날인지 보려고
 
+        public CustomerSettings Settings => settings;
         public bool IsSpawning { get; private set; }
+        /// <summary>고구마가 메뉴에 있음 (NewMenu가 날마다 정함). 켜져 있으면 주문에 고구마가 섞임</summary>
+        public bool SweetPotatoOnMenu { get; set; }
         public int SeatCount => seats != null ? seats.Length : 0;
         /// <summary>지금 자리에 있는 손님 수 (떠나는 중인 손님은 빠짐)</summary>
         public int ActiveCount
@@ -156,7 +159,8 @@ namespace BungeoppangSim.Core
             int seat = free[UnityEngine.Random.Range(0, free.Count)];
             Customer c = Instantiate(customerPrefab, seats[seat].position, seats[seat].rotation, transform);
             bool isPicky = picky ?? RollPicky();
-            c.Init(Order.CreateRandom(settings.minOrder, settings.maxOrder), isPicky, request ?? RollRequest(isPicky));
+            c.Init(Order.CreateRandom(settings.minOrder, settings.maxOrder, SweetPotatoOnMenu, settings.sweetPotatoShare),
+                isPicky, request ?? RollRequest(isPicky));
             c.Left += OnCustomerLeft;
             occupants[seat] = c;
             CustomerArrived?.Invoke(c);

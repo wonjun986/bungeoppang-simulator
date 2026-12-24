@@ -60,5 +60,15 @@ namespace BungeoppangSim.Core
         public Color batterColor = new Color(1f, 0.93f, 0.72f);
         public Color redBeanColor = new Color(0.45f, 0.16f, 0.12f);
         public Color custardColor = new Color(1f, 0.86f, 0.42f);
+        [Tooltip("고구마 (새 메뉴, 자색 고구마)")]
+        public Color sweetPotatoColor = new Color(0.58f, 0.32f, 0.62f);
+
+        /// <summary>속 종류 색 (주문 칸·손에 든 것)</summary>
+        public Color FillingColor(FillingType f) =>
+            f == FillingType.RedBean ? redBeanColor : f == FillingType.Custard ? custardColor : f == FillingType.SweetPotato ? sweetPotatoColor : batterColor;
+
+        /// <summary>속 종류 이름</summary>
+        public static string FillingName(FillingType f) =>
+            f == FillingType.RedBean ? "팥" : f == FillingType.Custard ? "슈크림" : f == FillingType.SweetPotato ? "고구마" : "빈";
     }
 }

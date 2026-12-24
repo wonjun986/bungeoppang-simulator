@@ -126,6 +126,8 @@ namespace BungeoppangSim.Core
         [Header("이벤트")]
         [Tooltip("러시 타임 시작")]
         public SoundCue rushStart = new SoundCue { pitchJitter = 0f };
+        [Tooltip("새 메뉴(고구마) 출시 날 장사 시작")]
+        public SoundCue newMenu = new SoundCue { pitchJitter = 0f };
         [Tooltip("딱 좋게 뒤집음 (콤보 +1)")]
         public SoundCue comboUp = new SoundCue();
         [Tooltip("콤보가 끊김 (2콤보 이상일 때)")]

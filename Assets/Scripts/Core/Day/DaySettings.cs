@@ -48,6 +48,13 @@ namespace BungeoppangSim.Core
         [Tooltip("눈 오는 날 손님 등장 간격 배율 (작을수록 자주: 추우면 붕어빵 생각이 남)")]
         [Range(0.3f, 1.5f)] public float snowIntervalScale = 0.85f;
 
+        [Header("새 메뉴 (고구마 붕어빵)")]
+        public bool newMenuEnabled = true;
+        [Tooltip("고구마가 메뉴에 오르는 날 (그날부터 계속, 1일차부터 셈)")]
+        public int newMenuDay = 4;
+        [Tooltip("시연 모드에서 고구마가 메뉴에 오르는 날")]
+        public int demoNewMenuDay = 3;
+
         [Header("발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4 손님 부르기)")]
         public bool presenterKeys = true;
 
@@ -71,6 +78,12 @@ namespace BungeoppangSim.Core
         public int DayCountFor(bool demo) => Targets(demo)?.Length ?? 0;
         public float DayLength(bool demo) => demo ? demoDayLengthSeconds : dayLengthSeconds;
         public float RushSeconds(bool demo) => demo ? demoRushSeconds : rushSeconds;
+
+        /// <summary>그날 고구마가 메뉴에 있는지 (demo = 시연 모드)</summary>
+        public bool HasNewMenu(int day, bool demo) => newMenuEnabled && day >= (demo ? demoNewMenuDay : newMenuDay);
+
+        /// <summary>그날 고구마가 처음 메뉴에 오르는지</summary>
+        public bool IsNewMenuDay(int day, bool demo) => newMenuEnabled && day == (demo ? demoNewMenuDay : newMenuDay);
 
         /// <summary>1부터 세는 날에 눈이 오는지 (demo = 시연 모드)</summary>
         public bool IsSnowDay(int day, bool demo)

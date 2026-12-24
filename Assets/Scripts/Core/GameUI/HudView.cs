@@ -236,6 +236,7 @@ namespace BungeoppangSim.Core
                 case HandTool.Batter: toolText.text = "반죽"; toolSwatch.color = s.batterColor; break;
                 case HandTool.RedBean: toolText.text = "팥"; toolSwatch.color = s.redBeanColor; break;
                 case HandTool.Custard: toolText.text = "슈크림"; toolSwatch.color = s.custardColor; break;
+                case HandTool.SweetPotato: toolText.text = "고구마"; toolSwatch.color = s.sweetPotatoColor; break;
                 default: toolText.text = "빈손"; toolSwatch.color = new Color(1f, 1f, 1f, 0.25f); break;
             }
             if (ui.Input.IsDragging) toolText.text = "붕어빵 들고 있음";

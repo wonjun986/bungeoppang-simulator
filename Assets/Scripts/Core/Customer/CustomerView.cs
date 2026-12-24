@@ -41,6 +41,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private Color happyColor = new Color(0.45f, 0.85f, 0.45f);
         [SerializeField] private Color redBeanColor = new Color(0.35f, 0.12f, 0.1f);
         [SerializeField] private Color custardColor = new Color(1f, 0.88f, 0.45f);
+        [SerializeField] private Color sweetPotatoColor = new Color(0.6f, 0.35f, 0.65f);
 
         [Header("손님마다 다른 색")]
         [SerializeField] private TintGroup[] randomTints;
@@ -127,7 +128,7 @@ namespace BungeoppangSim.Core
             Order order = customer.Order;
             int total = order.TotalRequested;
             int n = 0;
-            foreach (FillingType f in new[] { FillingType.RedBean, FillingType.Custard })
+            foreach (FillingType f in Order.AllFillings)
             {
                 for (int i = 0; i < order.Requested(f); i++, n++)
                 {
@@ -139,7 +140,7 @@ namespace BungeoppangSim.Core
                     go.transform.localScale = Vector3.one * iconSize;
                     var r = go.GetComponent<Renderer>();
                     if (bodyRenderer != null) r.sharedMaterial = bodyRenderer.sharedMaterial;
-                    SetColor(r, f == FillingType.RedBean ? redBeanColor : custardColor);
+                    SetColor(r, f == FillingType.RedBean ? redBeanColor : f == FillingType.Custard ? custardColor : sweetPotatoColor);
                     icons.Add(new Icon { go = go, filling = f, indexInType = i });
                 }
             }

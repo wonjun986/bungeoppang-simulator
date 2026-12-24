@@ -108,7 +108,7 @@ namespace BungeoppangSim.Core
             bubbles.Add(b);
         }
 
-        private static string FillingName(FillingType f) => f == FillingType.RedBean ? "팥" : "슈크림";
+        private static string FillingName(FillingType f) => GameUISettings.FillingName(f);
         private static string RequestName(SpecialRequest r) => r == SpecialRequest.Crispy ? "바삭하게 (조금 탄 것)" : "날개 붙은 걸로 (넘친 것)";
         private static string RequestPraise(SpecialRequest r) => r == SpecialRequest.Crispy ? "바삭해요!" : "날개다!";
 
@@ -128,16 +128,17 @@ namespace BungeoppangSim.Core
             Order order = b.customer.Order;
             int total = order.TotalRequested;
             int n = 0;
-            foreach (FillingType f in new[] { FillingType.RedBean, FillingType.Custard })
+            foreach (FillingType f in Order.AllFillings)
             {
                 for (int i = 0; i < order.Requested(f); i++, n++)
                 {
-                    bool redBean = f == FillingType.RedBean;
-                    Image chip = UIKit.Panel(b.orderPart.transform, "Chip", redBean ? s.redBeanColor : s.custardColor);
+                    bool longName = f != FillingType.RedBean; // 슈크림·고구마는 글자가 길어서 작게
+                    bool darkChip = f != FillingType.Custard;
+                    Image chip = UIKit.Panel(b.orderPart.transform, "Chip", s.FillingColor(f));
                     float x = (n - (total - 1) * 0.5f) * (ChipWidth + 8f);
                     chip.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, -12f), new Vector2(ChipWidth, ChipHeight));
-                    UIKit.Label(chip.transform, "Text", FillingName(f), redBean ? 30 : 23,
-                        redBean ? Color.white : s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
+                    UIKit.Label(chip.transform, "Text", FillingName(f), longName ? 23 : 30,
+                        darkChip ? Color.white : s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
                     b.chips.Add((chip, f, i));
                 }
             }
@@ -246,7 +247,7 @@ namespace BungeoppangSim.Core
             foreach ((Image chip, FillingType filling, int index) in b.chips)
             {
                 bool served = index < c.Order.Served(filling);
-                Color col = filling == FillingType.RedBean ? s.redBeanColor : s.custardColor;
+                Color col = s.FillingColor(filling);
                 if (served) col.a = 0.22f;
                 chip.color = col;
             }
