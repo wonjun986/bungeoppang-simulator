@@ -8,6 +8,7 @@ namespace BungeoppangSim.Core
     /// 3D 위치에 붙는 표시 (GameUI가 만들고 매 프레임 Tick). 매 프레임 카메라 기준 화면 위치로 옮기고, 카메라 뒤면 숨김.
     /// - 손님 말풍선: 주문(팥·슈크림 칸, 받은 건 흐리게) + 인내심 막대. 떠날 때 "고마워요! +금액" / "너무 늦어요…"
     /// - 가판대 위 돈: 금액
+    /// - 떠오르는 글자 (AddFloater): 뒤집기 콤보 등, 위로 떠오르며 사라짐
     /// </summary>
     internal class WorldMarkersView
     {
@@ -28,6 +29,15 @@ namespace BungeoppangSim.Core
             public RectTransform root;
         }
 
+        private class Floater
+        {
+            public RectTransform root;
+            public CanvasGroup group;
+            public Vector3 world;
+            public float age;
+        }
+
+        private const float FloaterSeconds = 1.3f;
         private const float BubbleHeight = 1.25f; // 손님 위치(몸 가운데) 기준 머리 위
         private const float MoneyHeight = 0.42f;
         // 화면 위쪽 HUD(날짜·시간·매출) 높이: 말풍선이 그 밑으로만 오게
@@ -40,6 +50,7 @@ namespace BungeoppangSim.Core
         private readonly RectTransform layer;
         private readonly List<Bubble> bubbles = new List<Bubble>();
         private readonly List<MoneyLabel> moneyLabels = new List<MoneyLabel>();
+        private readonly List<Floater> floaters = new List<Floater>();
 
         public WorldMarkersView(GameUI ui, RectTransform canvas)
         {
@@ -106,10 +117,38 @@ namespace BungeoppangSim.Core
             moneyLabels.Add(new MoneyLabel { money = m, root = rt });
         }
 
+        /// <summary>3D 위치에서 위로 떠오르며 사라지는 글자 (콤보 등)</summary>
+        public void AddFloater(Vector3 world, string text, Color color, int size = 34)
+        {
+            Text t = UIKit.Label(layer, "Floater", text, size, color, TextAnchor.MiddleCenter, FontStyle.Bold).WithShadow(3f);
+            RectTransform rt = t.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = new Vector2(420f, 60f);
+            t.raycastTarget = false;
+            floaters.Add(new Floater { root = rt, group = t.gameObject.AddComponent<CanvasGroup>(), world = world });
+        }
+
         public void Tick(bool inDay)
         {
             if (layer.gameObject.activeSelf != inDay) layer.gameObject.SetActive(inDay);
             Camera cam = ui.Camera;
+
+            for (int i = floaters.Count - 1; i >= 0; i--)
+            {
+                Floater f = floaters[i];
+                f.age += Time.unscaledDeltaTime;
+                if (f.age >= FloaterSeconds || !inDay)
+                {
+                    Object.Destroy(f.root.gameObject);
+                    floaters.RemoveAt(i);
+                    continue;
+                }
+                float k = f.age / FloaterSeconds;
+                Follow(cam, f.root, f.world);
+                f.root.anchoredPosition += new Vector2(0f, 90f * k);
+                f.group.alpha = k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f;
+            }
 
             for (int i = bubbles.Count - 1; i >= 0; i--)
             {

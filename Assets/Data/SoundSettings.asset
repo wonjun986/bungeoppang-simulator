@@ -133,6 +133,14 @@ MonoBehaviour:
     clips: []
     volume: 1
     pitchJitter: 0
+  comboUp:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  comboBreak:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
   music:
     clips: []
     volume: 1

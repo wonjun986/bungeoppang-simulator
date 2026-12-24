@@ -23,3 +23,6 @@ MonoBehaviour:
   perfectMax: 1
   burntThreshold: 1.2
   maxDoneness: 1.5
+  comboEnabled: 1
+  comboBonusPerStep: 100
+  comboMaxBonus: 500
