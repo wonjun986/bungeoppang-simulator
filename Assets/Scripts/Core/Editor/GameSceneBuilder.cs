@@ -91,7 +91,8 @@ namespace BungeoppangSim.Core.EditorTools
             UpgradeManager upgrades = BuildGame(daySettings, upgradeSettings, spawner, moneyBox, dropper, input);
             var day = upgrades.GetComponent<DayManager>();
             SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input);
-            BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound);
+            BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
+                spawner, dropper, moldSettings);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -374,7 +375,7 @@ namespace BungeoppangSim.Core.EditorTools
             return dropper;
         }
 
-        /// <summary>손님 프리팹: 털모자 쓴 사람(외투 색 = 기분) + 인내심 막대 + 주문 아이콘 자리</summary>
+        /// <summary>손님 프리팹: 털모자 쓴 사람(외투 색 = 기분). 주문 말풍선·인내심은 GameUI가 화면에 그림 (T19)</summary>
         private static Customer BuildCustomerPrefab(CustomerSettings settings, MoldSettings moldSettings)
         {
             var root = new GameObject("Customer");
@@ -391,9 +392,6 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("Beanie", root.transform, L.CustomerBeanie, L.Mat("Beanie", L.Beanie));
             L.Part("Scarf", root.transform, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
             L.Part("Eyes", root.transform, L.CustomerEyes, L.Mat("Dark", L.Dark, outline: 0f));
-            GameObject bar = L.Part("PatienceBar", root.transform, L.Cube, L.Mat("PatienceBar", Color.white, outline: 0f),
-                new Vector3(0f, 1.2f, 0f), scale: new Vector3(0.8f, 0.07f, 0.07f));
-            Transform orderAnchor = Empty("OrderAnchor", root.transform, new Vector3(0f, 1.5f, 0f));
 
             var so = new SerializedObject(customer);
             Prop(so, "settings").objectReferenceValue = settings;
@@ -403,9 +401,6 @@ namespace BungeoppangSim.Core.EditorTools
             var viewSo = new SerializedObject(view);
             Prop(viewSo, "customer").objectReferenceValue = customer;
             Prop(viewSo, "bodyRenderer").objectReferenceValue = body.GetComponent<Renderer>();
-            Prop(viewSo, "orderAnchor").objectReferenceValue = orderAnchor;
-            Prop(viewSo, "patienceBar").objectReferenceValue = bar.transform;
-            Prop(viewSo, "patienceBarRenderer").objectReferenceValue = bar.GetComponent<Renderer>();
             viewSo.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, CustomerPrefabPath);
@@ -484,7 +479,8 @@ namespace BungeoppangSim.Core.EditorTools
         // ---- 화면 UI ----
         /// <summary>HUD·타이틀·결과·업그레이드·엔딩 화면. Canvas는 Play 때 GameUI가 코드로 만듦</summary>
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
-            InteractionController input, FirstPersonCamera look, SoundPlayer sound)
+            InteractionController input, FirstPersonCamera look, SoundPlayer sound,
+            CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -496,6 +492,9 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "input").objectReferenceValue = input;
             Prop(so, "look").objectReferenceValue = look;
             Prop(so, "sound").objectReferenceValue = sound;
+            Prop(so, "spawner").objectReferenceValue = spawner;
+            Prop(so, "moneyDropper").objectReferenceValue = dropper;
+            Prop(so, "moldSettings").objectReferenceValue = moldSettings;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

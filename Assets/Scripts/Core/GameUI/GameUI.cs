@@ -10,6 +10,8 @@ namespace BungeoppangSim.Core
     /// 게임 화면 UI. Play를 누르면 Canvas를 코드로 만들고 다른 시스템의 getter·이벤트만 읽어서 표시함.
     /// - 영업 중 HUD (HudView): 날짜, 남은 시간, 오늘 매출/목표, 손에 든 도구, 조작법, 가운데 알림, 매출 +금액
     /// - 화면 (ScreenView): 타이틀 → 하루 결과 + 업그레이드 카드 → 엔딩(클리어/폐업)
+    /// - 3D 위치 표시 (WorldMarkersView): 손님 주문 말풍선·인내심, 가판대 위 돈 금액
+    /// - 조준 안내 (AimHintView): 조준점 아래 "지금 누르면 무엇이 되는지"
     /// 원준 요청으로 Claude가 Core에 만듦 (원래 Codex UI 담당). 씬에 하나 (GameSceneBuilder가 GameUI에 배치).
     /// </summary>
     public class GameUI : MonoBehaviour
@@ -20,17 +22,26 @@ namespace BungeoppangSim.Core
         [SerializeField] private MoneyBox moneyBox;
         [SerializeField] private InteractionController input;
         [SerializeField] private FirstPersonCamera look;
+        [SerializeField] private CustomerSpawner spawner;
+        [SerializeField] private MoneyDropper moneyDropper;
+        [Tooltip("붕어빵 굽기 판정 (조준 안내에 덜 익음·딱 좋음 표시)")]
+        [SerializeField] private MoldSettings moldSettings;
         [Tooltip("버튼 소리 (없어도 됨)")]
         [SerializeField] private SoundPlayer sound;
 
         private HudView hud;
         private ScreenView screens;
+        private WorldMarkersView markers;
+        private AimHintView aimHint;
+        private Camera cam;
 
         public GameUISettings Settings => settings;
         public DayManager DayManager => dayManager;
         public UpgradeManager UpgradeManager => upgradeManager;
         public InteractionController Input => input;
         public FirstPersonCamera Look => look;
+        public MoldSettings MoldSettings => moldSettings;
+        public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
         /// <summary>UI를 그리는 Canvas (다른 UI를 같은 Canvas에 붙이고 싶을 때)</summary>
         public Canvas Canvas { get; private set; }
 
@@ -47,6 +58,9 @@ namespace BungeoppangSim.Core
             Canvas = BuildCanvas();
             EnsureEventSystem();
             var root = (RectTransform)Canvas.transform;
+            // 그리는 순서 = 만드는 순서: 3D 위치 표시가 맨 아래, 화면(타이틀·결과)이 맨 위
+            markers = new WorldMarkersView(this, root);
+            aimHint = new AimHintView(this, root);
             hud = new HudView(this, root);
             screens = new ScreenView(this, root);
         }
@@ -59,6 +73,8 @@ namespace BungeoppangSim.Core
             dayManager.DayEnded += OnDayEnded;
             upgradeManager.OffersReady += OnOffersReady;
             moneyBox.Deposited += OnDeposited;
+            if (spawner != null) spawner.CustomerArrived += markers.AddCustomer;
+            if (moneyDropper != null) moneyDropper.MoneyDropped += markers.AddMoney;
         }
 
         private void OnDisable()
@@ -69,10 +85,15 @@ namespace BungeoppangSim.Core
             dayManager.DayEnded -= OnDayEnded;
             upgradeManager.OffersReady -= OnOffersReady;
             moneyBox.Deposited -= OnDeposited;
+            if (spawner != null) spawner.CustomerArrived -= markers.AddCustomer;
+            if (moneyDropper != null) moneyDropper.MoneyDropped -= markers.AddMoney;
         }
 
         private void Update()
         {
+            bool inDay = dayManager.Phase == GamePhase.Open || dayManager.Phase == GamePhase.Closing;
+            markers.Tick(inDay);
+            aimHint.Tick(inDay);
             hud.Tick(Time.deltaTime);
             screens.Tick();
         }
