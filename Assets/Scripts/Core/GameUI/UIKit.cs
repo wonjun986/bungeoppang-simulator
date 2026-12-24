@@ -28,6 +28,14 @@ namespace BungeoppangSim.Core
             Font = osFont;
         }
 
+        /// <summary>별 다섯 개 글자 (채운 별 on 색, 빈 별 off 색). 리치 텍스트</summary>
+        public static string Stars(int filled, Color on, Color off)
+        {
+            filled = Mathf.Clamp(filled, 0, 5);
+            return $"<color=#{ColorUtility.ToHtmlStringRGBA(on)}>{new string('★', filled)}</color>" +
+                   $"<color=#{ColorUtility.ToHtmlStringRGBA(off)}>{new string('☆', 5 - filled)}</color>";
+        }
+
         /// <summary>1234 → "1,234원"</summary>
         public static string Won(int amount) => amount.ToString("N0", CultureInfo.InvariantCulture) + "원";
 

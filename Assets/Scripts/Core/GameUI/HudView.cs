@@ -15,6 +15,7 @@ namespace BungeoppangSim.Core
         {
             public Text text;
             public float age;
+            public Vector2 basePos;
         }
 
         private const float PopupSeconds = 1.3f;
@@ -24,6 +25,10 @@ namespace BungeoppangSim.Core
         private readonly GameObject root;
 
         private readonly Text dayText;
+        private readonly RectTransform dayPanelRect;
+        private readonly Text reputationText;
+        private float pendingReputation;
+        private int shownStars = -1;
         private readonly Text timeText;
         private readonly Image timeFill;
         private readonly Text salesText;
@@ -57,11 +62,16 @@ namespace BungeoppangSim.Core
             root = UIKit.Rect("HUD", canvas).Stretch().gameObject;
             Transform r = root.transform;
 
-            // 왼쪽 위: 날짜
+            // 왼쪽 위: 날짜 + 평판 별
             Image dayPanel = UIKit.Panel(r, "Day", s.panel);
-            dayPanel.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -30f), new Vector2(250f, 96f));
+            bool hasReputation = ui.Reputation != null;
+            dayPanelRect = dayPanel.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -30f),
+                new Vector2(250f, hasReputation ? 128f : 96f));
             dayText = UIKit.Label(dayPanel.transform, "Text", "", 40, s.text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            dayText.rectTransform.Stretch(6f);
+            dayText.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(238f, 84f));
+            reputationText = UIKit.Label(dayPanel.transform, "Reputation", "", 26, s.text, TextAnchor.MiddleCenter);
+            reputationText.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(238f, 38f));
+            reputationText.gameObject.SetActive(hasReputation);
 
             // 가운데 위: 남은 시간
             Image timePanel = UIKit.Panel(r, "Time", s.panel);
@@ -170,6 +180,7 @@ namespace BungeoppangSim.Core
             }
 
             dayText.text = $"{d.Day}일차 <size=26>/ {d.DayCount}일</size>";
+            UpdateReputation();
 
             // 남은 시간
             if (d.Phase == GamePhase.Open)
@@ -248,14 +259,38 @@ namespace BungeoppangSim.Core
             bannerTimer = Mathf.Max(0.1f, s.bannerSeconds);
         }
 
+        /// <summary>평판이 바뀜 → 같은 프레임에 바뀐 것을 모아서 날짜 칸 아래에 +/− 표시</summary>
+        public void OnReputationChanged(float delta) => pendingReputation += delta;
+
+        private void UpdateReputation()
+        {
+            Reputation rep = ui.Reputation;
+            if (rep == null) return;
+            int stars = rep.Stars;
+            reputationText.text = $"{UIKit.Stars(stars, s.accent, new Color(1f, 1f, 1f, 0.3f))}  <b>{Mathf.RoundToInt(rep.Value)}</b>";
+            // 별이 바뀌면 날짜 칸을 살짝 튀게
+            if (shownStars >= 0 && stars != shownStars) dayPanelRect.localScale = Vector3.one * 1.12f;
+            shownStars = stars;
+
+            int shown = Mathf.RoundToInt(pendingReputation);
+            if (shown == 0) return;
+            pendingReputation -= shown; // 반올림하고 남은 건 다음에 보탬
+            Text t = UIKit.Label(root.transform, "ReputationPopup", $"평판 {(shown > 0 ? "+" : "")}{shown}", 30,
+                shown > 0 ? s.good : s.bad, TextAnchor.MiddleLeft, FontStyle.Bold).WithShadow();
+            var pos = new Vector2(40f, -168f);
+            t.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), pos, new Vector2(240f, 40f));
+            popups.Add(new Popup { text = t, basePos = pos });
+        }
+
         /// <summary>돈통에 돈이 들어옴 → 매출 칸 아래에 +금액</summary>
         public void OnDeposited(int amount, int total)
         {
             if (!root.activeInHierarchy) return;
             Text t = UIKit.Label(root.transform, "Popup", "+" + UIKit.Won(amount), 34, s.good, TextAnchor.MiddleRight, FontStyle.Bold)
                 .WithShadow();
-            t.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -160f), new Vector2(300f, 44f));
-            popups.Add(new Popup { text = t });
+            var pos = new Vector2(-40f, -160f);
+            t.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), pos, new Vector2(300f, 44f));
+            popups.Add(new Popup { text = t, basePos = pos });
             // 매출 칸을 살짝 튀게
             salesPanel.localScale = Vector3.one * 1.08f;
         }
@@ -280,6 +315,7 @@ namespace BungeoppangSim.Core
             float target = bannerTimer > 0f ? 1f : 0f;
             banner.alpha = Mathf.MoveTowards(banner.alpha, target, dt * 4f);
             salesPanel.localScale = Vector3.MoveTowards(salesPanel.localScale, Vector3.one, dt * 0.6f);
+            dayPanelRect.localScale = Vector3.MoveTowards(dayPanelRect.localScale, Vector3.one, dt * 0.6f);
         }
 
         private void UpdatePopups(float dt)
@@ -295,7 +331,7 @@ namespace BungeoppangSim.Core
                     popups.RemoveAt(i);
                     continue;
                 }
-                p.text.rectTransform.anchoredPosition = new Vector2(-40f, -160f - t * 60f);
+                p.text.rectTransform.anchoredPosition = p.basePos + new Vector2(0f, -t * 60f);
                 Color c = p.text.color;
                 c.a = 1f - t * t;
                 p.text.color = c;
@@ -309,6 +345,7 @@ namespace BungeoppangSim.Core
                 if (p.text != null) Object.Destroy(p.text.gameObject);
             }
             popups.Clear();
+            pendingReputation = 0f;
             bannerTimer = 0f;
             banner.alpha = 0f;
         }

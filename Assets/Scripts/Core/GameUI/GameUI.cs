@@ -42,6 +42,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private NewMenu newMenu;
         [Tooltip("발표자 단축키 (쓰면 가운데 알림, 없어도 됨)")]
         [SerializeField] private PresenterKeys presenter;
+        [Tooltip("평판 (왼쪽 위 별·결과 화면·엔딩 별점, 없어도 됨)")]
+        [SerializeField] private Reputation reputation;
 
         private HudView hud;
         private ScreenView screens;
@@ -62,6 +64,7 @@ namespace BungeoppangSim.Core
         public FlipCombo Combo => combo;
         public Weather Weather => weather;
         public NewMenu NewMenu => newMenu;
+        public Reputation Reputation => reputation;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -108,6 +111,7 @@ namespace BungeoppangSim.Core
                 combo.PerfectFlip += OnPerfectFlip;
                 combo.Broken += OnComboBroken;
             }
+            if (reputation != null) reputation.Changed += OnReputationChanged;
         }
 
         private void OnDisable()
@@ -128,6 +132,7 @@ namespace BungeoppangSim.Core
                 combo.PerfectFlip -= OnPerfectFlip;
                 combo.Broken -= OnComboBroken;
             }
+            if (reputation != null) reputation.Changed -= OnReputationChanged;
         }
 
         private void Update()
@@ -190,6 +195,7 @@ namespace BungeoppangSim.Core
         private void OnOffersReady(System.Collections.Generic.IReadOnlyList<UpgradeOption> offers) => screens.MarkDirty();
         private void OnDeposited(MoneyBox box, int amount, int total) => hud.OnDeposited(amount, total);
         private void OnPresenterUsed(string message) => hud.ShowBanner(message, settings.accent);
+        private void OnReputationChanged(float delta, ReputationReason reason) => hud.OnReputationChanged(delta);
         private void OnPerfectFlip(Mold m, int count, int bonus)
         {
             string text = count >= 2 ? $"딱! 콤보 ×{count}" : "딱 좋아요!";

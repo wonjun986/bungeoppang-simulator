@@ -29,6 +29,12 @@ namespace BungeoppangSim.Core
         /// <summary>날씨(눈) 손님 등장 간격 배율 (작을수록 자주)</summary>
         public static float WeatherInterval { get; internal set; } = 1f;
 
+        // ---- 평판 (하루 시작 때 정해짐) ----
+        /// <summary>평판 손님 등장 간격 배율 (작을수록 자주)</summary>
+        public static float ReputationInterval { get; internal set; } = 1f;
+        /// <summary>평판 팁 배율</summary>
+        public static float ReputationTip { get; internal set; } = 1f;
+
         public static void Reset()
         {
             WarmerCooldown = 1f;
@@ -40,6 +46,8 @@ namespace BungeoppangSim.Core
             RushPrice = 1f;
             WeatherCooling = 1f;
             WeatherInterval = 1f;
+            ReputationInterval = 1f;
+            ReputationTip = 1f;
         }
 
         // Play 시작할 때마다 초기화 (도메인 리로드가 꺼져 있어도 이전 Play 값이 남지 않게)
