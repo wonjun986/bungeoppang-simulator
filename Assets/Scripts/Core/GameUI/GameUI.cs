@@ -38,6 +38,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private FlipCombo combo;
         [Tooltip("날씨 (눈 오는 날 알림·왼쪽 위 표시·결과 화면 예보, 없어도 됨)")]
         [SerializeField] private Weather weather;
+        [Tooltip("새 메뉴 (출시 알림·결과 화면 예고, 없어도 됨)")]
+        [SerializeField] private NewMenu newMenu;
         [Tooltip("발표자 단축키 (쓰면 가운데 알림, 없어도 됨)")]
         [SerializeField] private PresenterKeys presenter;
 
@@ -59,6 +61,7 @@ namespace BungeoppangSim.Core
         public RushHour Rush => rush;
         public FlipCombo Combo => combo;
         public Weather Weather => weather;
+        public NewMenu NewMenu => newMenu;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -151,10 +154,22 @@ namespace BungeoppangSim.Core
 
         private void OnDayStarted(int day, int target)
         {
-            if (weather != null && weather.IsSnowDay(day))
-                hud.ShowBanner($"{day}일차 장사 시작!  목표 {UIKit.Won(target)}\n<size=30>눈이 와요 · 보온통 밖 붕어빵이 빨리 식어요</size>", settings.snow);
-            else
-                hud.ShowBanner($"{day}일차 장사 시작!  목표 {UIKit.Won(target)}", settings.accent);
+            // 둘째 줄: 그날 특별한 것 (새 메뉴, 눈)
+            var notes = new System.Collections.Generic.List<string>();
+            bool launch = newMenu != null && newMenu.IsLaunchDay(day);
+            bool snow = weather != null && weather.IsSnowDay(day);
+            if (launch) notes.Add($"새 메뉴 고구마 붕어빵 출시! {UIKit.Won(SweetPotatoPrice())}");
+            if (snow) notes.Add(launch ? "눈이 와요" : "눈이 와요 · 보온통 밖 붕어빵이 빨리 식어요");
+            string title = $"{day}일차 장사 시작!  목표 {UIKit.Won(target)}";
+            Color color = launch ? settings.sweetPotatoColor : snow ? settings.snow : settings.accent;
+            hud.ShowBanner(notes.Count > 0 ? $"{title}\n<size=30>{string.Join(" · ", notes)}</size>" : title, color);
+        }
+
+        /// <summary>딱 좋게 구운 고구마 붕어빵 한 개 값</summary>
+        internal int SweetPotatoPrice()
+        {
+            CustomerSettings cs = spawner != null ? spawner.Settings : null;
+            return cs != null ? cs.Round(cs.basePrice * cs.perfectMultiplier * cs.sweetPotatoPriceScale) : 0;
         }
 
         private void OnClosingStarted(int day) =>

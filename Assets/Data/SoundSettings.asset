@@ -141,6 +141,10 @@ MonoBehaviour:
     clips: []
     volume: 1
     pitchJitter: 0
+  newMenu:
+    clips: []
+    volume: 1
+    pitchJitter: 0
   comboUp:
     clips: []
     volume: 1

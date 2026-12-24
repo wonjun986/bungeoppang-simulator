@@ -24,6 +24,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private Renderer fillingRenderer;
         [SerializeField] private Color redBeanColor = new Color(0.35f, 0.12f, 0.1f);
         [SerializeField] private Color custardColor = new Color(1f, 0.9f, 0.5f);
+        [SerializeField] private Color sweetPotatoColor = new Color(0.6f, 0.35f, 0.65f);
 
         [Header("굽기 색 (0 = 날것, 1 = 최대 굽기)")]
         [SerializeField] private Gradient donenessColor = DonenessColors.CreateDefault();
@@ -78,7 +79,8 @@ namespace BungeoppangSim.Core
             fillingRenderer.gameObject.SetActive(show);
             if (show)
             {
-                SetColor(fillingRenderer, mold.Filling == FillingType.Custard ? custardColor : redBeanColor);
+                SetColor(fillingRenderer, mold.Filling == FillingType.Custard ? custardColor
+                    : mold.Filling == FillingType.SweetPotato ? sweetPotatoColor : redBeanColor);
             }
         }
 

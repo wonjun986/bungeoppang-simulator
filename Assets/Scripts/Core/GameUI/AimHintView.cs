@@ -108,7 +108,7 @@ namespace BungeoppangSim.Core
             switch (m.State)
             {
                 case MoldState.Empty: return tool != HandTool.Batter ? "반죽 통을 먼저 눌러요" : null;
-                case MoldState.BatterBottom: return tool.ToFilling() == FillingType.None ? "팥·슈크림 통을 눌러 속을 들어요" : null;
+                case MoldState.BatterBottom: return tool.ToFilling() == FillingType.None ? "속 통(팥·슈크림…)을 눌러 속을 들어요" : null;
                 case MoldState.Filled: return tool != HandTool.Batter ? "반죽 통을 눌러 위 반죽을 부어요" : null;
                 default: return null;
             }
@@ -172,7 +172,7 @@ namespace BungeoppangSim.Core
             }
         }
 
-        private static string Name(FillingType f) => f == FillingType.RedBean ? "팥" : f == FillingType.Custard ? "슈크림" : "빈";
+        private static string Name(FillingType f) => GameUISettings.FillingName(f);
 
         private static string Name(HandTool t)
         {
@@ -181,6 +181,7 @@ namespace BungeoppangSim.Core
                 case HandTool.Batter: return "반죽";
                 case HandTool.RedBean: return "팥";
                 case HandTool.Custard: return "슈크림";
+                case HandTool.SweetPotato: return "고구마";
                 default: return "빈손";
             }
         }

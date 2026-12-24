@@ -122,7 +122,9 @@ namespace BungeoppangSim.Core
 
             int next = last.day + 1;
             bool snowNext = ui.Weather != null && ui.Weather.IsSnowDay(next);
-            string forecast = snowNext ? $"   <color=#{Hex(s.snow)}><b>내일은 눈 예보</b></color>" : "";
+            bool menuNext = ui.NewMenu != null && ui.NewMenu.IsLaunchDay(next);
+            string forecast = (snowNext ? $"   <color=#{Hex(s.snow)}><b>내일은 눈 예보</b></color>" : "") +
+                              (menuNext ? $"   <color=#{Hex(s.sweetPotatoColor)}><b>내일 새 메뉴 고구마 출시</b></color>" : "");
             Line($"다음은 {next}일차  ·  목표 {UIKit.Won(ui.DayManager.TargetFor(next))}{forecast}", 28, s.cardText * 0.8f);
             Spacer(4f);
 

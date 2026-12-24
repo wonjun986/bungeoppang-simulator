@@ -14,8 +14,9 @@ namespace BungeoppangSim.Core
     public enum FillingType
     {
         None,
-        RedBean, // 팥
-        Custard  // 슈크림
+        RedBean,    // 팥
+        Custard,    // 슈크림
+        SweetPotato // 고구마 (새 메뉴, DaySettings.newMenuDay부터)
     }
 
     /// <summary>굽기 정도 판정. 0.7 미만 덜 익음 / 0.7~1.0 딱 좋음 / 1.0~1.2 진함 / 1.2 초과 탐</summary>
@@ -33,7 +34,8 @@ namespace BungeoppangSim.Core
         None,
         Batter,
         RedBean,
-        Custard
+        Custard,
+        SweetPotato
     }
 
     public static class HandToolExtensions
@@ -44,6 +46,7 @@ namespace BungeoppangSim.Core
             {
                 case HandTool.RedBean: return FillingType.RedBean;
                 case HandTool.Custard: return FillingType.Custard;
+                case HandTool.SweetPotato: return FillingType.SweetPotato;
                 default: return FillingType.None;
             }
         }

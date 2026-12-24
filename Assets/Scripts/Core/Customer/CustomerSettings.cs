@@ -34,6 +34,12 @@ namespace BungeoppangSim.Core
         public float coldMultiplier = 0.7f;
         public float overflowMultiplier = 0.9f;
 
+        [Header("새 메뉴: 고구마 (메뉴에 오르는 날은 DaySettings.newMenuDay)")]
+        [Tooltip("고구마가 메뉴에 있을 때 주문 하나가 고구마일 확률")]
+        [Range(0f, 1f)] public float sweetPotatoShare = 0.34f;
+        [Tooltip("고구마 붕어빵 값 배율 (기본가 × 이 값)")]
+        public float sweetPotatoPriceScale = 1.2f;
+
         [Header("팁 (주문을 다 받았을 때만)")]
         [Tooltip("인내심이 이 값 이상 남아 있으면 팁")]
         [Range(0f, 1f)] public float tipPatienceThreshold = 0.5f;
@@ -94,7 +100,7 @@ namespace BungeoppangSim.Core
                 : Mathf.Min(CookMultiplier(mold.GetCookLevel(b.FrontDoneness)), CookMultiplier(mold.GetCookLevel(b.BackDoneness)));
             if (b.IsCold) m *= coldMultiplier;
             if (b.Overflowed && request != SpecialRequest.Winged) m *= overflowMultiplier;
-            return Round(basePrice * m * specialBonus);
+            return Round(basePrice * m * specialBonus * FillingPriceScale(b.Filling));
         }
 
         /// <summary>그날 진상 손님이 나올 수 있는지</summary>
@@ -128,8 +134,11 @@ namespace BungeoppangSim.Core
                 CookMultiplier(mold.GetCookLevel(b.BackDoneness)));
             if (b.IsCold) m *= coldMultiplier;
             if (b.Overflowed) m *= overflowMultiplier;
-            return Round(basePrice * m);
+            return Round(basePrice * m * FillingPriceScale(b.Filling));
         }
+
+        /// <summary>속 종류별 값 배율 (고구마 × sweetPotatoPriceScale)</summary>
+        public float FillingPriceScale(FillingType f) => f == FillingType.SweetPotato ? sweetPotatoPriceScale : 1f;
 
         public int Round(float value)
         {

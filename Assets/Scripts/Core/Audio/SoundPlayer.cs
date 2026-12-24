@@ -23,6 +23,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private RushHour rush;
         [SerializeField] private FlipCombo combo;
         [SerializeField] private Weather weather;
+        [SerializeField] private NewMenu newMenu;
         [Tooltip("동시에 겹쳐 낼 수 있는 효과음 수")]
         [SerializeField] private int voices = 10;
 
@@ -76,6 +77,7 @@ namespace BungeoppangSim.Core
             if (moneyBox != null) moneyBox.Deposited += OnDeposited;
             if (moneyDropper != null) moneyDropper.MoneyDropped += OnMoneyDropped;
             if (rush != null) rush.RushStarted += OnRushStarted;
+            if (newMenu != null) newMenu.Launched += OnNewMenu;
             if (combo != null)
             {
                 combo.PerfectFlip += OnPerfectFlip;
@@ -104,6 +106,7 @@ namespace BungeoppangSim.Core
             if (moneyBox != null) moneyBox.Deposited -= OnDeposited;
             if (moneyDropper != null) moneyDropper.MoneyDropped -= OnMoneyDropped;
             if (rush != null) rush.RushStarted -= OnRushStarted;
+            if (newMenu != null) newMenu.Launched -= OnNewMenu;
             if (combo != null)
             {
                 combo.PerfectFlip -= OnPerfectFlip;
@@ -312,6 +315,7 @@ namespace BungeoppangSim.Core
         private void OnGameOver(DayResult r) => Play(settings.gameOver);
         private void OnUpgradeChosen(UpgradeOption o) => Play(settings.upgradeChosen);
         private void OnRushStarted() => Play(settings.rushStart);
+        private void OnNewMenu(FillingType f) => Play(settings.newMenu);
         private void OnPerfectFlip(Mold m, int count, int bonus) => Play(settings.comboUp, m.transform.position);
         private void OnComboBroken(Mold m, int lost) => Play(settings.comboBreak, m.transform.position);
 

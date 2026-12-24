@@ -37,3 +37,4 @@ MonoBehaviour:
   batterColor: {r: 1, g: 0.93, b: 0.72, a: 1}
   redBeanColor: {r: 0.45, g: 0.16, b: 0.12, a: 1}
   custardColor: {r: 1, g: 0.86, b: 0.42, a: 1}
+  sweetPotatoColor: {r: 0.58, g: 0.32, b: 0.62, a: 1}

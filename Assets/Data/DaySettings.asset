@@ -28,5 +28,8 @@ MonoBehaviour:
   demoSnowDays: 02000000i
   snowCoolingScale: 1.6
   snowIntervalScale: 0.85
+  newMenuEnabled: 1
+  newMenuDay: 4
+  demoNewMenuDay: 3
   presenterKeys: 1
   pauseWhenWindowInactive: 1

@@ -21,6 +21,8 @@ namespace BungeoppangSim.Core.EditorTools
         public static readonly Color Batter = new Color(1f, 0.93f, 0.72f);
         public static readonly Color RedBean = new Color(0.35f, 0.12f, 0.1f);
         public static readonly Color Custard = new Color(1f, 0.86f, 0.42f);
+        public static readonly Color SweetPotato = new Color(0.6f, 0.35f, 0.65f);
+        public static readonly Color SweetPotatoChunk = new Color(0.95f, 0.78f, 0.38f); // 자색 고구마 사이 노란 덩어리
         public static readonly Color Iron = new Color(0.2f, 0.2f, 0.22f);
         public static readonly Color IronLight = new Color(0.3f, 0.3f, 0.33f);
         public static readonly Color BowlBlue = new Color(0.32f, 0.47f, 0.72f);

@@ -13,21 +13,33 @@ namespace BungeoppangSim.Core
     /// <summary>손님 주문: 속 종류별 주문 개수와 받은 개수</summary>
     public class Order
     {
-        private readonly int[] requested = new int[3]; // FillingType 순서 (None, RedBean, Custard)
-        private readonly int[] served = new int[3];
+        /// <summary>주문에 나올 수 있는 속 (UI는 이 순서로 칸을 그림)</summary>
+        public static readonly FillingType[] AllFillings = { FillingType.RedBean, FillingType.Custard, FillingType.SweetPotato };
+        private static readonly FillingType[] BasicMenu = { FillingType.RedBean, FillingType.Custard };
 
-        public Order(int redBean, int custard)
+        private readonly int[] requested = new int[4]; // FillingType 순서 (None, RedBean, Custard, SweetPotato)
+        private readonly int[] served = new int[4];
+        private readonly FillingType[] menu; // 진상 손님이 주문을 바꿀 때 고를 수 있는 속
+
+        public Order(int redBean, int custard) : this(redBean, custard, 0) { }
+
+        public Order(int redBean, int custard, int sweetPotato)
+            : this(redBean, custard, sweetPotato, sweetPotato > 0 ? AllFillings : BasicMenu) { }
+
+        private Order(int redBean, int custard, int sweetPotato, FillingType[] menu)
         {
             requested[(int)FillingType.RedBean] = Mathf.Max(0, redBean);
             requested[(int)FillingType.Custard] = Mathf.Max(0, custard);
+            requested[(int)FillingType.SweetPotato] = Mathf.Max(0, sweetPotato);
+            this.menu = menu;
         }
 
         public int Requested(FillingType f) => requested[(int)f];
         public int Served(FillingType f) => served[(int)f];
         public int Remaining(FillingType f) => requested[(int)f] - served[(int)f];
 
-        public int TotalRequested => requested[1] + requested[2];
-        public int TotalServed => served[1] + served[2];
+        public int TotalRequested => requested[1] + requested[2] + requested[3];
+        public int TotalServed => served[1] + served[2] + served[3];
         public bool IsComplete => TotalServed >= TotalRequested;
 
         internal void MarkServed(FillingType f)
@@ -37,35 +49,52 @@ namespace BungeoppangSim.Core
 
         /// <summary>
         /// 아직 안 받은 것 하나를 다른 속으로 바꿈 (진상 손님). 바꿨으면 true, from → to.
-        /// 남은 게 있는 속 중에서 무작위로 고름.
+        /// 남은 게 있는 속 중에서 무작위로 고르고, 메뉴에 있는 다른 속으로 바꿈.
         /// </summary>
         internal bool ChangeOne(out FillingType from, out FillingType to)
         {
-            bool red = Remaining(FillingType.RedBean) > 0, custard = Remaining(FillingType.Custard) > 0;
             from = to = FillingType.None;
-            if (!red && !custard) return false;
-            from = red && custard
-                ? (Random.value < 0.5f ? FillingType.RedBean : FillingType.Custard)
-                : (red ? FillingType.RedBean : FillingType.Custard);
-            to = from == FillingType.RedBean ? FillingType.Custard : FillingType.RedBean;
+            var left = new System.Collections.Generic.List<FillingType>();
+            foreach (FillingType f in AllFillings)
+            {
+                if (Remaining(f) > 0) left.Add(f);
+            }
+            if (left.Count == 0) return false;
+            from = left[Random.Range(0, left.Count)];
+            var others = new System.Collections.Generic.List<FillingType>();
+            foreach (FillingType f in menu)
+            {
+                if (f != from) others.Add(f);
+            }
+            if (others.Count == 0) return false;
+            to = others[Random.Range(0, others.Count)];
             requested[(int)from]--;
             requested[(int)to]++;
             return true;
         }
 
         /// <summary>min~max개를 팥·슈크림 무작위로 섞어서 주문</summary>
-        public static Order CreateRandom(int min, int max)
+        public static Order CreateRandom(int min, int max) => CreateRandom(min, max, false, 0f);
+
+        /// <summary>
+        /// min~max개 무작위 주문. sweetPotato(고구마가 메뉴에 있음)면 하나마다 sweetPotatoShare 확률로 고구마,
+        /// 나머지는 팥·슈크림 반반.
+        /// </summary>
+        public static Order CreateRandom(int min, int max, bool sweetPotato, float sweetPotatoShare)
         {
             int count = Random.Range(Mathf.Max(1, min), Mathf.Max(min, max) + 1);
-            int redBean = 0;
+            int redBean = 0, potato = 0;
             for (int i = 0; i < count; i++)
             {
-                if (Random.value < 0.5f) redBean++;
+                if (sweetPotato && Random.value < sweetPotatoShare) potato++;
+                else if (Random.value < 0.5f) redBean++;
             }
-            return new Order(redBean, count - redBean);
+            return new Order(redBean, count - redBean - potato, potato, sweetPotato ? AllFillings : BasicMenu);
         }
 
-        public override string ToString() => $"팥 {Requested(FillingType.RedBean)}, 슈크림 {Requested(FillingType.Custard)}";
+        public override string ToString() =>
+            $"팥 {Requested(FillingType.RedBean)}, 슈크림 {Requested(FillingType.Custard)}" +
+            (Requested(FillingType.SweetPotato) > 0 ? $", 고구마 {Requested(FillingType.SweetPotato)}" : "");
     }
 
     /// <summary>손님이 떠날 때 결과 (다음 작업에서 돈·돈통으로 연결)</summary>
