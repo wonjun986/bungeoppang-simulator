@@ -65,6 +65,25 @@ namespace BungeoppangSim.Core
             IsSpawning = false;
         }
 
+        /// <summary>빈자리가 있으면 지금 바로 손님을 데려옴 (발표자 단축키). 데려왔으면 true</summary>
+        public bool SpawnNow()
+        {
+            if (!enabled) return false;
+            bool ok = TrySpawn();
+            if (ok && IsSpawning)
+                timer = UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval;
+            return ok;
+        }
+
+        /// <summary>자리에 있는 손님을 모두 바로 보냄 (발표자 단축키)</summary>
+        public void DismissAll()
+        {
+            foreach (Customer c in occupants)
+            {
+                if (c != null) c.Dismiss();
+            }
+        }
+
         /// <summary>자리에 앉아 있는 손님 (없으면 null)</summary>
         public Customer GetCustomerAt(int seat) => occupants[seat];
 

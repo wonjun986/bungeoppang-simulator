@@ -30,6 +30,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private SoundPlayer sound;
         [Tooltip("일시정지 (없으면 일시정지 화면 없음)")]
         [SerializeField] private GamePause pause;
+        [Tooltip("발표자 단축키 (쓰면 가운데 알림, 없어도 됨)")]
+        [SerializeField] private PresenterKeys presenter;
 
         private HudView hud;
         private ScreenView screens;
@@ -44,6 +46,7 @@ namespace BungeoppangSim.Core
         public FirstPersonCamera Look => look;
         public MoldSettings MoldSettings => moldSettings;
         public GamePause Pause => pause;
+        public PresenterKeys Presenter => presenter;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
         /// <summary>UI를 그리는 Canvas (다른 UI를 같은 Canvas에 붙이고 싶을 때)</summary>
         public Canvas Canvas { get; private set; }
@@ -78,6 +81,7 @@ namespace BungeoppangSim.Core
             moneyBox.Deposited += OnDeposited;
             if (spawner != null) spawner.CustomerArrived += markers.AddCustomer;
             if (moneyDropper != null) moneyDropper.MoneyDropped += markers.AddMoney;
+            if (presenter != null) presenter.Used += OnPresenterUsed;
         }
 
         private void OnDisable()
@@ -90,6 +94,7 @@ namespace BungeoppangSim.Core
             moneyBox.Deposited -= OnDeposited;
             if (spawner != null) spawner.CustomerArrived -= markers.AddCustomer;
             if (moneyDropper != null) moneyDropper.MoneyDropped -= markers.AddMoney;
+            if (presenter != null) presenter.Used -= OnPresenterUsed;
         }
 
         private void Update()
@@ -117,6 +122,7 @@ namespace BungeoppangSim.Core
         private void OnDayEnded(DayResult r) => screens.OnDayEnded(r);
         private void OnOffersReady(System.Collections.Generic.IReadOnlyList<UpgradeOption> offers) => screens.MarkDirty();
         private void OnDeposited(MoneyBox box, int amount, int total) => hud.OnDeposited(amount, total);
+        private void OnPresenterUsed(string message) => hud.ShowBanner(message, settings.accent);
 
         private Canvas BuildCanvas()
         {

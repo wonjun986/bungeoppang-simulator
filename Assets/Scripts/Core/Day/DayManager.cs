@@ -26,14 +26,19 @@ namespace BungeoppangSim.Core
         public GamePhase Phase { get; private set; } = GamePhase.NotStarted;
         /// <summary>1부터 셈. 시작 전이면 0</summary>
         public int Day { get; private set; }
-        public int DayCount => settings != null ? settings.DayCount : 0;
+        public int DayCount => settings != null ? settings.DayCountFor(IsDemo) : 0;
+        /// <summary>시연 모드 (짧은 하루·적은 날·낮은 목표). StartDemo로 켜고, 다시 하기(씬 다시 불러오기)하면 꺼짐</summary>
+        public bool IsDemo { get; private set; }
+        /// <summary>하루 장사 시간 (초, 시연 모드면 짧음)</summary>
+        public float DayLengthSeconds => settings != null ? settings.DayLength(IsDemo) : 0f;
         /// <summary>영업 남은 시간 (초). 마감 이후 0</summary>
         public float TimeRemaining { get; private set; }
         /// <summary>영업 남은 시간 비율 1 → 0</summary>
-        public float TimeRemaining01 => settings != null && settings.dayLengthSeconds > 0f
-            ? TimeRemaining / settings.dayLengthSeconds : 0f;
+        public float TimeRemaining01 => DayLengthSeconds > 0f ? TimeRemaining / DayLengthSeconds : 0f;
         public int TodaySales => moneyBox != null ? moneyBox.Total : 0;
-        public int TodayTarget => settings != null ? settings.TargetFor(Day) : 0;
+        public int TodayTarget => TargetFor(Day);
+        /// <summary>1부터 세는 날의 목표 매출 (시연 모드 반영)</summary>
+        public int TargetFor(int day) => settings != null ? settings.TargetFor(day, IsDemo) : 0;
         /// <summary>true면 업그레이드를 고를 때까지 다음 날을 시작하지 않음 (UpgradeManager가 켜고 끔)</summary>
         public bool WaitingForUpgrade { get; set; }
         /// <summary>가장 최근에 끝난 날의 결과 (없으면 null)</summary>
@@ -107,12 +112,20 @@ namespace BungeoppangSim.Core
             happyToday = 0;
             angryToday = 0;
             moneyBox.ResetTotal();
-            TimeRemaining = settings.dayLengthSeconds;
+            TimeRemaining = DayLengthSeconds;
             input.InputEnabled = true;
             spawner.StartSpawning();
             SetPhase(GamePhase.Open);
             DayStarted?.Invoke(Day, TodayTarget);
             return true;
+        }
+
+        /// <summary>시연 모드로 1일차 시작 (타이틀에서만)</summary>
+        public bool StartDemo()
+        {
+            if (!enabled || Phase != GamePhase.NotStarted) return false;
+            IsDemo = true;
+            return StartNextDay();
         }
 
         /// <summary>처음부터 다시 (엔딩 화면의 다시 하기). 씬을 다시 불러옴</summary>
@@ -190,7 +203,7 @@ namespace BungeoppangSim.Core
 
         private void OnCustomerLeft(Customer c, CustomerResult r)
         {
-            if (r == null) return;
+            if (r == null || r.dismissed) return; // 발표자가 보낸 손님은 안 셈
             if (r.completed) happyToday++;
             else angryToday++;
         }

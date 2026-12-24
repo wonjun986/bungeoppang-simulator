@@ -149,8 +149,9 @@ namespace BungeoppangSim.Core
                 CustomerResult r = c.Result;
                 bool happy = r != null && r.completed;
                 string money = r != null && r.Total > 0 ? "\n<size=26>+" + UIKit.Won(r.Total) + "</size>" : "";
-                b.leaveText.text = (happy ? "고마워요!" : "너무 늦어요…") + money;
-                b.leaveText.color = happy ? s.good : s.bad;
+                bool dismissed = r != null && r.dismissed;
+                b.leaveText.text = (dismissed ? "또 올게요" : happy ? "고마워요!" : "너무 늦어요…") + money;
+                b.leaveText.color = dismissed ? s.cardText : happy ? s.good : s.bad;
                 b.root.sizeDelta = new Vector2(Mathf.Max(b.root.sizeDelta.x, 200f), r != null && r.Total > 0 ? 96f : 64f);
                 return;
             }

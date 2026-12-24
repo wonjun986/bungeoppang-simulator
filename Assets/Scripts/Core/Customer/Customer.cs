@@ -91,7 +91,13 @@ namespace BungeoppangSim.Core
             return true;
         }
 
-        private void Leave(bool completed)
+        /// <summary>지금 바로 떠남 (발표자 단축키 "장사 끝내기"). 낸 돈은 그대로 놓고 감. 결과의 dismissed가 true (화난 손님으로 안 셈)</summary>
+        public void Dismiss()
+        {
+            if (State == CustomerState.Waiting && Order != null) Leave(Order.IsComplete, true);
+        }
+
+        private void Leave(bool completed, bool dismissed = false)
         {
             State = CustomerState.Leaving;
             int tip = completed && Patience >= settings.tipPatienceThreshold
@@ -103,6 +109,7 @@ namespace BungeoppangSim.Core
                 ordered = Order.TotalRequested,
                 served = Order.TotalServed,
                 completed = completed,
+                dismissed = dismissed,
                 paid = Paid,
                 tip = tip
             };

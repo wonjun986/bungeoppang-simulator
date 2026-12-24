@@ -248,6 +248,7 @@ namespace BungeoppangSim.Core
             c.Served -= OnServed;
             c.Rejected -= OnCustomerRejected;
             c.Left -= OnCustomerLeft;
+            if (result != null && result.dismissed) return; // 발표자가 보낸 손님은 소리 없이
             Play(result != null && result.completed ? settings.customerHappy : settings.customerAngry);
         }
 

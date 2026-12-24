@@ -6,7 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 영업 시간이 아닐 때 화면 (GameUI가 만들고 매 프레임 Tick). 게임 단계(DayManager.Phase)를 보고 바꿈.
-    /// - 시작 전: 타이틀 (게임 이름, 하는 법, 장사 시작 → StartNextDay)
+    /// - 시작 전: 타이틀 (게임 이름, 하는 법, 장사 시작 → StartNextDay / 시연 모드 → StartDemo)
     /// - 하루 결과: 매출·목표·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 날 버튼
     /// - 클리어 / 폐업: 엔딩 (처음부터 → RestartGame)
     /// - 장사 중 일시정지(GamePause.IsPaused): 계속하기 / 처음부터 다시
@@ -101,7 +101,12 @@ namespace BungeoppangSim.Core
             Spacer(6f);
             Line(s.howToPlay, 27, s.cardText, TextAnchor.MiddleLeft);
             Spacer(10f);
-            ButtonRow(("장사 시작", s.accent, () => ui.DayManager.StartNextDay()));
+            DaySettings ds = ui.DayManager.Settings;
+            ButtonRow(("장사 시작", s.accent, () => ui.DayManager.StartNextDay()),
+                      ("시연 모드", s.good, () => ui.DayManager.StartDemo()));
+            Line($"장사 시작: 하루 {Mathf.RoundToInt(ds.DayLength(false))}초 · {ds.DayCountFor(false)}일    " +
+                 $"시연 모드: 하루 {Mathf.RoundToInt(ds.DayLength(true))}초 · {ds.DayCountFor(true)}일 · 목표 낮춤",
+                24, s.cardText * 0.8f);
         }
 
         private void BuildResult()
@@ -116,7 +121,7 @@ namespace BungeoppangSim.Core
                 Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}은 사라졌어요", 26, s.bad);
 
             int next = last.day + 1;
-            Line($"다음은 {next}일차  ·  목표 {UIKit.Won(ui.DayManager.Settings.TargetFor(next))}", 28, s.cardText * 0.8f);
+            Line($"다음은 {next}일차  ·  목표 {UIKit.Won(ui.DayManager.TargetFor(next))}", 28, s.cardText * 0.8f);
             Spacer(4f);
 
             IReadOnlyList<UpgradeOption> offers = ui.UpgradeManager.Offers;
@@ -177,6 +182,8 @@ namespace BungeoppangSim.Core
             GamePause pause = ui.Pause;
             ButtonRow(("계속하기", s.accent, () => pause.Resume()),
                       ("처음부터 다시", s.bad, () => pause.RestartGame()));
+            if (ui.Presenter != null && ui.Presenter.Enabled)
+                Line("발표자 단축키  F1 오늘 장사 끝내기 · F2 오늘 목표 채우기 · F4 손님 부르기", 22, s.cardText * 0.7f);
         }
 
         // ---- 조각 ----

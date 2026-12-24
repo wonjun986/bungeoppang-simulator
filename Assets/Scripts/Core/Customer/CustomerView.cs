@@ -125,7 +125,7 @@ namespace BungeoppangSim.Core
         {
             Color body;
             if (customer.State == CustomerState.Leaving)
-                body = customer.Result != null && customer.Result.completed ? happyColor : angryColor;
+                body = customer.Result != null && (customer.Result.completed || customer.Result.dismissed) ? happyColor : angryColor;
             else
                 body = Color.Lerp(angryColor, calmColor, customer.Patience);
 

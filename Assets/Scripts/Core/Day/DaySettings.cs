@@ -20,6 +20,15 @@ namespace BungeoppangSim.Core
         [Tooltip("Play를 누르면 타이틀 없이 1일차를 바로 시작 (테스트용). 끄면 타이틀 화면의 장사 시작 버튼으로 시작")]
         public bool autoStartFirstDay = true;
 
+        [Header("시연 모드 (타이틀의 시연 모드 버튼, 발표 3~5분용)")]
+        [Tooltip("시연 모드 하루 장사 시간 (초)")]
+        public float demoDayLengthSeconds = 60f;
+        [Tooltip("시연 모드 날마다 목표 매출 (하루 수 = 배열 길이)")]
+        public int[] demoDailyTargets = { 2000, 3000, 4000 };
+
+        [Header("발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4 손님 부르기)")]
+        public bool presenterKeys = true;
+
         [Header("일시정지")]
         [Tooltip("장사 중에 게임 창이 비활성화되면(Alt+Tab, 다른 창 클릭) 자동으로 일시정지")]
         public bool pauseWhenWindowInactive = true;
@@ -27,10 +36,20 @@ namespace BungeoppangSim.Core
         public int DayCount => dailyTargets != null ? dailyTargets.Length : 0;
 
         /// <summary>1부터 세는 날의 목표 매출</summary>
-        public int TargetFor(int day)
+        public int TargetFor(int day) => TargetFor(day, false);
+
+        /// <summary>1부터 세는 날의 목표 매출 (demo = 시연 모드)</summary>
+        public int TargetFor(int day, bool demo)
         {
-            if (DayCount == 0) return 0;
-            return dailyTargets[Mathf.Clamp(day - 1, 0, DayCount - 1)];
+            int[] targets = Targets(demo);
+            if (targets == null || targets.Length == 0) return 0;
+            return targets[Mathf.Clamp(day - 1, 0, targets.Length - 1)];
         }
+
+        public int DayCountFor(bool demo) => Targets(demo)?.Length ?? 0;
+        public float DayLength(bool demo) => demo ? demoDayLengthSeconds : dayLengthSeconds;
+
+        private int[] Targets(bool demo) =>
+            demo && demoDailyTargets != null && demoDailyTargets.Length > 0 ? demoDailyTargets : dailyTargets;
     }
 }

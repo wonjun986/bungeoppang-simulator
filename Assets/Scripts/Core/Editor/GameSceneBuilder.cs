@@ -95,8 +95,9 @@ namespace BungeoppangSim.Core.EditorTools
             SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input);
             BuildEffects(effectSettings, moneyBox, dropper);
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>());
+            PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause);
+                spawner, dropper, moldSettings, pause, presenter);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -544,7 +545,7 @@ namespace BungeoppangSim.Core.EditorTools
         /// <summary>HUD·타이틀·결과·업그레이드·엔딩 화면. Canvas는 Play 때 GameUI가 코드로 만듦</summary>
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
-            CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause)
+            CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -560,7 +561,21 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "moneyDropper").objectReferenceValue = dropper;
             Prop(so, "moldSettings").objectReferenceValue = moldSettings;
             Prop(so, "pause").objectReferenceValue = pause;
+            Prop(so, "presenter").objectReferenceValue = presenter;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4 손님 부르기): 하루 진행(Game)에 붙임</summary>
+        private static PresenterKeys AddPresenterKeys(DayManager day, CustomerSpawner spawner, MoneyBox moneyBox, GamePause pause)
+        {
+            var keys = day.gameObject.AddComponent<PresenterKeys>();
+            var so = new SerializedObject(keys);
+            Prop(so, "dayManager").objectReferenceValue = day;
+            Prop(so, "spawner").objectReferenceValue = spawner;
+            Prop(so, "moneyBox").objectReferenceValue = moneyBox;
+            Prop(so, "pause").objectReferenceValue = pause;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return keys;
         }
 
         /// <summary>일시정지: 하루 진행(Game)에 붙임. 장사 중 Esc → 시간·소리 멈춤</summary>
