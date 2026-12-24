@@ -109,6 +109,36 @@ namespace BungeoppangSim.Core.EditorTools
             return mat;
         }
 
+        public const string ParticleShaderName = "BungeoppangSim/Particle";
+
+        /// <summary>
+        /// 파티클 재질 (김·연기·반짝임). additive: 더하기(빛나는 것) / 아니면 반투명.
+        /// star: 네 갈래 별 모양 (아니면 동그라미). softness: 가장자리 흐림
+        /// </summary>
+        public static Material ParticleMat(string name, bool additive, bool star, float softness)
+        {
+            string path = $"{MaterialFolder}/{name}.mat";
+            Shader shader = Shader.Find(ParticleShaderName);
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader)
+            {
+                mat.shader = shader;
+            }
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Star", star ? 1f : 0f);
+            mat.SetFloat("_Softness", softness);
+            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         private static Mesh Save(string name, System.Action<LowPolyMesh> build)
         {
             if (cache.TryGetValue(name, out Mesh cached)) return cached;

@@ -30,7 +30,7 @@ namespace BungeoppangSim.Core.EditorTools
 
         /// <summary>이 스크립트가 관리하는 최상위 오브젝트 이름. 다시 적용하면 이것만 지우고 새로 만듦</summary>
         // "CustomerSeats"는 예전 이름 (도형만 있던 손님 자리). 다시 적용할 때 지우려고 남겨둠
-        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game", "Audio", "GameUI" };
+        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game", "Audio", "Effects", "GameUI" };
 
         // 가판대 윗면 = y 0
         private const float MoldSpacing = 1.4f;
@@ -70,11 +70,12 @@ namespace BungeoppangSim.Core.EditorTools
             var soundSettings = LoadOrCreate<SoundSettings>($"{DataFolder}/SoundSettings.asset");
             var uiSettings = LoadOrCreate<GameUISettings>($"{DataFolder}/GameUISettings.asset");
             var lightingSettings = LoadOrCreate<StallLightingSettings>($"{DataFolder}/StallLightingSettings.asset");
+            var effectSettings = LoadOrCreate<EffectSettings>($"{DataFolder}/EffectSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
             Money moneyPrefab = BuildMoneyPrefab(moneySettings);
-            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null || cameraSettings == null || toonSettings == null || soundSettings == null || uiSettings == null || lightingSettings == null ||
+            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null || cameraSettings == null || toonSettings == null || soundSettings == null || uiSettings == null || lightingSettings == null || effectSettings == null ||
                 bungeoppangPrefab == null || customerPrefab == null || moneyPrefab == null)
                 throw new System.InvalidOperationException("[게임 씬] 설정 에셋이나 붕어빵 프리팹을 불러오지 못했어요.");
             foreach (GameObject root in scene.GetRootGameObjects())
@@ -92,6 +93,7 @@ namespace BungeoppangSim.Core.EditorTools
             UpgradeManager upgrades = BuildGame(daySettings, upgradeSettings, spawner, moneyBox, dropper, input);
             var day = upgrades.GetComponent<DayManager>();
             SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input);
+            BuildEffects(effectSettings, moneyBox, dropper);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
                 spawner, dropper, moldSettings);
 
@@ -518,6 +520,23 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "input").objectReferenceValue = input;
             so.ApplyModifiedPropertiesWithoutUndo();
             return player;
+        }
+
+        // ---- 파티클 ----
+        /// <summary>파티클 효과: 다른 시스템 이벤트를 듣고 김·연기·반죽 방울·돈 반짝임을 뿌림</summary>
+        private static void BuildEffects(EffectSettings settings, MoneyBox moneyBox, MoneyDropper dropper)
+        {
+            settings.puffMaterial = L.ParticleMat("FxPuff", additive: false, star: false, softness: 0.5f);
+            settings.sparkleMaterial = L.ParticleMat("FxSparkle", additive: true, star: true, softness: 0.35f);
+            EditorUtility.SetDirty(settings);
+
+            Transform root = Empty("Effects", null, Vector3.zero);
+            var player = root.gameObject.AddComponent<EffectPlayer>();
+            var so = new SerializedObject(player);
+            Prop(so, "settings").objectReferenceValue = settings;
+            Prop(so, "moneyBox").objectReferenceValue = moneyBox;
+            Prop(so, "moneyDropper").objectReferenceValue = dropper;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---- 화면 UI ----
