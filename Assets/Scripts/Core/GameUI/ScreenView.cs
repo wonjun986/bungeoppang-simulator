@@ -6,7 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 영업 시간이 아닐 때 화면 (GameUI가 만들고 매 프레임 Tick). 게임 단계(DayManager.Phase)를 보고 바꿈.
-    /// - 시작 전: 타이틀 (게임 이름, 하는 법, 장사 시작 → StartNextDay / 시연 모드 → StartDemo)
+    /// - 시작 전: 타이틀 (게임 이름, 하는 법, 장사 시작 → StartNextDay / 시연 모드 → StartDemo). 꾸미기는 TitleScreen
     /// - 하루 결과: 매출·목표·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 날 버튼
     /// - 클리어 / 폐업: 엔딩 (처음부터 → RestartGame)
     /// - 장사 중 일시정지(GamePause.IsPaused): 계속하기 / 처음부터 다시
@@ -18,7 +18,9 @@ namespace BungeoppangSim.Core
         private readonly GameUI ui;
         private readonly GameUISettings s;
         private readonly GameObject overlay;
+        private readonly Image dim;
         private readonly RectTransform card;
+        private readonly TitleScreen title;
 
         private Kind shown = Kind.None;
         private bool dirty = true;
@@ -33,10 +35,11 @@ namespace BungeoppangSim.Core
             s = ui.Settings;
 
             // 화면 전체를 어둡게 + 뒤쪽 클릭 막기
-            Image dim = UIKit.Panel(canvas, "Screens", s.dim, roundedCorners: false);
+            dim = UIKit.Panel(canvas, "Screens", s.dim, roundedCorners: false);
             dim.raycastTarget = true;
             dim.rectTransform.Stretch();
             overlay = dim.gameObject;
+            title = new TitleScreen(ui, dim.transform); // 카드보다 먼저 만들어서 뒤에 그려짐
 
             Image c = UIKit.Panel(dim.transform, "Card", s.card);
             card = c.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 600f));
@@ -70,6 +73,7 @@ namespace BungeoppangSim.Core
                 default: want = Kind.None; break;
             }
             if (ui.Pause != null && ui.Pause.IsPaused) want = Kind.Paused;
+            if (shown == Kind.Title && want == Kind.Title) title.Animate(Time.unscaledTime, Time.unscaledDeltaTime);
             if (want == shown && !dirty) return;
 
             shown = want;
@@ -81,6 +85,9 @@ namespace BungeoppangSim.Core
                 Object.Destroy(child);
             }
             overlay.SetActive(want != Kind.None);
+            title.SetShown(want == Kind.Title);
+            dim.color = want == Kind.Title ? s.titleDim : s.dim;
+            card.anchoredPosition = Vector2.zero;
 
             switch (want)
             {
@@ -95,18 +102,7 @@ namespace BungeoppangSim.Core
         // ---- 화면들 ----
         private void BuildTitle()
         {
-            card.sizeDelta = new Vector2(1100f, card.sizeDelta.y);
-            Heading(s.gameTitle, 84, s.accent);
-            Line(s.gameSubtitle, 30, s.cardText);
-            Spacer(6f);
-            Line(s.howToPlay, 27, s.cardText, TextAnchor.MiddleLeft);
-            Spacer(10f);
-            DaySettings ds = ui.DayManager.Settings;
-            ButtonRow(("장사 시작", s.accent, () => ui.DayManager.StartNextDay()),
-                      ("시연 모드", s.good, () => ui.DayManager.StartDemo()));
-            Line($"장사 시작: 하루 {Mathf.RoundToInt(ds.DayLength(false))}초 · {ds.DayCountFor(false)}일    " +
-                 $"시연 모드: 하루 {Mathf.RoundToInt(ds.DayLength(true))}초 · {ds.DayCountFor(true)}일 · 목표 낮춤",
-                24, s.cardText * 0.8f);
+            title.Build(card);
         }
 
         private void BuildResult()

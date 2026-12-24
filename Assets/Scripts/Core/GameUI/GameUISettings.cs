@@ -26,6 +26,20 @@ namespace BungeoppangSim.Core
             "4. 손님에게 끌어다 주고, 놓고 간 돈을 눌러 돈통에 넣어요\n" +
             "5. 식으면 값이 떨어져요. 보온통에 넣으면 천천히 식어요";
 
+        [Header("타이틀 꾸미기")]
+        [Tooltip("타이틀 화면 맨 아래 한 줄")]
+        public string titleFooter = "마우스로만 해요  ·  휠: 가까이 보기  ·  Esc: 일시정지";
+        [Tooltip("천막 줄무늬 진한 색")]
+        public Color awning = new Color(0.8f, 0.2f, 0.16f);
+        [Tooltip("천막 줄무늬 밝은 색")]
+        public Color awningLight = new Color(1f, 0.95f, 0.86f);
+        [Tooltip("하는 법 칸 바탕")]
+        public Color titleStepsPanel = new Color(0.97f, 0.89f, 0.75f);
+        [Tooltip("타이틀일 때 화면 어둡게 (가장자리는 따로 더 어두워짐)")]
+        public Color titleDim = new Color(0f, 0f, 0f, 0.25f);
+        [Tooltip("타이틀 뒤 눈송이 수 (0이면 안 내림)")]
+        public int titleSnowflakes = 60;
+
         [Header("영업 중 화면")]
         [Tooltip("화면 아래 조작법 한 줄")]
         public bool showControlsHint = true;
