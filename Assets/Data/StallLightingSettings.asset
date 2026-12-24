@@ -23,6 +23,20 @@ MonoBehaviour:
   fogColor: {r: 0.08, g: 0.1, b: 0.2, a: 1}
   fogStart: 14
   fogEnd: 45
+  duskEnabled: 1
+  nightAt: 0.8
+  blendSpeed: 0.6
+  editorPreviewNight: 1
+  duskSunColor: {r: 1, g: 0.63, b: 0.42, a: 1}
+  duskSunIntensity: 0.9
+  duskSunAngles: {x: 16, y: -55}
+  duskAmbientSky: {r: 0.5, g: 0.38, b: 0.5, a: 1}
+  duskAmbientEquator: {r: 0.44, g: 0.31, b: 0.33, a: 1}
+  duskAmbientGround: {r: 0.17, g: 0.12, b: 0.12, a: 1}
+  duskSkyColor: {r: 0.66, g: 0.42, b: 0.46, a: 1}
+  duskFogColor: {r: 0.62, g: 0.42, b: 0.46, a: 1}
+  duskBulbScale: 0.55
+  duskStreetLampScale: 0.25
   bulbColor: {r: 1, g: 0.76, b: 0.45, a: 1}
   bulbIntensity: 5
   bulbRange: 7
