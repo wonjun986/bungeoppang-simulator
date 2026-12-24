@@ -1,0 +1,238 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 영업 중 화면 (GameUI가 만들고 매 프레임 Tick).
+    /// 왼쪽 위 날짜 / 가운데 위 남은 시간 / 오른쪽 위 오늘 매출·목표 / 왼쪽 아래 손에 든 도구 / 아래 조작법 /
+    /// 가운데 알림(하루 시작·마감·목표 달성) / 돈이 들어오면 +금액 / Esc로 커서가 풀리면 안내
+    /// </summary>
+    internal class HudView
+    {
+        private class Popup
+        {
+            public Text text;
+            public float age;
+        }
+
+        private const float PopupSeconds = 1.3f;
+
+        private readonly GameUI ui;
+        private readonly GameUISettings s;
+        private readonly GameObject root;
+
+        private readonly Text dayText;
+        private readonly Text timeText;
+        private readonly Image timeFill;
+        private readonly Text salesText;
+        private readonly Image salesFill;
+        private readonly RectTransform salesPanel;
+        private readonly Image toolSwatch;
+        private readonly Text toolText;
+        private readonly CanvasGroup banner;
+        private readonly Image bannerPanel;
+        private readonly Text bannerText;
+        private readonly GameObject escNotice;
+
+        private readonly List<Popup> popups = new List<Popup>();
+        private float bannerTimer;
+        private bool targetReachedShown;
+        private int shownDay = -1;
+
+        public HudView(GameUI ui, RectTransform canvas)
+        {
+            this.ui = ui;
+            s = ui.Settings;
+            root = UIKit.Rect("HUD", canvas).Stretch().gameObject;
+            Transform r = root.transform;
+
+            // 왼쪽 위: 날짜
+            Image dayPanel = UIKit.Panel(r, "Day", s.panel);
+            dayPanel.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -30f), new Vector2(250f, 96f));
+            dayText = UIKit.Label(dayPanel.transform, "Text", "", 40, s.text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            dayText.rectTransform.Stretch(6f);
+
+            // 가운데 위: 남은 시간
+            Image timePanel = UIKit.Panel(r, "Time", s.panel);
+            timePanel.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(360f, 96f));
+            timeText = UIKit.Label(timePanel.transform, "Text", "", 44, s.text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            timeText.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(340f, 64f));
+            timeFill = UIKit.Bar(timePanel.transform, "Bar", s.barBack, s.accent);
+            ((RectTransform)timeFill.transform.parent).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(316f, 12f));
+
+            // 오른쪽 위: 오늘 매출 / 목표
+            Image sales = UIKit.Panel(r, "Sales", s.panel);
+            salesPanel = sales.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -30f), new Vector2(430f, 120f));
+            UIKit.Label(sales.transform, "Caption", "오늘 매출 / 목표", 22, s.text * 0.85f, TextAnchor.MiddleLeft)
+                .rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -8f), new Vector2(380f, 30f));
+            salesText = UIKit.Label(sales.transform, "Text", "", 36, s.text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            salesText.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -38f), new Vector2(390f, 46f));
+            salesFill = UIKit.Bar(sales.transform, "Bar", s.barBack, s.accent);
+            ((RectTransform)salesFill.transform.parent).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(386f, 12f));
+
+            // 왼쪽 아래: 손에 든 도구
+            Image toolPanel = UIKit.Panel(r, "Tool", s.panel);
+            toolPanel.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30f, 70f), new Vector2(300f, 72f));
+            toolSwatch = UIKit.Panel(toolPanel.transform, "Swatch", Color.white);
+            toolSwatch.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(40f, 40f));
+            toolText = UIKit.Label(toolPanel.transform, "Text", "", 30, s.text, TextAnchor.MiddleLeft, FontStyle.Bold);
+            toolText.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(72f, 0f), new Vector2(220f, 60f));
+
+            // 아래: 조작법
+            if (s.showControlsHint)
+            {
+                Image hintPanel = UIKit.Panel(r, "ControlsHint", new Color(0f, 0f, 0f, 0.35f));
+                hintPanel.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1420f, 44f));
+                UIKit.Label(hintPanel.transform, "Text", s.controlsHint, 24, new Color(1f, 1f, 1f, 0.92f)).rectTransform.Stretch(4f);
+            }
+
+            // 가운데 알림
+            bannerPanel = UIKit.Panel(r, "Banner", s.panel);
+            bannerPanel.rectTransform.Place(new Vector2(0.5f, 0.7f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000f, 110f));
+            banner = bannerPanel.gameObject.AddComponent<CanvasGroup>();
+            banner.alpha = 0f;
+            bannerText = UIKit.Label(bannerPanel.transform, "Text", "", 46, s.text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            bannerText.rectTransform.Stretch(10f);
+
+            // Esc로 커서를 풀었을 때
+            Image esc = UIKit.Panel(r, "EscNotice", s.panel);
+            esc.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 120f));
+            UIKit.Label(esc.transform, "Text", "커서가 풀렸어요 (시간은 계속 흘러요)\n게임 화면을 클릭하면 다시 조작해요", 30, s.text)
+                .rectTransform.Stretch(10f);
+            escNotice = esc.gameObject;
+            escNotice.SetActive(false);
+        }
+
+        public void Tick(float dt)
+        {
+            DayManager d = ui.DayManager;
+            bool inDay = d.Phase == GamePhase.Open || d.Phase == GamePhase.Closing;
+            if (root.activeSelf != inDay) root.SetActive(inDay);
+            if (!inDay)
+            {
+                ClearPopups();
+                return;
+            }
+
+            if (shownDay != d.Day)
+            {
+                shownDay = d.Day;
+                targetReachedShown = false;
+            }
+
+            dayText.text = $"{d.Day}일차 <size=26>/ {d.DayCount}일</size>";
+
+            // 남은 시간
+            if (d.Phase == GamePhase.Open)
+            {
+                int sec = Mathf.CeilToInt(d.TimeRemaining);
+                timeText.text = $"{sec / 60}:{sec % 60:00}";
+                bool hurry = d.TimeRemaining <= s.hurrySeconds;
+                Color c = hurry ? Color.Lerp(s.bad, s.text, Mathf.PingPong(Time.time * 2f, 1f)) : s.text;
+                timeText.color = c;
+                timeFill.color = hurry ? s.bad : s.accent;
+            }
+            else
+            {
+                timeText.text = "마감 중";
+                timeText.color = s.bad;
+            }
+            UIKit.SetFill(timeFill, d.TimeRemaining01);
+
+            // 매출
+            int sales = d.TodaySales, target = d.TodayTarget;
+            bool reached = target > 0 && sales >= target;
+            salesText.text = $"{UIKit.Won(sales)} <size=26>/ {UIKit.Won(target)}</size>";
+            salesText.color = reached ? s.good : s.text;
+            salesFill.color = reached ? s.good : s.accent;
+            UIKit.SetFill(salesFill, target > 0 ? (float)sales / target : 0f);
+            if (reached && !targetReachedShown)
+            {
+                targetReachedShown = true;
+                ShowBanner("오늘 목표 매출 달성!", s.good);
+            }
+
+            UpdateTool();
+            UpdateBanner(dt);
+            UpdatePopups(dt);
+
+            FirstPersonCamera look = ui.Look;
+            bool released = look != null && look.IsReleasedByEscape && ui.Input.InputEnabled;
+            if (escNotice.activeSelf != released) escNotice.SetActive(released);
+        }
+
+        /// <summary>가운데 알림을 잠깐 띄움</summary>
+        public void ShowBanner(string message, Color color)
+        {
+            bannerText.text = message;
+            bannerPanel.color = new Color(color.r * 0.55f, color.g * 0.55f, color.b * 0.55f, 0.9f);
+            bannerTimer = Mathf.Max(0.1f, s.bannerSeconds);
+        }
+
+        /// <summary>돈통에 돈이 들어옴 → 매출 칸 아래에 +금액</summary>
+        public void OnDeposited(int amount, int total)
+        {
+            if (!root.activeInHierarchy) return;
+            Text t = UIKit.Label(root.transform, "Popup", "+" + UIKit.Won(amount), 34, s.good, TextAnchor.MiddleRight, FontStyle.Bold)
+                .WithShadow();
+            t.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-40f, -160f), new Vector2(300f, 44f));
+            popups.Add(new Popup { text = t });
+            // 매출 칸을 살짝 튀게
+            salesPanel.localScale = Vector3.one * 1.08f;
+        }
+
+        private void UpdateTool()
+        {
+            HandTool tool = ui.Input.CurrentTool;
+            switch (tool)
+            {
+                case HandTool.Batter: toolText.text = "반죽"; toolSwatch.color = s.batterColor; break;
+                case HandTool.RedBean: toolText.text = "팥"; toolSwatch.color = s.redBeanColor; break;
+                case HandTool.Custard: toolText.text = "슈크림"; toolSwatch.color = s.custardColor; break;
+                default: toolText.text = "빈손"; toolSwatch.color = new Color(1f, 1f, 1f, 0.25f); break;
+            }
+            if (ui.Input.IsDragging) toolText.text = "붕어빵 들고 있음";
+        }
+
+        private void UpdateBanner(float dt)
+        {
+            if (bannerTimer > 0f) bannerTimer -= dt;
+            float target = bannerTimer > 0f ? 1f : 0f;
+            banner.alpha = Mathf.MoveTowards(banner.alpha, target, dt * 4f);
+            salesPanel.localScale = Vector3.MoveTowards(salesPanel.localScale, Vector3.one, dt * 0.6f);
+        }
+
+        private void UpdatePopups(float dt)
+        {
+            for (int i = popups.Count - 1; i >= 0; i--)
+            {
+                Popup p = popups[i];
+                p.age += dt;
+                float t = p.age / PopupSeconds;
+                if (t >= 1f)
+                {
+                    Object.Destroy(p.text.gameObject);
+                    popups.RemoveAt(i);
+                    continue;
+                }
+                p.text.rectTransform.anchoredPosition = new Vector2(-40f, -160f - t * 60f);
+                Color c = p.text.color;
+                c.a = 1f - t * t;
+                p.text.color = c;
+            }
+        }
+
+        private void ClearPopups()
+        {
+            foreach (Popup p in popups)
+            {
+                if (p.text != null) Object.Destroy(p.text.gameObject);
+            }
+            popups.Clear();
+            bannerTimer = 0f;
+            banner.alpha = 0f;
+        }
+    }
+}

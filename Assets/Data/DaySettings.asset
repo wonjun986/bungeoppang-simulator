@@ -15,4 +15,4 @@ MonoBehaviour:
   dayLengthSeconds: 180
   moneyGraceSeconds: 5
   dailyTargets: 7017000028230000e02e0000983a000050460000i
-  autoStartFirstDay: 1
+  autoStartFirstDay: 0

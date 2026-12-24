@@ -1,0 +1,120 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 게임 화면 UI. Play를 누르면 Canvas를 코드로 만들고 다른 시스템의 getter·이벤트만 읽어서 표시함.
+    /// - 영업 중 HUD (HudView): 날짜, 남은 시간, 오늘 매출/목표, 손에 든 도구, 조작법, 가운데 알림, 매출 +금액
+    /// - 화면 (ScreenView): 타이틀 → 하루 결과 + 업그레이드 카드 → 엔딩(클리어/폐업)
+    /// 원준 요청으로 Claude가 Core에 만듦 (원래 Codex UI 담당). 씬에 하나 (GameSceneBuilder가 GameUI에 배치).
+    /// </summary>
+    public class GameUI : MonoBehaviour
+    {
+        [SerializeField] private GameUISettings settings;
+        [SerializeField] private DayManager dayManager;
+        [SerializeField] private UpgradeManager upgradeManager;
+        [SerializeField] private MoneyBox moneyBox;
+        [SerializeField] private InteractionController input;
+        [SerializeField] private FirstPersonCamera look;
+        [Tooltip("버튼 소리 (없어도 됨)")]
+        [SerializeField] private SoundPlayer sound;
+
+        private HudView hud;
+        private ScreenView screens;
+
+        public GameUISettings Settings => settings;
+        public DayManager DayManager => dayManager;
+        public UpgradeManager UpgradeManager => upgradeManager;
+        public InteractionController Input => input;
+        public FirstPersonCamera Look => look;
+        /// <summary>UI를 그리는 Canvas (다른 UI를 같은 Canvas에 붙이고 싶을 때)</summary>
+        public Canvas Canvas { get; private set; }
+
+        private void Awake()
+        {
+            if (settings == null || dayManager == null || upgradeManager == null || moneyBox == null || input == null)
+            {
+                Debug.LogError($"[GameUI] {name}: 설정·DayManager·UpgradeManager·MoneyBox·입력 중 연결 안 된 것이 있습니다.", this);
+                enabled = false;
+                return;
+            }
+
+            UIKit.UseFont(settings.font);
+            Canvas = BuildCanvas();
+            EnsureEventSystem();
+            var root = (RectTransform)Canvas.transform;
+            hud = new HudView(this, root);
+            screens = new ScreenView(this, root);
+        }
+
+        private void OnEnable()
+        {
+            if (hud == null) return;
+            dayManager.DayStarted += OnDayStarted;
+            dayManager.ClosingStarted += OnClosingStarted;
+            dayManager.DayEnded += OnDayEnded;
+            upgradeManager.OffersReady += OnOffersReady;
+            moneyBox.Deposited += OnDeposited;
+        }
+
+        private void OnDisable()
+        {
+            if (hud == null) return;
+            dayManager.DayStarted -= OnDayStarted;
+            dayManager.ClosingStarted -= OnClosingStarted;
+            dayManager.DayEnded -= OnDayEnded;
+            upgradeManager.OffersReady -= OnOffersReady;
+            moneyBox.Deposited -= OnDeposited;
+        }
+
+        private void Update()
+        {
+            hud.Tick(Time.deltaTime);
+            screens.Tick();
+        }
+
+        /// <summary>버튼 소리를 내고 동작 실행 (화면 버튼이 씀)</summary>
+        internal void Click(Action action)
+        {
+            if (sound != null) sound.PlayUiClick();
+            action?.Invoke();
+        }
+
+        private void OnDayStarted(int day, int target) =>
+            hud.ShowBanner($"{day}일차 장사 시작!  목표 {UIKit.Won(target)}", settings.accent);
+
+        private void OnClosingStarted(int day) =>
+            hud.ShowBanner("영업 끝! 남은 손님만 받고 돈을 챙기세요", settings.bad);
+
+        private void OnDayEnded(DayResult r) => screens.OnDayEnded(r);
+        private void OnOffersReady(System.Collections.Generic.IReadOnlyList<UpgradeOption> offers) => screens.MarkDirty();
+        private void OnDeposited(MoneyBox box, int amount, int total) => hud.OnDeposited(amount, total);
+
+        private Canvas BuildCanvas()
+        {
+            var go = new GameObject("Canvas", typeof(RectTransform)) { layer = 5 };
+            go.transform.SetParent(transform, false);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = settings.referenceResolution;
+            scaler.matchWidthOrHeight = 0.5f;
+            go.AddComponent<GraphicRaycaster>();
+            return canvas;
+        }
+
+        // 버튼을 누르려면 EventSystem이 필요 (새 Input System용 입력 모듈)
+        private void EnsureEventSystem()
+        {
+            if (FindAnyObjectByType<EventSystem>() != null) return;
+            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            es.transform.SetParent(transform, false);
+        }
+    }
+}
