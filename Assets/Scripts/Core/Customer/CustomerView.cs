@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,6 +12,14 @@ namespace BungeoppangSim.Core
     /// </summary>
     public class CustomerView : MonoBehaviour
     {
+        /// <summary>손님마다 무작위로 고르는 색 (모자·장갑, 목도리, 바지 등). 같은 그룹은 같은 색</summary>
+        [Serializable]
+        public class TintGroup
+        {
+            public Renderer[] renderers;
+            public Color[] colors;
+        }
+
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         [SerializeField] private Customer customer;
@@ -25,6 +34,9 @@ namespace BungeoppangSim.Core
         [SerializeField] private Color happyColor = new Color(0.45f, 0.85f, 0.45f);
         [SerializeField] private Color redBeanColor = new Color(0.35f, 0.12f, 0.1f);
         [SerializeField] private Color custardColor = new Color(1f, 0.88f, 0.45f);
+
+        [Header("손님마다 다른 색")]
+        [SerializeField] private TintGroup[] randomTints;
 
         [Header("주문 아이콘")]
         [SerializeField] private float iconSpacing = 0.3f;
@@ -47,6 +59,21 @@ namespace BungeoppangSim.Core
             if (customer == null) customer = GetComponentInParent<Customer>();
             if (patienceBar != null) barBaseScale = patienceBar.localScale;
             block = new MaterialPropertyBlock();
+            ApplyRandomTints();
+        }
+
+        private void ApplyRandomTints()
+        {
+            if (randomTints == null) return;
+            foreach (TintGroup g in randomTints)
+            {
+                if (g == null || g.colors == null || g.colors.Length == 0 || g.renderers == null) continue;
+                Color c = g.colors[UnityEngine.Random.Range(0, g.colors.Length)];
+                foreach (Renderer r in g.renderers)
+                {
+                    if (r != null) SetColor(r, c);
+                }
+            }
         }
 
         private void LateUpdate()
