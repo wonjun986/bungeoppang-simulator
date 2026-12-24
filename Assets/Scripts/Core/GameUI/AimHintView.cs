@@ -1,0 +1,191 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 조준점 아래 안내 (GameUI가 만들고 매 프레임 Tick). 지금 누르면 무엇이 되는지 + 상태를 한두 줄로 보여줌.
+    /// 예) 틀: "꾹: 반죽 붓기", 붓는 중 "반죽 85% · 적당", 굽는 중 "클릭: 뒤집기 · 끌기: 꺼내기 / 아래 면 딱 좋음 · 위 면 덜 익음"
+    ///     통: "팥 들기", 붕어빵: "집기 / 팥 · 딱 좋음 · 따뜻함", 돈: "돈 걷기 1,200원", 들고 있을 때: "보온통에 넣기" / "건네기"
+    /// 틀에서 지금 도구로 할 게 없으면 다음에 할 일을 알려줌 ("팥·슈크림 통을 눌러 속을 들어요").
+    /// </summary>
+    internal class AimHintView
+    {
+        private const float MaxRayDistance = 100f;
+
+        private readonly GameUI ui;
+        private readonly GameUISettings s;
+        private readonly Image panel;
+        private readonly Text text;
+
+        public AimHintView(GameUI ui, RectTransform canvas)
+        {
+            this.ui = ui;
+            s = ui.Settings;
+            panel = UIKit.Panel(canvas, "AimHint", new Color(0f, 0f, 0f, 0.55f));
+            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(520f, 50f));
+            text = UIKit.Label(panel.transform, "Text", "", 26, Color.white);
+            text.rectTransform.Stretch(6f);
+            var fit = panel.gameObject.AddComponent<ContentSizeFitter>();
+            fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var layout = UIKit.Column(panel.gameObject, 0f, new RectOffset(22, 22, 8, 8), TextAnchor.MiddleCenter);
+            layout.childForceExpandWidth = false;
+            panel.gameObject.SetActive(false);
+        }
+
+        public void Tick(bool inDay)
+        {
+            FirstPersonCamera look = ui.Look;
+            bool active = inDay && ui.Input.InputEnabled && (look == null || look.CursorLocked);
+            string hint = active ? BuildHint() : null;
+            bool show = !string.IsNullOrEmpty(hint);
+            if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
+            if (show) text.text = hint;
+        }
+
+        private string BuildHint()
+        {
+            InteractionController input = ui.Input;
+            Component target = input.AimTarget;
+
+            Bungeoppang held = input.Held;
+            if (held != null)
+            {
+                string info = Describe(held);
+                if (target is Warmer w) return (w.IsFull ? Bad("보온통이 꽉 찼어요") : "보온통에 넣기") + "\n" + info;
+                if (target is Customer c)
+                {
+                    if (c.Order != null && c.Order.Remaining(held.Filling) > 0) return "건네기\n" + info;
+                    return Bad($"이 손님은 {Name(held.Filling)}을(를) 더 안 시켰어요") + "\n" + info;
+                }
+                return info;
+            }
+
+            switch (target)
+            {
+                case ToolStation station:
+                    return station.Tool == input.CurrentTool ? $"{Name(station.Tool)} 들고 있음" : $"{Name(station.Tool)} 들기";
+                case Money money:
+                    return $"돈 걷기  {UIKit.Won(money.Amount)}";
+                case Bungeoppang b:
+                    return "집기\n" + Describe(b);
+                case Mold mold:
+                    return MoldHint(mold, input.CurrentTool);
+            }
+
+            // 조준한 틀에서 지금 도구로 할 게 없으면 다음 할 일
+            Mold aimed = RaycastMold();
+            return aimed != null ? NextStep(aimed, input.CurrentTool) : null;
+        }
+
+        private string MoldHint(Mold m, HandTool tool)
+        {
+            MoldSettings ms = m.Settings;
+            if (m.IsPouring) return $"반죽 {Mathf.RoundToInt(m.BatterAmount * 100f)}%  ·  {BatterLabel(m.BatterAmount, ms)}";
+            if (tool == HandTool.Batter && m.CanPour)
+            {
+                switch (m.State)
+                {
+                    case MoldState.Empty: return "꾹: 반죽 붓기";
+                    case MoldState.Filled: return "꾹: 위 반죽 붓기 (붓고 나면 굽기 시작)";
+                    default: return $"꾹: 반죽 더 붓기  ·  지금 {BatterLabel(m.BatterAmount, ms)}";
+                }
+            }
+            if (tool.ToFilling() != FillingType.None && m.CanAddFilling) return $"클릭: {Name(tool)} 넣기";
+            if (m.CanFlip)
+            {
+                float down = m.FrontIsDown ? m.FrontDoneness : m.BackDoneness;
+                float up = m.FrontIsDown ? m.BackDoneness : m.FrontDoneness;
+                string title = m.State == MoldState.Done ? "클릭: 뒤집기  ·  끌기: 꺼내기" : "클릭: 뒤집기  ·  끌기: 꺼내기 (아직 덜 익음)";
+                return $"{title}\n아래 면 {CookLabel(down, ms)}  ·  위 면 {CookLabel(up, ms)}";
+            }
+            return null;
+        }
+
+        private static string NextStep(Mold m, HandTool tool)
+        {
+            switch (m.State)
+            {
+                case MoldState.Empty: return tool != HandTool.Batter ? "반죽 통을 먼저 눌러요" : null;
+                case MoldState.BatterBottom: return tool.ToFilling() == FillingType.None ? "팥·슈크림 통을 눌러 속을 들어요" : null;
+                case MoldState.Filled: return tool != HandTool.Batter ? "반죽 통을 눌러 위 반죽을 부어요" : null;
+                default: return null;
+            }
+        }
+
+        private Mold RaycastMold()
+        {
+            Camera cam = ui.Camera;
+            if (cam == null) return null;
+            Vector2 aim = ui.Look != null ? ui.Look.AimScreenPosition : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            if (!Physics.Raycast(cam.ScreenPointToRay(aim), out RaycastHit hit, MaxRayDistance)) return null;
+            return hit.collider.GetComponentInParent<Mold>();
+        }
+
+        // ---- 글자 ----
+        private string Describe(Bungeoppang b)
+        {
+            MoldSettings ms = ui.MoldSettings;
+            string cook = "";
+            if (ms != null)
+            {
+                // 가격은 더 나쁜 면 기준
+                CookLevel front = ms.GetCookLevel(b.FrontDoneness), back = ms.GetCookLevel(b.BackDoneness);
+                CookLevel worse = Worse(front, back);
+                cook = "  ·  " + Colored(CookName(worse), worse == CookLevel.Perfect ? s.good : worse == CookLevel.Overcooked ? s.accent : s.bad);
+            }
+            string temp = b.IsCold ? Colored("식음", s.bad) : b.Temperature > 0.8f ? "갓 구움" : "따뜻함";
+            string overflow = b.Overflowed ? "  ·  " + Colored("넘침", s.accent) : "";
+            return $"{Name(b.Filling)}{cook}  ·  {temp}{overflow}";
+        }
+
+        private string BatterLabel(float amount, MoldSettings ms)
+        {
+            if (amount >= ms.overflowThreshold) return Colored("넘침!", s.bad);
+            if (amount > ms.goodBatterMax) return Colored("많음", s.accent);
+            if (amount >= ms.goodBatterMin) return Colored("적당", s.good);
+            return "조금 더";
+        }
+
+        private string CookLabel(float doneness, MoldSettings ms)
+        {
+            CookLevel level = ms.GetCookLevel(doneness);
+            Color c = level == CookLevel.Perfect ? s.good : level == CookLevel.Overcooked ? s.accent : level == CookLevel.Burnt ? s.bad : Color.white;
+            return Colored(CookName(level), c);
+        }
+
+        private static CookLevel Worse(CookLevel a, CookLevel b)
+        {
+            int Rank(CookLevel l) => l == CookLevel.Perfect ? 0 : l == CookLevel.Overcooked ? 1 : l == CookLevel.Undercooked ? 2 : 3;
+            return Rank(a) >= Rank(b) ? a : b;
+        }
+
+        private static string CookName(CookLevel l)
+        {
+            switch (l)
+            {
+                case CookLevel.Undercooked: return "덜 익음";
+                case CookLevel.Perfect: return "딱 좋음";
+                case CookLevel.Overcooked: return "조금 탐";
+                default: return "탐";
+            }
+        }
+
+        private static string Name(FillingType f) => f == FillingType.RedBean ? "팥" : f == FillingType.Custard ? "슈크림" : "빈";
+
+        private static string Name(HandTool t)
+        {
+            switch (t)
+            {
+                case HandTool.Batter: return "반죽";
+                case HandTool.RedBean: return "팥";
+                case HandTool.Custard: return "슈크림";
+                default: return "빈손";
+            }
+        }
+
+        private string Bad(string msg) => Colored(msg, s.bad);
+        private static string Colored(string msg, Color c) => $"<color=#{ColorUtility.ToHtmlStringRGB(c)}>{msg}</color>";
+    }
+}

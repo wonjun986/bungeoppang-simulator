@@ -1,0 +1,193 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 3D 위치에 붙는 표시 (GameUI가 만들고 매 프레임 Tick). 매 프레임 카메라 기준 화면 위치로 옮기고, 카메라 뒤면 숨김.
+    /// - 손님 말풍선: 주문(팥·슈크림 칸, 받은 건 흐리게) + 인내심 막대. 떠날 때 "고마워요! +금액" / "너무 늦어요…"
+    /// - 가판대 위 돈: 금액
+    /// </summary>
+    internal class WorldMarkersView
+    {
+        private class Bubble
+        {
+            public Customer customer;
+            public RectTransform root;
+            public GameObject orderPart;
+            public readonly List<(Image chip, FillingType filling, int index)> chips = new List<(Image, FillingType, int)>();
+            public Image patience;
+            public Text leaveText;
+            public bool leaveShown;
+        }
+
+        private class MoneyLabel
+        {
+            public Money money;
+            public RectTransform root;
+        }
+
+        private const float BubbleHeight = 1.25f; // 손님 위치(몸 가운데) 기준 머리 위
+        private const float MoneyHeight = 0.42f;
+        // 화면 위쪽 HUD(날짜·시간·매출) 높이: 말풍선이 그 밑으로만 오게
+        private const float TopHudMargin = 150f;
+        private const float ChipWidth = 78f;
+        private const float ChipHeight = 58f;
+
+        private readonly GameUI ui;
+        private readonly GameUISettings s;
+        private readonly RectTransform layer;
+        private readonly List<Bubble> bubbles = new List<Bubble>();
+        private readonly List<MoneyLabel> moneyLabels = new List<MoneyLabel>();
+
+        public WorldMarkersView(GameUI ui, RectTransform canvas)
+        {
+            this.ui = ui;
+            s = ui.Settings;
+            layer = UIKit.Rect("WorldMarkers", canvas).Stretch();
+        }
+
+        public void AddCustomer(Customer c)
+        {
+            if (c == null || c.Order == null) return;
+            var b = new Bubble { customer = c };
+            Image bg = UIKit.Panel(layer, "Bubble", s.card);
+            b.root = bg.rectTransform;
+            b.root.anchorMin = b.root.anchorMax = new Vector2(0.5f, 0.5f);
+            b.root.pivot = new Vector2(0.5f, 0f);
+
+            // 말풍선 꼬리 (45도 돌린 사각형)
+            Image tail = UIKit.Panel(bg.transform, "Tail", s.card, roundedCorners: false);
+            tail.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18f, 18f));
+            tail.rectTransform.localEulerAngles = new Vector3(0f, 0f, 45f);
+            tail.transform.SetAsFirstSibling();
+
+            Order order = c.Order;
+            int total = order.TotalRequested;
+            float width = Mathf.Max(150f, total * (ChipWidth + 8f) + 26f);
+            b.root.sizeDelta = new Vector2(width, ChipHeight + 46f);
+
+            b.orderPart = UIKit.Rect("Order", bg.transform).Stretch().gameObject;
+            int n = 0;
+            foreach (FillingType f in new[] { FillingType.RedBean, FillingType.Custard })
+            {
+                for (int i = 0; i < order.Requested(f); i++, n++)
+                {
+                    bool redBean = f == FillingType.RedBean;
+                    Image chip = UIKit.Panel(b.orderPart.transform, "Chip", redBean ? s.redBeanColor : s.custardColor);
+                    float x = (n - (total - 1) * 0.5f) * (ChipWidth + 8f);
+                    chip.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, -12f), new Vector2(ChipWidth, ChipHeight));
+                    UIKit.Label(chip.transform, "Text", redBean ? "팥" : "슈크림", redBean ? 30 : 23,
+                        redBean ? Color.white : s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
+                    b.chips.Add((chip, f, i));
+                }
+            }
+            b.patience = UIKit.Bar(b.orderPart.transform, "Patience", s.barBack, s.good);
+            ((RectTransform)b.patience.transform.parent).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f),
+                new Vector2(width - 28f, 12f));
+
+            b.leaveText = UIKit.Label(bg.transform, "Leave", "", 30, s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold);
+            b.leaveText.rectTransform.Stretch(6f);
+            b.leaveText.gameObject.SetActive(false);
+            bubbles.Add(b);
+        }
+
+        public void AddMoney(Money m)
+        {
+            if (m == null) return;
+            Image bg = UIKit.Panel(layer, "Money", s.panel);
+            RectTransform rt = bg.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = new Vector2(150f, 44f);
+            UIKit.Label(bg.transform, "Text", UIKit.Won(m.Amount), 26, s.text, TextAnchor.MiddleCenter, FontStyle.Bold)
+                .rectTransform.Stretch(2f);
+            moneyLabels.Add(new MoneyLabel { money = m, root = rt });
+        }
+
+        public void Tick(bool inDay)
+        {
+            if (layer.gameObject.activeSelf != inDay) layer.gameObject.SetActive(inDay);
+            Camera cam = ui.Camera;
+
+            for (int i = bubbles.Count - 1; i >= 0; i--)
+            {
+                Bubble b = bubbles[i];
+                if (b.customer == null)
+                {
+                    Object.Destroy(b.root.gameObject);
+                    bubbles.RemoveAt(i);
+                    continue;
+                }
+                UpdateBubble(b);
+                Follow(cam, b.root, b.customer.transform.position + Vector3.up * BubbleHeight, keepBelowHud: true);
+            }
+
+            for (int i = moneyLabels.Count - 1; i >= 0; i--)
+            {
+                MoneyLabel m = moneyLabels[i];
+                if (m.money == null || m.money.IsCollecting)
+                {
+                    Object.Destroy(m.root.gameObject);
+                    moneyLabels.RemoveAt(i);
+                    continue;
+                }
+                Follow(cam, m.root, m.money.transform.position + Vector3.up * MoneyHeight);
+            }
+        }
+
+        private void UpdateBubble(Bubble b)
+        {
+            Customer c = b.customer;
+            if (c.State == CustomerState.Leaving)
+            {
+                if (b.leaveShown) return;
+                b.leaveShown = true;
+                b.orderPart.SetActive(false);
+                b.leaveText.gameObject.SetActive(true);
+                CustomerResult r = c.Result;
+                bool happy = r != null && r.completed;
+                string money = r != null && r.Total > 0 ? "\n<size=26>+" + UIKit.Won(r.Total) + "</size>" : "";
+                b.leaveText.text = (happy ? "고마워요!" : "너무 늦어요…") + money;
+                b.leaveText.color = happy ? s.good : s.bad;
+                b.root.sizeDelta = new Vector2(Mathf.Max(b.root.sizeDelta.x, 200f), r != null && r.Total > 0 ? 96f : 64f);
+                return;
+            }
+
+            foreach ((Image chip, FillingType filling, int index) in b.chips)
+            {
+                bool served = index < c.Order.Served(filling);
+                Color col = filling == FillingType.RedBean ? s.redBeanColor : s.custardColor;
+                if (served) col.a = 0.22f;
+                chip.color = col;
+            }
+
+            float p = c.Patience;
+            UIKit.SetFill(b.patience, p);
+            Color bar = p > 0.5f ? Color.Lerp(s.accent, s.good, (p - 0.5f) * 2f) : Color.Lerp(s.bad, s.accent, p * 2f);
+            if (p < 0.25f) bar = Color.Lerp(bar, Color.white, Mathf.PingPong(Time.time * 3f, 0.6f));
+            b.patience.color = bar;
+        }
+
+        // 월드 위치 → 화면 위치. 카메라 뒤면 숨기고, 멀면 조금 작게
+        private void Follow(Camera cam, RectTransform rt, Vector3 world, bool keepBelowHud = false)
+        {
+            if (cam == null) return;
+            Vector3 sp = cam.WorldToScreenPoint(world);
+            bool visible = sp.z > 0.1f;
+            if (rt.gameObject.activeSelf != visible) rt.gameObject.SetActive(visible);
+            if (!visible) return;
+
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, sp, null, out Vector2 local);
+            float scale = Mathf.Clamp(5.5f / sp.z, 0.55f, 1.15f);
+            if (keepBelowHud)
+            {
+                float maxY = layer.rect.height * 0.5f - TopHudMargin - rt.sizeDelta.y * scale;
+                local.y = Mathf.Min(local.y, maxY);
+            }
+            rt.anchoredPosition = local;
+            rt.localScale = Vector3.one * scale;
+        }
+    }
+}

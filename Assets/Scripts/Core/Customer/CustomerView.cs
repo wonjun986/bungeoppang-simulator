@@ -4,11 +4,10 @@ using UnityEngine;
 namespace BungeoppangSim.Core
 {
     /// <summary>
-    /// 손님의 임시 시각 표현 (기본 도형용). Customer의 getter만 읽음.
-    /// - 머리 위 주문 아이콘 (팥 = 팥색 구, 슈크림 = 노란 구). 받으면 사라짐
-    /// - 인내심 막대 (줄어들수록 빨갛게), 몸 색도 인내심에 따라 파랑 → 빨강
-    /// - 떠날 때: 다 받았으면 초록, 못 받았으면 빨강
-    /// 정식 주문 말풍선·게이지 UI는 Codex 담당
+    /// 손님의 시각 표현. Customer의 getter만 읽음.
+    /// - 외투 색이 인내심에 따라 파랑 → 빨강, 떠날 때 다 받았으면 초록, 못 받았으면 빨강
+    /// - (선택) orderAnchor·patienceBar를 연결하면 3D 주문 아이콘·인내심 막대도 그림 (예전 임시 표시).
+    ///   지금 프리팹은 연결 안 함: 주문 말풍선·인내심은 GameUI(WorldMarkersView)가 화면에 그림 (T19)
     /// </summary>
     public class CustomerView : MonoBehaviour
     {
