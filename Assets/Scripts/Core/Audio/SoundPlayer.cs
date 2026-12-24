@@ -159,7 +159,12 @@ namespace BungeoppangSim.Core
 
         // ---- 다른 시스템(UI 등)이 부르는 것 ----
         /// <summary>소리 하나 재생 (파일이 없으면 아무것도 안 함). at이 있으면 그 위치에서 (moldSpatialBlend만큼)</summary>
-        public void Play(SoundCue cue, Vector3? at = null)
+        public void Play(SoundCue cue, Vector3? at = null) => PlayOn(cue, at, false);
+
+        /// <summary>화면 버튼 소리 (일시정지 중에도 남)</summary>
+        public void PlayUiClick() => PlayOn(settings != null ? settings.uiClick : null, null, true);
+
+        private void PlayOn(SoundCue cue, Vector3? at, bool ignorePause)
         {
             if (!enabled || cue == null) return;
             AudioClip clip = cue.Pick();
@@ -180,11 +185,9 @@ namespace BungeoppangSim.Core
             s.pitch = 1f + Random.Range(-cue.pitchJitter, cue.pitchJitter);
             s.volume = Volume(cue, settings.sfxVolume);
             s.clip = clip;
+            s.ignoreListenerPause = ignorePause;
             s.Play();
         }
-
-        /// <summary>화면 버튼 소리</summary>
-        public void PlayUiClick() => Play(settings != null ? settings.uiClick : null);
 
         // ---- 틀 ----
         private void OnFillingAdded(Mold m, FillingType f) => Play(settings.fillingAdded, m.transform.position);
