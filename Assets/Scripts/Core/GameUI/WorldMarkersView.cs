@@ -151,9 +151,20 @@ namespace BungeoppangSim.Core
             RectTransform rt = bg.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(150f, 44f);
-            UIKit.Label(bg.transform, "Text", UIKit.Won(m.Amount), 26, s.text, TextAnchor.MiddleCenter, FontStyle.Bold)
-                .rectTransform.Stretch(2f);
+            if (m.NeedsChange)
+            {
+                // 지폐로 낸 돈: 낸 돈과 거스름돈
+                bg.color = new Color(s.accent.r * 0.55f, s.accent.g * 0.55f, s.accent.b * 0.55f, 0.92f);
+                rt.sizeDelta = new Vector2(210f, 70f);
+                UIKit.Label(bg.transform, "Text", $"{UIKit.Won(m.PaidWith)} 냄\n<size=22>거스름돈 {UIKit.Won(m.ChangeDue)}</size>", 26, s.text,
+                    TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
+            }
+            else
+            {
+                rt.sizeDelta = new Vector2(150f, 44f);
+                UIKit.Label(bg.transform, "Text", UIKit.Won(m.Amount), 26, s.text, TextAnchor.MiddleCenter, FontStyle.Bold)
+                    .rectTransform.Stretch(2f);
+            }
             moneyLabels.Add(new MoneyLabel { money = m, root = rt });
         }
 
@@ -214,6 +225,43 @@ namespace BungeoppangSim.Core
                     continue;
                 }
                 Follow(cam, m.root, m.money.transform.position + Vector3.up * MoneyHeight);
+                if (m.money.IsMakingChange) m.root.localScale *= 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 8f); // 지금 거스름돈 주는 돈
+            }
+
+            // 거스름돈 주는 중: 접시의 돈 더미 위에 금액
+            ChangeMaker cm = ui.Input.ChangeMaker;
+            bool changing = inDay && cm != null && cm.IsActive;
+            if (coinLabels == null && cm != null) BuildCoinLabels(cm);
+            if (coinLabels != null)
+            {
+                for (int i = 0; i < coinLabels.Count; i++)
+                {
+                    (ChangeCoin coin, RectTransform rt) = coinLabels[i];
+                    if (rt.gameObject.activeSelf != changing) rt.gameObject.SetActive(changing);
+                    // 이웃 라벨과 안 겹치게 한 칸씩 높이를 엇갈림
+                    if (changing && coin != null) Follow(cam, rt, coin.transform.position + Vector3.up * (i % 2 == 0 ? 0.26f : 0.4f));
+                }
+            }
+        }
+
+        private List<(ChangeCoin, RectTransform)> coinLabels;
+
+        private void BuildCoinLabels(ChangeMaker cm)
+        {
+            coinLabels = new List<(ChangeCoin, RectTransform)>();
+            var coins = new List<ChangeCoin>(Object.FindObjectsByType<ChangeCoin>(FindObjectsInactive.Exclude));
+            coins.Sort((a, b) => a.transform.position.x.CompareTo(b.transform.position.x));
+            foreach (ChangeCoin coin in coins)
+            {
+                Image bg = UIKit.Panel(layer, "Coin", s.card);
+                RectTransform rt = bg.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.sizeDelta = new Vector2(62f, 32f); // 더미 간격이 좁아서 작게, 쉼표 없이
+                UIKit.Label(bg.transform, "Text", coin.Value.ToString(), 21, s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold)
+                    .rectTransform.Stretch(2f);
+                rt.gameObject.SetActive(false);
+                coinLabels.Add((coin, rt));
             }
         }
 

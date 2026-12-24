@@ -137,6 +137,18 @@ MonoBehaviour:
     clips: []
     volume: 1
     pitchJitter: 0
+  changeCoin:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  changeExact:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  changeOver:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
   rushStart:
     clips: []
     volume: 1

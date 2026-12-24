@@ -24,6 +24,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private float maxRayDistance = 100f;
         [Tooltip("누른 채 마우스를 이 픽셀 이상 움직이면 클릭이 아니라 드래그(꺼내기)")]
         [SerializeField] private float dragThresholdPixels = 20f;
+        [Tooltip("거스름돈 미니게임 (없으면 지폐로 낸 돈도 바로 돈통으로)")]
+        [SerializeField] private ChangeMaker changeMaker;
 
         [Header("붕어빵 드래그")]
         [Tooltip("가판대 윗면 높이 (월드 Y). 빈 곳에 놓으면 이 높이에 놓임 (붕어빵 중심 높이)")]
@@ -46,6 +48,8 @@ namespace BungeoppangSim.Core
         /// <summary>false면 마우스 입력을 무시 (영업 시간이 아닐 때, DayManager가 끔)</summary>
         public bool InputEnabled { get; set; } = true;
         public Bungeoppang Held => held;
+        /// <summary>거스름돈 미니게임 (없으면 null)</summary>
+        public ChangeMaker ChangeMaker => changeMaker;
         public bool IsDragging => held != null;
         /// <summary>
         /// 지금 조준점(커서) 아래에서 클릭·놓기로 무언가 할 수 있는 대상. 없으면 null.
@@ -149,6 +153,10 @@ namespace BungeoppangSim.Core
             var station = col.GetComponentInParent<ToolStation>();
             if (station != null) return station;
 
+            // 거스름돈 접시: 거스름돈을 주는 중에만
+            var coin = col.GetComponentInParent<ChangeCoin>();
+            if (coin != null) return changeMaker != null && changeMaker.IsActive ? coin : null;
+
             var money = col.GetComponentInParent<Money>();
             if (money != null) return money.IsCollecting ? null : money;
 
@@ -189,9 +197,22 @@ namespace BungeoppangSim.Core
                 return;
             }
 
+            var coin = hit.collider.GetComponentInParent<ChangeCoin>();
+            if (coin != null)
+            {
+                if (changeMaker != null) changeMaker.Give(coin.Value);
+                return;
+            }
+
             var money = hit.collider.GetComponentInParent<Money>();
             if (money != null)
             {
+                // 지폐로 낸 돈: 거스름돈부터 (다른 손님 것을 하는 중이면 그것부터)
+                if (money.NeedsChange && changeMaker != null && changeMaker.enabled)
+                {
+                    if (!changeMaker.IsActive) changeMaker.Begin(money);
+                    return;
+                }
                 money.Collect();
                 return;
             }

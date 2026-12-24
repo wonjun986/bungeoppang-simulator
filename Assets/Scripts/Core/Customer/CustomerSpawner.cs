@@ -20,6 +20,8 @@ namespace BungeoppangSim.Core
         private float[] freeAt; // 떠나는 손님이 사라질 때까지 그 자리에 새 손님을 앉히지 않음 (겹쳐 보이지 않게)
         private float timer;
         private int day; // 진상 손님이 나오는 날인지 보려고
+        /// <summary>오늘 (StartSpawning(day)로 받은 날, 1일차부터)</summary>
+        public int CurrentDay => day;
 
         public CustomerSettings Settings => settings;
         public bool IsSpawning { get; private set; }

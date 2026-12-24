@@ -101,6 +101,7 @@ namespace BungeoppangSim.Core
             if (spawner != null) spawner.CustomerArrived += markers.AddCustomer;
             if (moneyDropper != null) moneyDropper.MoneyDropped += markers.AddMoney;
             if (presenter != null) presenter.Used += OnPresenterUsed;
+            if (input.ChangeMaker != null) input.ChangeMaker.Finished += OnChangeFinished;
             if (rush != null) rush.RushStarted += OnRushStarted;
             if (combo != null)
             {
@@ -120,6 +121,7 @@ namespace BungeoppangSim.Core
             if (spawner != null) spawner.CustomerArrived -= markers.AddCustomer;
             if (moneyDropper != null) moneyDropper.MoneyDropped -= markers.AddMoney;
             if (presenter != null) presenter.Used -= OnPresenterUsed;
+            if (input.ChangeMaker != null) input.ChangeMaker.Finished -= OnChangeFinished;
             if (rush != null) rush.RushStarted -= OnRushStarted;
             if (combo != null)
             {
@@ -163,6 +165,15 @@ namespace BungeoppangSim.Core
             string title = $"{day}일차 장사 시작!  목표 {UIKit.Won(target)}";
             Color color = launch ? settings.sweetPotatoColor : snow ? settings.snow : settings.accent;
             hud.ShowBanner(notes.Count > 0 ? $"{title}\n<size=30>{string.Join(" · ", notes)}</size>" : title, color);
+        }
+
+        private void OnChangeFinished(Money money, int due, int given)
+        {
+            Vector3 at = money.transform.position + Vector3.up * 0.5f;
+            if (given == due)
+                markers.AddFloater(at, $"딱 맞게 거슬러 줬어요!\n<size=26>팁 +{UIKit.Won(input.ChangeMaker.ExactTip)}</size>", settings.good, 30);
+            else
+                markers.AddFloater(at, $"{UIKit.Won(given - due)} 더 줬어요…", settings.bad, 30);
         }
 
         /// <summary>딱 좋게 구운 고구마 붕어빵 한 개 값</summary>
