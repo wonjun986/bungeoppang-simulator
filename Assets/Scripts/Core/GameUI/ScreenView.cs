@@ -121,7 +121,9 @@ namespace BungeoppangSim.Core
                 Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}은 사라졌어요", 26, s.bad);
 
             int next = last.day + 1;
-            Line($"다음은 {next}일차  ·  목표 {UIKit.Won(ui.DayManager.TargetFor(next))}", 28, s.cardText * 0.8f);
+            bool snowNext = ui.Weather != null && ui.Weather.IsSnowDay(next);
+            string forecast = snowNext ? $"   <color=#{Hex(s.snow)}><b>내일은 눈 예보</b></color>" : "";
+            Line($"다음은 {next}일차  ·  목표 {UIKit.Won(ui.DayManager.TargetFor(next))}{forecast}", 28, s.cardText * 0.8f);
             Spacer(4f);
 
             IReadOnlyList<UpgradeOption> offers = ui.UpgradeManager.Offers;

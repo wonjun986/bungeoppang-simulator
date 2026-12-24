@@ -44,3 +44,13 @@ MonoBehaviour:
   sparkleSize: {x: 0.09, y: 0.16}
   sparkleLifetime: {x: 0.35, y: 0.7}
   sparkleSpeed: 1.1
+  snowColor: {r: 1, g: 1, b: 1, a: 0.85}
+  snowRate: 240
+  snowSize: {x: 0.06, y: 0.13}
+  snowFallSpeed: {x: 0.55, y: 0.95}
+  snowDrift: 0.25
+  snowWobble: 0.35
+  snowAreaCenter: {x: 0, y: 5, z: 11}
+  snowAreaSize: {x: 40, y: 0.5, z: 18}
+  snowGroundY: -1.1
+  snowFadeSeconds: 2

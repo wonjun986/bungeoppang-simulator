@@ -101,7 +101,7 @@ namespace BungeoppangSim.Core
         }
 
         private float NextInterval() =>
-            UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval * GameModifiers.RushInterval;
+            UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval * GameModifiers.RushInterval * GameModifiers.WeatherInterval;
 
         private bool TrySpawn()
         {

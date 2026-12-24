@@ -53,6 +53,8 @@ namespace BungeoppangSim.Core
         public Color bad = new Color(0.86f, 0.3f, 0.25f);
         public Color dim = new Color(0f, 0f, 0f, 0.55f);
         public Color barBack = new Color(0f, 0f, 0f, 0.35f);
+        [Tooltip("눈 오는 날 표시")]
+        public Color snow = new Color(0.36f, 0.55f, 0.82f);
 
         [Header("도구 색 (손에 든 것 표시)")]
         public Color batterColor = new Color(1f, 0.93f, 0.72f);
