@@ -1,0 +1,139 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 285ec74b31c1b6d409545743918f57f8, type: 3}
+  m_Name: SoundSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.SoundSettings
+  masterVolume: 1
+  sfxVolume: 1
+  musicVolume: 0.5
+  moldSpatialBlend: 0.5
+  pour:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  sizzle:
+    clips: []
+    volume: 0.6
+    pitchJitter: 0
+  fillingAdded:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  flip:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  takeOut:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  overflow:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  burnt:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  toolSelect:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  pickUp:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  putDown:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  warmerIn:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  warmerFull:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  customerArrive:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  serve:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  customerReject:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  customerHappy:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  customerAngry:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  moneyDrop:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  moneyCollect:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  moneyDeposit:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  dayStart:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  countdownTick:
+    clips: []
+    volume: 1
+    pitchJitter: 0
+  countdownSeconds: 10
+  closing:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  dayPassed:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  gameCleared:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  gameOver:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  upgradeChosen:
+    clips: []
+    volume: 1
+    pitchJitter: 0.05
+  uiClick:
+    clips: []
+    volume: 1
+    pitchJitter: 0
+  music:
+    clips: []
+    volume: 1
+    pitchJitter: 0
+  ambience:
+    clips: []
+    volume: 0.5
+    pitchJitter: 0
