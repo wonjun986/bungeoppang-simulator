@@ -83,6 +83,11 @@ namespace BungeoppangSim.Core
                 combo.PerfectFlip += OnPerfectFlip;
                 combo.Broken += OnComboBroken;
             }
+            if (input != null && input.ChangeMaker != null)
+            {
+                input.ChangeMaker.CoinGiven += OnChangeCoin;
+                input.ChangeMaker.Finished += OnChangeFinished;
+            }
             if (input != null)
             {
                 input.ToolChanged += OnToolChanged;
@@ -111,6 +116,11 @@ namespace BungeoppangSim.Core
             {
                 combo.PerfectFlip -= OnPerfectFlip;
                 combo.Broken -= OnComboBroken;
+            }
+            if (input != null && input.ChangeMaker != null)
+            {
+                input.ChangeMaker.CoinGiven -= OnChangeCoin;
+                input.ChangeMaker.Finished -= OnChangeFinished;
             }
             if (input != null)
             {
@@ -315,6 +325,8 @@ namespace BungeoppangSim.Core
         private void OnGameOver(DayResult r) => Play(settings.gameOver);
         private void OnUpgradeChosen(UpgradeOption o) => Play(settings.upgradeChosen);
         private void OnRushStarted() => Play(settings.rushStart);
+        private void OnChangeCoin(int coin, int given) => Play(settings.changeCoin);
+        private void OnChangeFinished(Money money, int due, int given) => Play(given == due ? settings.changeExact : settings.changeOver);
         private void OnNewMenu(FillingType f) => Play(settings.newMenu);
         private void OnPerfectFlip(Mold m, int count, int bonus) => Play(settings.comboUp, m.transform.position);
         private void OnComboBroken(Mold m, int lost) => Play(settings.comboBreak, m.transform.position);

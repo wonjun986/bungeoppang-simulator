@@ -123,6 +123,14 @@ namespace BungeoppangSim.Core
         [Tooltip("화면 버튼을 눌렀을 때")]
         public SoundCue uiClick = new SoundCue { pitchJitter = 0f };
 
+        [Header("거스름돈")]
+        [Tooltip("거스름돈 접시에서 돈을 하나 집어 줄 때")]
+        public SoundCue changeCoin = new SoundCue();
+        [Tooltip("거스름돈을 딱 맞게 다 줬을 때")]
+        public SoundCue changeExact = new SoundCue();
+        [Tooltip("거스름돈을 더 줬을 때")]
+        public SoundCue changeOver = new SoundCue();
+
         [Header("이벤트")]
         [Tooltip("러시 타임 시작")]
         public SoundCue rushStart = new SoundCue { pitchJitter = 0f };

@@ -89,6 +89,7 @@ namespace BungeoppangSim.Core.EditorTools
             MoneyDropper dropper = BuildCustomers(customerSettings, customerPrefab, moneySettings, moneyBox, moneyPrefab);
             InteractionController input = BuildInput(cam);
             LinkCameraAndInput(cam, input);
+            BuildChangeTray(moneySettings, dropper, input);
             var spawner = dropper.GetComponent<CustomerSpawner>();
             UpgradeManager upgrades = BuildGame(daySettings, upgradeSettings, spawner, moneyBox, dropper, input);
             var day = upgrades.GetComponent<DayManager>();
@@ -239,6 +240,56 @@ namespace BungeoppangSim.Core.EditorTools
             return BuildMoneyBox(stall, new Vector3(4.05f, 0f, 0f));
         }
 
+        // ---- 거스름돈 ----
+        /// <summary>
+        /// 거스름돈 접시: 가판대 손님 쪽 끝, 틀 3·4 앞(손님 자리 2·3 사이 = 돈이 안 놓이는 곳)에 1,000원 지폐 / 500원 / 100원 더미 + ChangeMaker.
+        /// 돈통 옆은 재료 통에 가리거나 고개 돌리는 한계(55°) 밖이라 여기에 둠
+        /// </summary>
+        private static void BuildChangeTray(MoneySettings settings, MoneyDropper dropper, InteractionController input)
+        {
+            Transform stall = GameObject.Find("Stall").transform;
+            Transform root = Empty("ChangeTray", stall, new Vector3(1.25f, 0f, 0.97f));
+            L.Part("Tray", root, L.Cube, L.Mat("Wood", L.Wood), new Vector3(0f, 0.015f, 0f), scale: new Vector3(0.98f, 0.03f, 0.4f));
+
+            Material blue = L.Mat("BillBlue", L.BillBlue, 0.2f);
+            Material silver = L.Mat("Silver", L.Silver, 0.6f);
+            Transform thousand = ChangeStack(root, "Change1000", 1000, -0.33f);
+            for (int i = 0; i < 5; i++)
+                L.Part("Bill", thousand, L.Cube, blue, new Vector3(0f, 0.04f + i * 0.022f, 0f), new Vector3(0f, i * 6f - 12f, 0f),
+                    new Vector3(0.25f, 0.02f, 0.14f));
+            Transform five = ChangeStack(root, "Change500", 500, 0f);
+            for (int i = 0; i < 4; i++)
+                L.Part("Coin", five, L.Cylinder10, silver, new Vector3(i % 2 == 0 ? -0.035f : 0.04f, 0.045f + (i / 2) * 0.05f, i % 2 == 0 ? 0f : 0.03f),
+                    scale: new Vector3(0.15f, 0.024f, 0.15f));
+            Transform hundred = ChangeStack(root, "Change100", 100, 0.33f);
+            for (int i = 0; i < 6; i++)
+                L.Part("Coin", hundred, L.Cylinder10, silver, new Vector3(i % 2 == 0 ? -0.03f : 0.035f, 0.04f + (i / 2) * 0.036f, i % 2 == 0 ? 0f : 0.025f),
+                    scale: new Vector3(0.11f, 0.018f, 0.11f));
+
+            var maker = root.gameObject.AddComponent<ChangeMaker>();
+            var so = new SerializedObject(maker);
+            Prop(so, "settings").objectReferenceValue = settings;
+            Prop(so, "moneyDropper").objectReferenceValue = dropper;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var inputSo = new SerializedObject(input);
+            Prop(inputSo, "changeMaker").objectReferenceValue = maker;
+            inputSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Transform ChangeStack(Transform tray, string name, int value, float x)
+        {
+            Transform t = Empty(name, tray, new Vector3(x, 0f, 0f));
+            var col = t.gameObject.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, 0.1f, 0f);
+            col.size = new Vector3(0.27f, 0.22f, 0.38f);
+            var coin = t.gameObject.AddComponent<ChangeCoin>();
+            var so = new SerializedObject(coin);
+            Prop(so, "value").intValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return t;
+        }
+
         // ---- 돈 ----
         /// <summary>돈통: 초록 금고 상자 + 동전 구멍 + 돈이 날아와 들어가는 지점</summary>
         private static MoneyBox BuildMoneyBox(Transform parent, Vector3 pos)
@@ -274,9 +325,18 @@ namespace BungeoppangSim.Core.EditorTools
             GameObject coins = L.Part("CoinStack", root.transform, L.Cylinder10, L.Mat("Coin", L.Coin, 0.55f),
                 new Vector3(0f, 0.025f, 0f), scale: new Vector3(0.36f, 0.025f, 0.36f));
 
+            // 지폐로 낸 돈: 동전 대신 접힌 지폐 (Money가 켜고 끔)
+            Transform bill = Empty("Bill", root.transform, Vector3.zero);
+            L.Part("Paper", bill, L.Cube, L.Mat("Bill", L.Bill, 0.2f), new Vector3(0f, 0.012f, 0f), new Vector3(0f, 12f, 0f),
+                new Vector3(0.38f, 0.024f, 0.19f));
+            L.Part("Ink", bill, L.Cube, L.Mat("BillInk", L.BillInk, 0.2f, outline: 0f), new Vector3(0f, 0.025f, 0f), new Vector3(0f, 12f, 0f),
+                new Vector3(0.12f, 0.004f, 0.12f));
+            bill.gameObject.SetActive(false);
+
             var so = new SerializedObject(money);
             Prop(so, "settings").objectReferenceValue = settings;
             Prop(so, "coinStack").objectReferenceValue = coins.transform;
+            Prop(so, "bill").objectReferenceValue = bill.gameObject;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, MoneyPrefabPath);

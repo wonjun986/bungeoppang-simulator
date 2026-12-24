@@ -18,3 +18,9 @@ MonoBehaviour:
   maxCoins: 6
   flyDuration: 0.4
   flyArcHeight: 0.8
+  changeEnabled: 1
+  changeFromDay: 1
+  changeChance: 0.35
+  bills: 8813000010270000i
+  changeUnit: 100
+  exactChangeTip: 100

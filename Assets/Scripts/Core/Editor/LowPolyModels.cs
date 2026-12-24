@@ -39,6 +39,10 @@ namespace BungeoppangSim.Core.EditorTools
         public static readonly Color CashBox = new Color(0.27f, 0.5f, 0.33f);
         public static readonly Color CashBoxLid = new Color(0.34f, 0.6f, 0.4f);
         public static readonly Color Coin = new Color(1f, 0.78f, 0.22f);
+        public static readonly Color Bill = new Color(0.55f, 0.76f, 0.52f);      // 지폐 (연두)
+        public static readonly Color BillInk = new Color(0.3f, 0.5f, 0.32f);
+        public static readonly Color BillBlue = new Color(0.5f, 0.66f, 0.85f);   // 1,000원 지폐
+        public static readonly Color Silver = new Color(0.82f, 0.83f, 0.86f);    // 500원·100원
         public static readonly Color Baked = new Color(0.95f, 0.65f, 0.2f);
         public static readonly Color Dark = new Color(0.07f, 0.06f, 0.06f);
         public static readonly Color Coat = new Color(0.6f, 0.75f, 0.95f);

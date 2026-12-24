@@ -66,8 +66,24 @@ namespace BungeoppangSim.Core
             {
                 case ToolStation station:
                     return station.Tool == input.CurrentTool ? $"{Name(station.Tool)} 들고 있음" : $"{Name(station.Tool)} 들기";
+                case ChangeCoin coin:
+                {
+                    ChangeMaker cm = input.ChangeMaker;
+                    int left = cm != null ? cm.Remaining : 0;
+                    string give = $"클릭: {UIKit.Won(coin.Value)} 거슬러 주기";
+                    return coin.Value > left
+                        ? Bad($"{give} ({UIKit.Won(coin.Value - left)} 더 주게 돼요)") + $"\n남은 거스름돈 {UIKit.Won(left)}"
+                        : $"{give}\n남은 거스름돈 {UIKit.Won(left)}";
+                }
                 case Money money:
-                    return $"돈 걷기  {UIKit.Won(money.Amount)}";
+                {
+                    if (!money.NeedsChange) return $"돈 걷기  {UIKit.Won(money.Amount)}";
+                    ChangeMaker cm = input.ChangeMaker;
+                    if (cm == null) return $"돈 걷기  {UIKit.Won(money.Amount)}";
+                    if (cm.Current == money) return "거스름돈 주는 중: 가운데 오른쪽 접시의 돈을 눌러요";
+                    if (cm.IsActive) return Bad("다른 손님 거스름돈부터 줘요");
+                    return $"클릭: 거스름돈 주기\n{UIKit.Won(money.PaidWith)} 냄  ·  거스름돈 {UIKit.Won(money.ChangeDue)}";
+                }
                 case Bungeoppang b:
                     return "집기\n" + Describe(b);
                 case Mold mold:

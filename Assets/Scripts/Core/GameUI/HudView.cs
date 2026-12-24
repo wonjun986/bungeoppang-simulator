@@ -40,6 +40,8 @@ namespace BungeoppangSim.Core
         private readonly Image rushBadge;
         private readonly Image snowBadge;
         private readonly Text rushText;
+        private readonly GameObject changePanel;
+        private readonly Text changeText;
 
         private readonly List<Popup> popups = new List<Popup>();
         private float bannerTimer;
@@ -98,6 +100,14 @@ namespace BungeoppangSim.Core
             toolSwatch.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(40f, 40f));
             toolText = UIKit.Label(toolPanel.transform, "Text", "", 30, s.text, TextAnchor.MiddleLeft, FontStyle.Bold);
             toolText.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(72f, 0f), new Vector2(220f, 60f));
+
+            // 아래 가운데: 거스름돈 주는 중
+            Image changeBg = UIKit.Panel(r, "Change", s.panel);
+            changeBg.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 72f), new Vector2(640f, 84f));
+            changeText = UIKit.Label(changeBg.transform, "Text", "", 30, s.text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            changeText.rectTransform.Stretch(4f);
+            changePanel = changeBg.gameObject;
+            changePanel.SetActive(false);
 
             // 왼쪽 아래 도구 위: 뒤집기 콤보 (2콤보부터)
             Image comboBg = UIKit.Panel(r, "Combo", s.panel);
@@ -185,6 +195,13 @@ namespace BungeoppangSim.Core
             bool comboOn = combo != null && combo.Combo >= 2;
             if (comboPanel.activeSelf != comboOn) comboPanel.SetActive(comboOn);
             if (comboOn) comboText.text = $"뒤집기 콤보 ×{combo.Combo}";
+
+            ChangeMaker cm = ui.Input.ChangeMaker;
+            bool changeOn = cm != null && cm.IsActive;
+            if (changePanel.activeSelf != changeOn) changePanel.SetActive(changeOn);
+            if (changeOn)
+                changeText.text = $"거스름돈 <color=#{ColorUtility.ToHtmlStringRGB(s.accent)}>{UIKit.Won(cm.Due)}</color>  ·  준 돈 {UIKit.Won(cm.Given)}" +
+                                  $"\n<size=22>거스름돈 접시에서 1,000원·500원·100원을 눌러요 (남은 {UIKit.Won(cm.Remaining)})</size>";
 
             Weather weather = ui.Weather;
             bool snowOn = weather != null && weather.IsSnowing;
