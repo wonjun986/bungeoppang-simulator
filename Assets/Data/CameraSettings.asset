@@ -20,6 +20,11 @@ MonoBehaviour:
   minPitch: -10
   maxPitch: 75
   smoothing: 30
+  moveEnabled: 1
+  moveSpeed: 2.4
+  moveAcceleration: 14
+  moveMin: {x: -4.2, y: -3.6}
+  moveMax: {x: 4.2, y: -1.55}
   viewSwitchEnabled: 1
   closeViews:
   - name: "\uBCF4\uC628\uD1B5"

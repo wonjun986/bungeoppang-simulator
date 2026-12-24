@@ -131,7 +131,7 @@ namespace BungeoppangSim.Core
             if (s.showControlsHint)
             {
                 Image hintPanel = UIKit.Panel(r, "ControlsHint", new Color(0f, 0f, 0f, 0.35f));
-                hintPanel.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1420f, 44f));
+                hintPanel.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(1600f, 44f));
                 UIKit.Label(hintPanel.transform, "Text", s.controlsHint, 24, new Color(1f, 1f, 1f, 0.92f)).rectTransform.Stretch(4f);
             }
 

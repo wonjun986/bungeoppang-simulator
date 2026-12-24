@@ -28,7 +28,7 @@ namespace BungeoppangSim.Core
 
         [Header("타이틀 꾸미기")]
         [Tooltip("타이틀 화면 맨 아래 한 줄")]
-        public string titleFooter = "마우스로만 해요  ·  휠: 가까이 보기  ·  Esc: 일시정지";
+        public string titleFooter = "마우스: 둘러보기·조작  ·  WASD: 걷기  ·  휠: 가까이 보기  ·  Esc: 일시정지";
         [Tooltip("천막 줄무늬 진한 색")]
         public Color awning = new Color(0.8f, 0.2f, 0.16f);
         [Tooltip("천막 줄무늬 밝은 색")]
@@ -43,7 +43,7 @@ namespace BungeoppangSim.Core
         [Header("영업 중 화면")]
         [Tooltip("화면 아래 조작법 한 줄")]
         public bool showControlsHint = true;
-        public string controlsHint = "마우스: 둘러보기  ·  왼쪽 꾹: 반죽 붓기  ·  클릭: 통·속 넣기·뒤집기·돈  ·  끌기: 꺼내기·보관·서빙  ·  휠: 가까이 보기  ·  Esc: 일시정지";
+        public string controlsHint = "마우스: 둘러보기  ·  WASD: 걷기  ·  왼쪽 꾹: 반죽 붓기  ·  클릭: 통·속 넣기·뒤집기·돈  ·  끌기: 꺼내기·보관·서빙  ·  휠: 가까이  ·  Esc: 일시정지";
         [Tooltip("하루 시작·마감 등 가운데 알림이 떠 있는 시간 (초)")]
         public float bannerSeconds = 2.5f;
         [Tooltip("남은 시간이 이 초 이하면 시계가 빨갛게")]
