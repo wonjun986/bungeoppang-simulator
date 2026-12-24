@@ -23,6 +23,14 @@ namespace BungeoppangSim.Core
             Deposited?.Invoke(this, money.Amount, Total);
         }
 
+        /// <summary>돈을 바로 넣음 (발표자 단축키 "목표 채우기" 등). 0 이하면 아무것도 안 함</summary>
+        public void AddDirect(int amount)
+        {
+            if (amount <= 0) return;
+            Total += amount;
+            Deposited?.Invoke(this, amount, Total);
+        }
+
         public void ResetTotal()
         {
             Total = 0;

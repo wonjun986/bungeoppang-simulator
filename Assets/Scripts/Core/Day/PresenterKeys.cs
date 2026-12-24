@@ -1,0 +1,78 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 발표자 단축키 (시연을 3~5분 안에 보여주려고). 장사 중에만, 일시정지 중에는 안 됨.
+    /// - F1: 오늘 장사 바로 끝내기 (영업 시간 0 + 남은 손님 보내기 → 돈 챙길 시간 뒤 결과 화면)
+    /// - F2: 오늘 목표 매출 채우기 (모자란 만큼 돈통에 바로 넣음)
+    /// - F4: 빈자리에 손님 바로 부르기
+    /// 게임 조작은 마우스만이라 키보드 단축키는 화면에 크게 안내하지 않음 (일시정지 화면에 작게).
+    /// DaySettings.presenterKeys로 끔.
+    /// </summary>
+    public class PresenterKeys : MonoBehaviour
+    {
+        [SerializeField] private DayManager dayManager;
+        [SerializeField] private CustomerSpawner spawner;
+        [SerializeField] private MoneyBox moneyBox;
+        [Tooltip("일시정지 중에는 단축키를 안 받음 (없어도 됨)")]
+        [SerializeField] private GamePause pause;
+
+        /// <summary>단축키를 썼음 (화면 알림용 문구)</summary>
+        public event Action<string> Used;
+
+        public bool Enabled => dayManager != null && dayManager.Settings != null && dayManager.Settings.presenterKeys;
+
+        private void Awake()
+        {
+            if (dayManager == null || spawner == null || moneyBox == null)
+            {
+                Debug.LogError($"[PresenterKeys] {name}: DayManager·CustomerSpawner·MoneyBox 중 연결 안 된 것이 있습니다.", this);
+                enabled = false;
+            }
+        }
+
+        private void Update()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || !Enabled) return;
+            if (pause != null && pause.IsPaused) return;
+            bool inDay = dayManager.Phase == GamePhase.Open || dayManager.Phase == GamePhase.Closing;
+            if (!inDay) return;
+
+            if (keyboard.f1Key.wasPressedThisFrame) EndDayNow();
+            if (keyboard.f2Key.wasPressedThisFrame) FillTarget();
+            if (keyboard.f4Key.wasPressedThisFrame) CallCustomer();
+        }
+
+        /// <summary>F1: 영업 시간을 끝내고 남은 손님을 보냄</summary>
+        public void EndDayNow()
+        {
+            dayManager.SkipToClosing();
+            spawner.DismissAll();
+            Used?.Invoke("발표자: 오늘 장사 끝내기");
+        }
+
+        /// <summary>F2: 오늘 목표까지 모자란 매출을 돈통에 넣음</summary>
+        public void FillTarget()
+        {
+            int missing = dayManager.TodayTarget - dayManager.TodaySales;
+            if (missing <= 0)
+            {
+                Used?.Invoke("발표자: 이미 목표를 채웠어요");
+                return;
+            }
+            moneyBox.AddDirect(missing);
+            Used?.Invoke("발표자: 오늘 목표 채우기");
+        }
+
+        /// <summary>F4: 빈자리에 손님을 바로 부름</summary>
+        public void CallCustomer()
+        {
+            bool ok = dayManager.Phase == GamePhase.Open && spawner.SpawnNow();
+            Used?.Invoke(ok ? "발표자: 손님 부르기" : "발표자: 빈자리가 없어요");
+        }
+    }
+}

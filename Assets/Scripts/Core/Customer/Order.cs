@@ -49,6 +49,8 @@ namespace BungeoppangSim.Core
         public int served;
         /// <summary>주문을 전부 받고 떠났는지 (false면 인내심이 다 떨어짐)</summary>
         public bool completed;
+        /// <summary>발표자 단축키(F1)로 보낸 손님. 만족·화남 어느 쪽으로도 안 셈</summary>
+        public bool dismissed;
         /// <summary>붕어빵 값 합계</summary>
         public int paid;
         public int tip;

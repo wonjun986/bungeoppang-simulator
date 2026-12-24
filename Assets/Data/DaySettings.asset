@@ -16,4 +16,7 @@ MonoBehaviour:
   moneyGraceSeconds: 5
   dailyTargets: 7017000028230000e02e0000983a000050460000i
   autoStartFirstDay: 0
+  demoDayLengthSeconds: 60
+  demoDailyTargets: d0070000b80b0000a00f0000i
+  presenterKeys: 1
   pauseWhenWindowInactive: 1
