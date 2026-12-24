@@ -26,6 +26,17 @@ namespace BungeoppangSim.Core
         [Tooltip("시연 모드 날마다 목표 매출 (하루 수 = 배열 길이)")]
         public int[] demoDailyTargets = { 2000, 3000, 4000 };
 
+        [Header("러시 타임 (영업 끝나기 전 손님이 몰려옴)")]
+        public bool rushEnabled = true;
+        [Tooltip("영업 끝나기 몇 초 전부터 러시 타임")]
+        public float rushSeconds = 30f;
+        [Tooltip("시연 모드에서 영업 끝나기 몇 초 전부터")]
+        public float demoRushSeconds = 15f;
+        [Tooltip("러시 타임 손님 등장 간격 배율 (작을수록 자주)")]
+        [Range(0.1f, 1f)] public float rushIntervalScale = 0.4f;
+        [Tooltip("러시 타임에 판 붕어빵 값 배율 (1.2 = +20%)")]
+        public float rushPriceBonus = 1.2f;
+
         [Header("발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4 손님 부르기)")]
         public bool presenterKeys = true;
 
@@ -48,6 +59,7 @@ namespace BungeoppangSim.Core
 
         public int DayCountFor(bool demo) => Targets(demo)?.Length ?? 0;
         public float DayLength(bool demo) => demo ? demoDayLengthSeconds : dayLengthSeconds;
+        public float RushSeconds(bool demo) => demo ? demoRushSeconds : rushSeconds;
 
         private int[] Targets(bool demo) =>
             demo && demoDailyTargets != null && demoDailyTargets.Length > 0 ? demoDailyTargets : dailyTargets;

@@ -35,6 +35,8 @@ namespace BungeoppangSim.Core
         private readonly Image bannerPanel;
         private readonly Text bannerText;
         private readonly GameObject escNotice;
+        private readonly Image rushBadge;
+        private readonly Text rushText;
 
         private readonly List<Popup> popups = new List<Popup>();
         private float bannerTimer;
@@ -61,6 +63,13 @@ namespace BungeoppangSim.Core
             timeText.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(340f, 64f));
             timeFill = UIKit.Bar(timePanel.transform, "Bar", s.barBack, s.accent);
             ((RectTransform)timeFill.transform.parent).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(316f, 12f));
+
+            // 시계 오른쪽 옆: 러시 타임 표시 (아래에 두면 가운데 손님 말풍선과 겹침)
+            rushBadge = UIKit.Panel(r, "Rush", s.bad);
+            rushBadge.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(196f, -30f), new Vector2(230f, 96f));
+            rushText = UIKit.Label(rushBadge.transform, "Text", "", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            rushText.rectTransform.Stretch(4f);
+            rushBadge.gameObject.SetActive(false);
 
             // 오른쪽 위: 오늘 매출 / 목표
             Image sales = UIKit.Panel(r, "Sales", s.panel);
@@ -152,6 +161,15 @@ namespace BungeoppangSim.Core
             {
                 targetReachedShown = true;
                 ShowBanner("오늘 목표 매출 달성!", s.good);
+            }
+
+            RushHour rush = ui.Rush;
+            bool rushOn = rush != null && rush.IsRush;
+            if (rushBadge.gameObject.activeSelf != rushOn) rushBadge.gameObject.SetActive(rushOn);
+            if (rushOn)
+            {
+                rushText.text = $"러시 타임\n<size=24>값 +{Mathf.RoundToInt((rush.PriceBonus - 1f) * 100f)}%</size>";
+                rushBadge.color = Color.Lerp(s.bad, s.accent, Mathf.PingPong(Time.unscaledTime * 2f, 1f));
             }
 
             UpdateTool();

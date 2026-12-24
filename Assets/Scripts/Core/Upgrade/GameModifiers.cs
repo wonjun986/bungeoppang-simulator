@@ -3,7 +3,7 @@ using UnityEngine;
 namespace BungeoppangSim.Core
 {
     /// <summary>
-    /// 업그레이드로 바뀐 배율 (게임 중에만, 설정 에셋 값은 안 바꿈).
+    /// 업그레이드·이벤트(러시 타임 등)로 바뀐 배율 (게임 중에만, 설정 에셋 값은 안 바꿈).
     /// 각 시스템이 설정 값에 곱해서 씀. 새 게임(씬 로드)마다 UpgradeManager가 Reset.
     /// </summary>
     public static class GameModifiers
@@ -19,6 +19,12 @@ namespace BungeoppangSim.Core
         /// <summary>손님 등장 간격 배율 (작을수록 자주)</summary>
         public static float CustomerInterval { get; internal set; } = 1f;
 
+        // ---- 이벤트 (잠깐만 바뀜) ----
+        /// <summary>러시 타임 손님 등장 간격 배율 (작을수록 자주)</summary>
+        public static float RushInterval { get; internal set; } = 1f;
+        /// <summary>러시 타임 붕어빵 값 배율</summary>
+        public static float RushPrice { get; internal set; } = 1f;
+
         public static void Reset()
         {
             WarmerCooldown = 1f;
@@ -26,6 +32,8 @@ namespace BungeoppangSim.Core
             PourSpeed = 1f;
             Patience = 1f;
             CustomerInterval = 1f;
+            RushInterval = 1f;
+            RushPrice = 1f;
         }
 
         // Play 시작할 때마다 초기화 (도메인 리로드가 꺼져 있어도 이전 Play 값이 남지 않게)
