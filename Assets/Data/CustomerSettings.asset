@@ -36,3 +36,7 @@ MonoBehaviour:
   pickyChangeAt: 0.6
   pickyRejectsCold: 1
   pickyTipScale: 2
+  specialEnabled: 1
+  specialFromDay: 2
+  specialChance: 0.25
+  specialBonus: 1.3

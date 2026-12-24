@@ -45,7 +45,7 @@ namespace BungeoppangSim.Core
         private const float TopHudMargin = 150f;
         private const float ChipWidth = 78f;
         private const float ChipHeight = 58f;
-        private const float PickyTagHeight = 36f; // 진상 손님 이름표 (말풍선 위로 튀어나옴)
+        private const float TagHeight = 36f; // 진상 손님·특이 주문 이름표 (말풍선 위로 튀어나옴)
 
         private readonly GameUI ui;
         private readonly GameUISettings s;
@@ -90,13 +90,11 @@ namespace BungeoppangSim.Core
             b.leaveText.rectTransform.Stretch(6f);
             b.leaveText.gameObject.SetActive(false);
 
-            // 진상 손님: 말풍선 위에 이름표, 퇴짜·주문 바꾸기 때 떠오르는 글자
-            if (c.IsPicky)
-            {
-                Image tag = UIKit.Panel(bg.transform, "Picky", s.bad);
-                tag.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(170f, PickyTagHeight - 4f));
-                UIKit.Label(tag.transform, "Text", "까다로운 손님", 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
-            }
+            // 진상 손님·특이 주문: 말풍선 위에 이름표, 퇴짜·주문 바꾸기·주문대로 받음 때 떠오르는 글자
+            if (c.IsPicky) AddTag(bg.transform, "까다로운 손님", s.bad);
+            else if (c.Request != SpecialRequest.None) AddTag(bg.transform, RequestName(c.Request), s.accent);
+            c.RequestMet += (cu, data, price) =>
+                AddFloater(cu.transform.position + Vector3.up * 0.45f, $"{RequestPraise(cu.Request)}\n+{UIKit.Won(price)}", s.good, 30);
             c.OrderChanged += (cu, from, to) =>
             {
                 b.chipsDirty = true;
@@ -111,6 +109,16 @@ namespace BungeoppangSim.Core
         }
 
         private static string FillingName(FillingType f) => f == FillingType.RedBean ? "팥" : "슈크림";
+        private static string RequestName(SpecialRequest r) => r == SpecialRequest.Crispy ? "바삭하게 (조금 탄 것)" : "날개 붙은 걸로 (넘친 것)";
+        private static string RequestPraise(SpecialRequest r) => r == SpecialRequest.Crispy ? "바삭해요!" : "날개다!";
+
+        // 말풍선 위 이름표
+        private void AddTag(Transform bubble, string text, Color color)
+        {
+            Image tag = UIKit.Panel(bubble, "Tag", color);
+            tag.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(Mathf.Max(170f, text.Length * 19f + 24f), TagHeight - 4f));
+            UIKit.Label(tag.transform, "Text", text, 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
+        }
 
         // 주문 칸: 팥 먼저, 그다음 슈크림
         private void BuildChips(Bubble b)
@@ -192,7 +200,7 @@ namespace BungeoppangSim.Core
                 }
                 UpdateBubble(b);
                 Follow(cam, b.root, b.customer.transform.position + Vector3.up * BubbleHeight, keepBelowHud: true,
-                    extraTop: b.customer.IsPicky ? PickyTagHeight : 0f);
+                    extraTop: b.customer.IsPicky || b.customer.Request != SpecialRequest.None ? TagHeight : 0f);
             }
 
             for (int i = moneyLabels.Count - 1; i >= 0; i--)

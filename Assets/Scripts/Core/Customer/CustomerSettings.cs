@@ -55,6 +55,48 @@ namespace BungeoppangSim.Core
         [Tooltip("주문을 다 받고 기분 좋게 떠나면 팁 배율")]
         public float pickyTipScale = 2f;
 
+        [Header("특이 주문 (바삭하게 / 날개 붙은 걸로, 보통 손님만)")]
+        public bool specialEnabled = true;
+        [Tooltip("이 날(1일차부터 셈)부터 나옴")]
+        public int specialFromDay = 2;
+        [Tooltip("보통 손님이 특이 주문을 할 확률")]
+        [Range(0f, 1f)] public float specialChance = 0.25f;
+        [Tooltip("특이 주문대로 주면 값 배율 (원래 깎이는 것(조금 탐·넘침)도 안 깎음)")]
+        public float specialBonus = 1.3f;
+
+        /// <summary>그날 특이 주문 손님이 나올 수 있는지</summary>
+        public bool SpecialAllowedOn(int day) => specialEnabled && day >= specialFromDay;
+
+        /// <summary>붕어빵이 특이 주문에 맞는지</summary>
+        public bool MeetsRequest(SpecialRequest request, Bungeoppang b, MoldSettings mold)
+        {
+            switch (request)
+            {
+                case SpecialRequest.Crispy:
+                    return mold.GetCookLevel(b.FrontDoneness) == CookLevel.Overcooked &&
+                           mold.GetCookLevel(b.BackDoneness) == CookLevel.Overcooked;
+                case SpecialRequest.Winged:
+                    return b.Overflowed;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// 특이 주문 손님에게 줄 때 가격. 주문대로면 원하는 것(바삭 = 조금 탐, 날개 = 넘침)은 안 깎고 × specialBonus.
+        /// 주문과 다르면 보통 가격 (PriceFor).
+        /// </summary>
+        public int PriceFor(Bungeoppang b, MoldSettings mold, SpecialRequest request)
+        {
+            if (request == SpecialRequest.None || !MeetsRequest(request, b, mold)) return PriceFor(b, mold);
+            float m = request == SpecialRequest.Crispy
+                ? perfectMultiplier
+                : Mathf.Min(CookMultiplier(mold.GetCookLevel(b.FrontDoneness)), CookMultiplier(mold.GetCookLevel(b.BackDoneness)));
+            if (b.IsCold) m *= coldMultiplier;
+            if (b.Overflowed && request != SpecialRequest.Winged) m *= overflowMultiplier;
+            return Round(basePrice * m * specialBonus);
+        }
+
         /// <summary>그날 진상 손님이 나올 수 있는지</summary>
         public bool PickyAllowedOn(int day) => pickyEnabled && day >= pickyFromDay;
 

@@ -10,6 +10,7 @@ namespace BungeoppangSim.Core
     /// - F2: 오늘 목표 매출 채우기 (모자란 만큼 돈통에 바로 넣음)
     /// - F4: 빈자리에 손님 바로 부르기
     /// - F5: 빈자리에 진상 손님 바로 부르기
+    /// - F6: 빈자리에 특이 주문 손님 바로 부르기 (바삭하게 / 날개 붙은 걸로 번갈아)
     /// 게임 조작은 마우스만이라 키보드 단축키는 화면에 크게 안내하지 않음 (일시정지 화면에 작게).
     /// DaySettings.presenterKeys로 끔.
     /// </summary>
@@ -47,6 +48,7 @@ namespace BungeoppangSim.Core
             if (keyboard.f2Key.wasPressedThisFrame) FillTarget();
             if (keyboard.f4Key.wasPressedThisFrame) CallCustomer();
             if (keyboard.f5Key.wasPressedThisFrame) CallPickyCustomer();
+            if (keyboard.f6Key.wasPressedThisFrame) CallSpecialCustomer();
         }
 
         /// <summary>F1: 영업 시간을 끝내고 남은 손님을 보냄</summary>
@@ -82,6 +84,17 @@ namespace BungeoppangSim.Core
         {
             bool ok = dayManager.Phase == GamePhase.Open && spawner.SpawnNow(true);
             Used?.Invoke(ok ? "발표자: 까다로운 손님 부르기" : "발표자: 빈자리가 없어요");
+        }
+
+        private bool nextCrispy = true;
+
+        /// <summary>F6: 빈자리에 특이 주문 손님을 바로 부름 (바삭하게 → 날개 붙은 걸로 → … 번갈아)</summary>
+        public void CallSpecialCustomer()
+        {
+            SpecialRequest r = nextCrispy ? SpecialRequest.Crispy : SpecialRequest.Winged;
+            bool ok = dayManager.Phase == GamePhase.Open && spawner.SpawnWithRequest(r);
+            if (ok) nextCrispy = !nextCrispy;
+            Used?.Invoke(ok ? "발표자: 특이 주문 손님 부르기" : "발표자: 빈자리가 없어요");
         }
     }
 }

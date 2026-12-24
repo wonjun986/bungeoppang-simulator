@@ -90,6 +90,8 @@ namespace BungeoppangSim.Core
         public SoundCue serve = new SoundCue();
         [Tooltip("주문에 없는 속이라 거부했을 때")]
         public SoundCue customerReject = new SoundCue();
+        [Tooltip("특이 주문(바삭하게 / 날개 붙은 걸로)대로 건넸을 때 (건네는 소리 serve와 같이 남)")]
+        public SoundCue requestMet = new SoundCue();
         [Tooltip("진상 손님이 투덜댐: 덜 익음·탐·식은 붕어빵 퇴짜(없으면 customerReject), 주문 바꾸기")]
         public SoundCue pickyComplain = new SoundCue();
         [Tooltip("주문을 다 받고 떠날 때")]

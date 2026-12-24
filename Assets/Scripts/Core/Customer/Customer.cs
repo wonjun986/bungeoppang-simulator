@@ -19,6 +19,7 @@ namespace BungeoppangSim.Core
     /// <summary>
     /// 손님 한 명. 주문 → 인내심 감소 → 붕어빵을 하나씩 받음 → 다 받거나 인내심이 0이면 계산하고 떠남.
     /// 붕어빵을 드래그해서 놓을 수 있게 Collider 필요. 시각 표현은 CustomerView.
+    /// 특이 주문(Request): 바삭하게 / 날개 붙은 걸로. 주문대로 주면 값 × specialBonus, 아니면 보통 값.
     /// 진상 손님(IsPicky): 인내심이 빨리 줄고, 덜 익음·탐·식은 붕어빵은 안 받고, 기다리다 주문 하나를 바꿈. 다 받고 기분 좋게 떠나면 팁 × pickyTipScale.
     /// </summary>
     public class Customer : MonoBehaviour, IBungeoppangReceiver
@@ -38,6 +39,8 @@ namespace BungeoppangSim.Core
         public CustomerResult Result { get; private set; }
         /// <summary>진상 손님</summary>
         public bool IsPicky { get; private set; }
+        /// <summary>특이 주문 (None이면 보통 주문)</summary>
+        public SpecialRequest Request { get; private set; }
         /// <summary>마지막으로 붕어빵을 안 받은 까닭 (Rejected 때 읽기)</summary>
         public RejectReason LastRejectReason { get; private set; }
         /// <summary>주문을 바꾼 적 있음 (진상 손님은 한 번만 바꿈)</summary>
@@ -48,6 +51,8 @@ namespace BungeoppangSim.Core
         public event Action<Customer, BungeoppangData, int> Served;
         /// <summary>붕어빵을 안 받음. 까닭은 LastRejectReason (주문에 없음 / 진상 손님 품질)</summary>
         public event Action<Customer, Bungeoppang> Rejected;
+        /// <summary>특이 주문대로 받음 (손님, 받은 붕어빵, 그 붕어빵 가격). Served 바로 앞에 옴</summary>
+        public event Action<Customer, BungeoppangData, int> RequestMet;
         /// <summary>진상 손님이 주문 하나를 바꿈 (손님, 원래 속, 바꾼 속)</summary>
         public event Action<Customer, FillingType, FillingType> OrderChanged;
         public event Action<Customer, CustomerResult> Left;
@@ -69,10 +74,13 @@ namespace BungeoppangSim.Core
 
         public void Init(Order order) => Init(order, false);
 
-        public void Init(Order order, bool picky)
+        public void Init(Order order, bool picky) => Init(order, picky, SpecialRequest.None);
+
+        public void Init(Order order, bool picky, SpecialRequest request)
         {
             Order = order;
             IsPicky = picky;
+            Request = request;
             OrderWasChanged = false;
             Patience = 1f;
             Paid = 0;
@@ -117,11 +125,13 @@ namespace BungeoppangSim.Core
                 return false;
             }
 
-            int price = settings.Round(settings.PriceFor(b, moldSettings) * GameModifiers.RushPrice); // 러시 타임 보너스
+            bool met = Request != SpecialRequest.None && settings.MeetsRequest(Request, b, moldSettings);
+            int price = settings.Round(settings.PriceFor(b, moldSettings, Request) * GameModifiers.RushPrice); // 러시 타임 보너스
             BungeoppangData data = b.Data;
             Order.MarkServed(b.Filling);
             Paid += price;
             Destroy(b.gameObject);
+            if (met) RequestMet?.Invoke(this, data, price);
             Served?.Invoke(this, data, price);
 
             if (Order.IsComplete) Leave(true);
