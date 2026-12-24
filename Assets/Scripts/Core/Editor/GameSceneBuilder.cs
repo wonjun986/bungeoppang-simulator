@@ -92,6 +92,7 @@ namespace BungeoppangSim.Core.EditorTools
             var spawner = dropper.GetComponent<CustomerSpawner>();
             UpgradeManager upgrades = BuildGame(daySettings, upgradeSettings, spawner, moneyBox, dropper, input);
             var day = upgrades.GetComponent<DayManager>();
+            LinkLightingToDay(day);
             RushHour rush = AddRushHour(day, spawner);
             FlipCombo combo = AddFlipCombo(day, moneyBox);
             SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo);
@@ -580,6 +581,16 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "moneyBox").objectReferenceValue = moneyBox;
             so.ApplyModifiedPropertiesWithoutUndo();
             return combo;
+        }
+
+        /// <summary>조명이 하루 진행을 읽게 (해 질 녘 → 밤)</summary>
+        private static void LinkLightingToDay(DayManager day)
+        {
+            var lighting = Object.FindAnyObjectByType<StallLighting>();
+            if (lighting == null) return;
+            var so = new SerializedObject(lighting);
+            Prop(so, "dayManager").objectReferenceValue = day;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>러시 타임: 하루 진행(Game)에 붙임</summary>
