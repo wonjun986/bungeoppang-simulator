@@ -9,10 +9,11 @@ namespace BungeoppangSim.Core
     /// - 시작 전: 타이틀 (게임 이름, 하는 법, 장사 시작 → StartNextDay)
     /// - 하루 결과: 매출·목표·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 날 버튼
     /// - 클리어 / 폐업: 엔딩 (처음부터 → RestartGame)
+    /// - 장사 중 일시정지(GamePause.IsPaused): 계속하기 / 처음부터 다시
     /// </summary>
     internal class ScreenView
     {
-        private enum Kind { None, Title, Result, Cleared, Bankrupt }
+        private enum Kind { None, Title, Result, Cleared, Bankrupt, Paused }
 
         private readonly GameUI ui;
         private readonly GameUISettings s;
@@ -68,6 +69,7 @@ namespace BungeoppangSim.Core
                 case GamePhase.Bankrupt: want = Kind.Bankrupt; break;
                 default: want = Kind.None; break;
             }
+            if (ui.Pause != null && ui.Pause.IsPaused) want = Kind.Paused;
             if (want == shown && !dirty) return;
 
             shown = want;
@@ -86,6 +88,7 @@ namespace BungeoppangSim.Core
                 case Kind.Result: BuildResult(); break;
                 case Kind.Cleared: BuildCleared(); break;
                 case Kind.Bankrupt: BuildBankrupt(); break;
+                case Kind.Paused: BuildPaused(); break;
             }
         }
 
@@ -154,6 +157,26 @@ namespace BungeoppangSim.Core
             }
             Spacer(10f);
             ButtonRow(("처음부터 다시", s.accent, () => ui.DayManager.RestartGame()));
+        }
+
+        private void BuildPaused()
+        {
+            card.sizeDelta = new Vector2(1000f, card.sizeDelta.y);
+            DayManager d = ui.DayManager;
+            Heading("잠깐 쉬는 중", 72, s.accent);
+            string time;
+            if (d.Phase == GamePhase.Open)
+            {
+                int sec = Mathf.CeilToInt(d.TimeRemaining);
+                time = $"남은 시간 {sec / 60}:{sec % 60:00}";
+            }
+            else time = "마감 중";
+            Line($"{d.Day}일차  ·  {time}  ·  매출 {UIKit.Won(d.TodaySales)} / {UIKit.Won(d.TodayTarget)}", 30, s.cardText);
+            Line("굽기·식기·손님 인내심이 모두 멈춰 있어요. Esc를 누르면 이어서 해요", 26, s.cardText * 0.8f);
+            Spacer(10f);
+            GamePause pause = ui.Pause;
+            ButtonRow(("계속하기", s.accent, () => pause.Resume()),
+                      ("처음부터 다시", s.bad, () => pause.RestartGame()));
         }
 
         // ---- 조각 ----

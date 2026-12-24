@@ -8,7 +8,8 @@ namespace BungeoppangSim.Core
     /// 1인칭 마우스 시점: 영업 중에는 커서를 숨기고 화면 가운데에 고정, 마우스를 움직이는 만큼 바로 회전.
     /// 클릭·드래그 대상은 화면 가운데(조준점)로 정함 (InteractionController가 AimScreenPosition 사용).
     /// - 입력이 꺼지면(하루 결과·업그레이드 화면) 커서를 보여주고 회전 멈춤
-    /// - Esc: 커서 풀기 (일시 해제) → 게임 화면을 다시 클릭하면 숨김
+    /// - Esc: 커서 풀기 (일시 해제) → 게임 화면을 다시 클릭하면 숨김.
+    ///   GamePause가 있으면 Esc는 일시정지가 맡음 (EscapeReleasesCursor = false)
     /// 위치는 고정 (이동 없음).
     /// </summary>
     [RequireComponent(typeof(Camera))]
@@ -20,6 +21,8 @@ namespace BungeoppangSim.Core
 
         /// <summary>false면 회전하지 않고 커서를 보여줌 (UI에서 직접 끌 때)</summary>
         public bool RotationEnabled { get; set; } = true;
+        /// <summary>false면 Esc로 커서를 풀지 않음 (GamePause가 Esc를 일시정지로 씀)</summary>
+        public bool EscapeReleasesCursor { get; set; } = true;
         /// <summary>커서가 숨겨지고 고정되어 마우스로 시점을 돌리는 중</summary>
         public bool CursorLocked { get; private set; }
         /// <summary>커서가 고정된 프레임. 다시 고정하려고 누른 클릭이 조작으로 처리되지 않게 씀</summary>
@@ -59,7 +62,8 @@ namespace BungeoppangSim.Core
             Mouse mouse = Mouse.current;
             Keyboard keyboard = Keyboard.current;
 
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) IsReleasedByEscape = true;
+            if (!EscapeReleasesCursor) IsReleasedByEscape = false;
+            else if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) IsReleasedByEscape = true;
             // Esc로 푼 뒤 게임 화면을 클릭하면 다시 숨김
             if (IsReleasedByEscape && mouse != null && mouse.leftButton.wasPressedThisFrame && IsInsideScreen(mouse.position.ReadValue()))
                 IsReleasedByEscape = false;

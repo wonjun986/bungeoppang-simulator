@@ -9,7 +9,7 @@ namespace BungeoppangSim.Core
     /// <summary>
     /// 게임 화면 UI. Play를 누르면 Canvas를 코드로 만들고 다른 시스템의 getter·이벤트만 읽어서 표시함.
     /// - 영업 중 HUD (HudView): 날짜, 남은 시간, 오늘 매출/목표, 손에 든 도구, 조작법, 가운데 알림, 매출 +금액
-    /// - 화면 (ScreenView): 타이틀 → 하루 결과 + 업그레이드 카드 → 엔딩(클리어/폐업)
+    /// - 화면 (ScreenView): 타이틀 → 하루 결과 + 업그레이드 카드 → 엔딩(클리어/폐업), 일시정지(Esc)
     /// - 3D 위치 표시 (WorldMarkersView): 손님 주문 말풍선·인내심, 가판대 위 돈 금액
     /// - 조준 안내 (AimHintView): 조준점 아래 "지금 누르면 무엇이 되는지"
     /// 원준 요청으로 Claude가 Core에 만듦 (원래 Codex UI 담당). 씬에 하나 (GameSceneBuilder가 GameUI에 배치).
@@ -28,6 +28,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private MoldSettings moldSettings;
         [Tooltip("버튼 소리 (없어도 됨)")]
         [SerializeField] private SoundPlayer sound;
+        [Tooltip("일시정지 (없으면 일시정지 화면 없음)")]
+        [SerializeField] private GamePause pause;
 
         private HudView hud;
         private ScreenView screens;
@@ -41,6 +43,7 @@ namespace BungeoppangSim.Core
         public InteractionController Input => input;
         public FirstPersonCamera Look => look;
         public MoldSettings MoldSettings => moldSettings;
+        public GamePause Pause => pause;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
         /// <summary>UI를 그리는 Canvas (다른 UI를 같은 Canvas에 붙이고 싶을 때)</summary>
         public Canvas Canvas { get; private set; }
@@ -94,7 +97,7 @@ namespace BungeoppangSim.Core
             bool inDay = dayManager.Phase == GamePhase.Open || dayManager.Phase == GamePhase.Closing;
             markers.Tick(inDay);
             aimHint.Tick(inDay);
-            hud.Tick(Time.deltaTime);
+            hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
             screens.Tick();
         }
 
