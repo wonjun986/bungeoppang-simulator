@@ -32,6 +32,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private SoundPlayer sound;
         [Tooltip("일시정지 (없으면 일시정지 화면 없음)")]
         [SerializeField] private GamePause pause;
+        [Tooltip("러시 타임 (알림·시계 아래 표시, 없어도 됨)")]
+        [SerializeField] private RushHour rush;
         [Tooltip("발표자 단축키 (쓰면 가운데 알림, 없어도 됨)")]
         [SerializeField] private PresenterKeys presenter;
 
@@ -50,6 +52,7 @@ namespace BungeoppangSim.Core
         public MoldSettings MoldSettings => moldSettings;
         public GamePause Pause => pause;
         public PresenterKeys Presenter => presenter;
+        public RushHour Rush => rush;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -89,6 +92,7 @@ namespace BungeoppangSim.Core
             if (spawner != null) spawner.CustomerArrived += markers.AddCustomer;
             if (moneyDropper != null) moneyDropper.MoneyDropped += markers.AddMoney;
             if (presenter != null) presenter.Used += OnPresenterUsed;
+            if (rush != null) rush.RushStarted += OnRushStarted;
         }
 
         private void OnDisable()
@@ -102,6 +106,7 @@ namespace BungeoppangSim.Core
             if (spawner != null) spawner.CustomerArrived -= markers.AddCustomer;
             if (moneyDropper != null) moneyDropper.MoneyDropped -= markers.AddMoney;
             if (presenter != null) presenter.Used -= OnPresenterUsed;
+            if (rush != null) rush.RushStarted -= OnRushStarted;
         }
 
         private void Update()
@@ -138,6 +143,8 @@ namespace BungeoppangSim.Core
         private void OnOffersReady(System.Collections.Generic.IReadOnlyList<UpgradeOption> offers) => screens.MarkDirty();
         private void OnDeposited(MoneyBox box, int amount, int total) => hud.OnDeposited(amount, total);
         private void OnPresenterUsed(string message) => hud.ShowBanner(message, settings.accent);
+        private void OnRushStarted() =>
+            hud.ShowBanner($"러시 타임! 손님이 몰려와요  ·  값 +{Mathf.RoundToInt((rush.PriceBonus - 1f) * 100f)}%", settings.bad);
 
         private Canvas BuildCanvas()
         {

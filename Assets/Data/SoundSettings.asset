@@ -129,6 +129,10 @@ MonoBehaviour:
     clips: []
     volume: 1
     pitchJitter: 0
+  rushStart:
+    clips: []
+    volume: 1
+    pitchJitter: 0
   music:
     clips: []
     volume: 1

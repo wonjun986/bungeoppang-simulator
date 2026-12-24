@@ -70,8 +70,8 @@ namespace BungeoppangSim.Core
         {
             if (!enabled) return false;
             bool ok = TrySpawn();
-            if (ok && IsSpawning)
-                timer = UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval;
+            if (ok && IsSpawning) timer = NextInterval();
+            else if (!ok && IsSpawning) timer = Mathf.Min(timer, 0.5f); // 자리가 나면 바로 오게
             return ok;
         }
 
@@ -96,9 +96,12 @@ namespace BungeoppangSim.Core
 
             // 자리가 꽉 찼으면 잠깐 뒤 다시 확인
             timer = TrySpawn()
-                ? UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval
+                ? NextInterval()
                 : 0.5f;
         }
+
+        private float NextInterval() =>
+            UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval * GameModifiers.RushInterval;
 
         private bool TrySpawn()
         {

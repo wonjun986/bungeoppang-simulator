@@ -18,5 +18,10 @@ MonoBehaviour:
   autoStartFirstDay: 0
   demoDayLengthSeconds: 60
   demoDailyTargets: d0070000b80b0000a00f0000i
+  rushEnabled: 1
+  rushSeconds: 30
+  demoRushSeconds: 15
+  rushIntervalScale: 0.4
+  rushPriceBonus: 1.2
   presenterKeys: 1
   pauseWhenWindowInactive: 1

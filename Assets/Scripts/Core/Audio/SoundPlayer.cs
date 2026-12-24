@@ -20,6 +20,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private MoneyBox moneyBox;
         [SerializeField] private MoneyDropper moneyDropper;
         [SerializeField] private InteractionController input;
+        [SerializeField] private RushHour rush;
         [Tooltip("동시에 겹쳐 낼 수 있는 효과음 수")]
         [SerializeField] private int voices = 10;
 
@@ -70,6 +71,7 @@ namespace BungeoppangSim.Core
             if (spawner != null) spawner.CustomerArrived += OnCustomerArrived;
             if (moneyBox != null) moneyBox.Deposited += OnDeposited;
             if (moneyDropper != null) moneyDropper.MoneyDropped += OnMoneyDropped;
+            if (rush != null) rush.RushStarted += OnRushStarted;
             if (input != null)
             {
                 input.ToolChanged += OnToolChanged;
@@ -92,6 +94,7 @@ namespace BungeoppangSim.Core
             if (spawner != null) spawner.CustomerArrived -= OnCustomerArrived;
             if (moneyBox != null) moneyBox.Deposited -= OnDeposited;
             if (moneyDropper != null) moneyDropper.MoneyDropped -= OnMoneyDropped;
+            if (rush != null) rush.RushStarted -= OnRushStarted;
             if (input != null)
             {
                 input.ToolChanged -= OnToolChanged;
@@ -285,6 +288,7 @@ namespace BungeoppangSim.Core
         private void OnGameCleared(DayResult r) => Play(settings.gameCleared);
         private void OnGameOver(DayResult r) => Play(settings.gameOver);
         private void OnUpgradeChosen(UpgradeOption o) => Play(settings.upgradeChosen);
+        private void OnRushStarted() => Play(settings.rushStart);
 
         private void UpdateCountdown()
         {

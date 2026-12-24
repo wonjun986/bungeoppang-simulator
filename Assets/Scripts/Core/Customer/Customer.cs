@@ -80,7 +80,7 @@ namespace BungeoppangSim.Core
                 return false;
             }
 
-            int price = settings.PriceFor(b, moldSettings);
+            int price = settings.Round(settings.PriceFor(b, moldSettings) * GameModifiers.RushPrice); // 러시 타임 보너스
             BungeoppangData data = b.Data;
             Order.MarkServed(b.Filling);
             Paid += price;

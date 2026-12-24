@@ -119,6 +119,10 @@ namespace BungeoppangSim.Core
         [Tooltip("화면 버튼을 눌렀을 때")]
         public SoundCue uiClick = new SoundCue { pitchJitter = 0f };
 
+        [Header("이벤트")]
+        [Tooltip("러시 타임 시작")]
+        public SoundCue rushStart = new SoundCue { pitchJitter = 0f };
+
         [Header("배경 (반복 재생)")]
         [Tooltip("배경음악")]
         public SoundCue music = new SoundCue { pitchJitter = 0f };
