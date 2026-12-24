@@ -80,9 +80,11 @@ namespace BungeoppangSim.Core.EditorTools
 
         /// <summary>
         /// 툰 셰이더 재질. smoothness 0.3 이상이면 딱 떨어지는 하이라이트가 생김.
-        /// outline: 외곽선 두께 배율 (0 = 외곽선 없음. 바닥·창문·안쪽 면처럼 선이 거슬리는 곳)
+        /// outline: 외곽선 두께 배율 (0 = 외곽선 없음. 바닥·창문·안쪽 면처럼 선이 거슬리는 곳).
+        /// emission: 발광 세기 (발광 재질만)
         /// </summary>
-        public static Material Mat(string name, Color color, float smoothness = 0.15f, bool emissive = false, float outline = 1f)
+        public static Material Mat(string name, Color color, float smoothness = 0.15f, bool emissive = false, float outline = 1f,
+            float emission = 0.8f)
         {
             string path = $"{MaterialFolder}/{name}.mat";
             Shader toon = Shader.Find(ToonShaderName);
@@ -99,7 +101,8 @@ namespace BungeoppangSim.Core.EditorTools
             }
             mat.SetColor("_BaseColor", color);
             mat.SetFloat("_Smoothness", smoothness);
-            mat.SetColor("_EmissionColor", emissive ? color * 0.8f : Color.black);
+            // emission 1 이상이면 HDR: Bloom으로 빛 번짐 (전구)
+            mat.SetColor("_EmissionColor", emissive ? color * emission : Color.black);
             mat.SetFloat("_OutlineScale", emissive ? 0f : outline);
             mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(mat);

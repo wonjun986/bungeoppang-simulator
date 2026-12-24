@@ -69,11 +69,12 @@ namespace BungeoppangSim.Core.EditorTools
             var toonSettings = LoadOrCreate<ToonSettings>($"{DataFolder}/ToonSettings.asset");
             var soundSettings = LoadOrCreate<SoundSettings>($"{DataFolder}/SoundSettings.asset");
             var uiSettings = LoadOrCreate<GameUISettings>($"{DataFolder}/GameUISettings.asset");
+            var lightingSettings = LoadOrCreate<StallLightingSettings>($"{DataFolder}/StallLightingSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
             Money moneyPrefab = BuildMoneyPrefab(moneySettings);
-            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null || cameraSettings == null || toonSettings == null || soundSettings == null || uiSettings == null ||
+            if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null || cameraSettings == null || toonSettings == null || soundSettings == null || uiSettings == null || lightingSettings == null ||
                 bungeoppangPrefab == null || customerPrefab == null || moneyPrefab == null)
                 throw new System.InvalidOperationException("[게임 씬] 설정 에셋이나 붕어빵 프리팹을 불러오지 못했어요.");
             foreach (GameObject root in scene.GetRootGameObjects())
@@ -82,7 +83,7 @@ namespace BungeoppangSim.Core.EditorTools
             }
 
             Camera cam = SetupCameraAndLight(cameraSettings);
-            BuildEnvironment(toonSettings);
+            BuildEnvironment(toonSettings, lightingSettings, cam);
             MoneyBox moneyBox = BuildStall(moldSettings, cooling, bungeoppangPrefab);
             MoneyDropper dropper = BuildCustomers(customerSettings, customerPrefab, moneySettings, moneyBox, moneyPrefab);
             InteractionController input = BuildInput(cam);
@@ -124,13 +125,12 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(dotSo, "settings").objectReferenceValue = settings;
             dotSo.ApplyModifiedPropertiesWithoutUndo();
 
-            Light light = Object.FindAnyObjectByType<Light>();
-            if (light != null) light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            // 방향(달빛)·색은 StallLighting이 StallLightingSettings로 정함
             return cam;
         }
 
         // 거리(인도·차도·건너편 건물) + 포장마차 천막. 장식이라 Collider 없음
-        private static void BuildEnvironment(ToonSettings toonSettings)
+        private static void BuildEnvironment(ToonSettings toonSettings, StallLightingSettings lightingSettings, Camera cam)
         {
             Transform env = Empty("Environment", null, Vector3.zero);
             // 툰 셰이더 공통 수치(명암·외곽선)를 전역 값으로 넣는 컴포넌트
@@ -152,10 +152,12 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("Windows", env, L.BuildingWindows, L.Mat("Window", L.Window, emissive: true));
             L.Part("Doors", env, L.BuildingDoors, L.Mat("Door", L.Door));
             // 가로등: 길 건너편 인도, 팔이 차도 쪽(-Z)으로 나옴. 천막 처마 밑으로 보이는 높이
+            var streetLights = new System.Collections.Generic.List<Light>();
             foreach (float x in new[] { -4.2f, 4.2f })
             {
                 GameObject lamp = L.Part("StreetLamp", env, L.StreetLamp, PoleMat(), new Vector3(x, 0f, 11.4f));
-                L.Part("Glow", lamp.transform, L.StreetLampGlow, L.Mat("Bulb", L.Window, emissive: true));
+                L.Part("Glow", lamp.transform, L.StreetLampGlow, BulbMat());
+                streetLights.Add(PointLight("Light", lamp.transform, new Vector3(0f, 2.6f, -0.75f)));
             }
 
             // 포장마차 천막: 기둥 4개 + 박공 지붕 + 줄무늬 처마 + 전구
@@ -167,15 +169,29 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("Roof", tent, L.TentRoof, L.Mat("Tarp", L.Tarp));
             L.Part("ValanceA", tent, L.TentValance(false), L.Mat("Tarp", L.Tarp));
             L.Part("ValanceB", tent, L.TentValance(true), L.Mat("TarpLight", L.TarpLight));
-            Material bulb = L.Mat("Bulb", L.Window, emissive: true);
+            Material bulb = BulbMat();
+            var bulbLights = new System.Collections.Generic.List<Light>();
             foreach (float x in new[] { -2.8f, 0f, 2.8f })
             {
                 L.Part("Cord", tent, L.Rod6, pole, new Vector3(x, 2.83f, -0.45f), scale: new Vector3(0.015f, 0.4f, 0.015f));
                 L.Part("Bulb", tent, L.Sphere, bulb, new Vector3(x, 2.58f, -0.45f), scale: Vector3.one * 0.14f);
+                // 전구 빛: 전구 살짝 아래 (전구 자체가 그림자를 막지 않게)
+                bulbLights.Add(PointLight("Light", tent, new Vector3(x, 2.45f, -0.45f)));
             }
             // 천막은 그림자를 만들지 않음 (가판대 전체가 어두워지지 않게)
             foreach (Renderer r in tent.GetComponentsInChildren<Renderer>())
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            // 밤 조명: 달빛(씬의 Directional Light)·환경광·안개·밤하늘·전구·가로등 (수치는 StallLightingSettings)
+            var lighting = env.gameObject.AddComponent<StallLighting>();
+            var lso = new SerializedObject(lighting);
+            Prop(lso, "settings").objectReferenceValue = lightingSettings;
+            Prop(lso, "moon").objectReferenceValue = FindDirectionalLight();
+            Prop(lso, "cam").objectReferenceValue = cam;
+            SetArray(Prop(lso, "bulbs"), bulbLights);
+            SetArray(Prop(lso, "streetLamps"), streetLights);
+            lso.ApplyModifiedPropertiesWithoutUndo();
+            lighting.Apply();
         }
 
         // ---- 가판대 ----
@@ -555,6 +571,31 @@ namespace BungeoppangSim.Core.EditorTools
 
         // ---- 도우미 ----
         private static Material PoleMat() => L.Mat("Pole", L.Pole, 0.4f);
+        private static Material BulbMat() => L.Mat("Bulb", L.Window, emissive: true, emission: 2.6f);
+
+        private static Light PointLight(string name, Transform parent, Vector3 localPos)
+        {
+            Transform t = Empty(name, parent, localPos);
+            var l = t.gameObject.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.lightmapBakeType = LightmapBakeType.Realtime;
+            return l;
+        }
+
+        private static Light FindDirectionalLight()
+        {
+            foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+            {
+                if (l.type == LightType.Directional) return l;
+            }
+            return null;
+        }
+
+        private static void SetArray<T>(SerializedProperty prop, System.Collections.Generic.List<T> items) where T : Object
+        {
+            prop.arraySize = items.Count;
+            for (int i = 0; i < items.Count; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
 
         private static void SetTints(SerializedProperty prop, (GameObject[] parts, Color[] colors)[] groups)
         {

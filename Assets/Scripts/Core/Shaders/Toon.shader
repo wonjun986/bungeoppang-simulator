@@ -1,5 +1,6 @@
 // 붕어빵 시뮬레이터 툰 셰이더 (URP)
 // - 2단 명암: 메인 라이트 기준 밝은 면 / 그림자 면 (경계는 _ToonShadeThreshold, _ToonShadeSoftness)
+// - 추가 조명(전구·가로등 같은 점광원)도 같은 2단 명암으로 더함. Forward / Forward+ 둘 다 (T21)
 // - 외곽선: 메시를 법선 방향으로 부풀려 뒷면만 그리는 방식 (픽셀 단위 두께)
 //   로우폴리 메시는 면마다 법선이 달라 모서리가 갈라지므로, UV3(TEXCOORD3)에 넣어둔 부드러운 법선을 씀
 // - 공통 수치(명암 경계, 그림자 색, 외곽선 두께·색)는 전역 값: ToonLook 컴포넌트가 ToonSettings에서 넣어줌
@@ -51,6 +52,9 @@ Shader "BungeoppangSim/Toon"
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -107,6 +111,21 @@ Shader "BungeoppangSim/Toon"
                 half spotSize = lerp(0.999h, 0.96h, _Smoothness);
                 half spec = step(spotSize, ndoth) * band * saturate((_Smoothness - 0.25h) * 4.0h);
                 color += light.color * spec * _ToonHighlightStrength;
+
+                // 추가 조명 (전구·가로등): 같은 2단 명암 × 거리 감쇠
+                #if defined(_ADDITIONAL_LIGHTS) || USE_CLUSTER_LIGHT_LOOP
+                InputData inputData = (InputData)0;
+                inputData.positionWS = input.positionWS;
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                uint lightCount = GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(lightCount)
+                    Light al = GetAdditionalLight(lightIndex, input.positionWS, half4(1, 1, 1, 1));
+                    half alLit = dot(n, al.direction) * al.shadowAttenuation;
+                    half alBand = smoothstep(_ToonShadeThreshold - soft, _ToonShadeThreshold + soft, alLit);
+                    half3 alShade = lerp(_ToonShadowColor.rgb * 0.35h, half3(1, 1, 1), alBand);
+                    color += base * al.color * al.distanceAttenuation * alShade;
+                LIGHT_LOOP_END
+                #endif
 
                 color += _EmissionColor.rgb;
                 color = MixFog(color, input.fogFactor);
