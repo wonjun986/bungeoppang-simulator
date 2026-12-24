@@ -115,6 +115,7 @@ namespace BungeoppangSim.Core
             Line($"만족한 손님 {last.happyCustomers}명  ·  화나서 간 손님 {last.angryCustomers}명", 28, s.cardText);
             if (last.uncollectedLost > 0)
                 Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}은 사라졌어요", 26, s.bad);
+            ReputationToday();
 
             int next = last.day + 1;
             bool snowNext = ui.Weather != null && ui.Weather.IsSnowDay(next);
@@ -144,6 +145,7 @@ namespace BungeoppangSim.Core
             Spacer(4f);
             Line($"총 매출 <b>{UIKit.Won(totalSales)}</b>", 40, s.cardText);
             Line($"만족한 손님 {totalHappy}명  ·  화나서 간 손님 {totalAngry}명", 28, s.cardText);
+            ReputationRating();
             Spacer(10f);
             ButtonRow(("처음부터 다시", s.accent, () => ui.DayManager.RestartGame()));
         }
@@ -160,6 +162,7 @@ namespace BungeoppangSim.Core
                 if (last.uncollectedLost > 0)
                     Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}이 아까워요", 26, s.bad);
             }
+            ReputationRating();
             Spacer(10f);
             ButtonRow(("처음부터 다시", s.accent, () => ui.DayManager.RestartGame()));
         }
@@ -185,6 +188,56 @@ namespace BungeoppangSim.Core
             if (ui.Presenter != null && ui.Presenter.Enabled)
                 Line("발표자 단축키  F1 오늘 장사 끝내기 · F2 오늘 목표 채우기 · F4 손님 부르기 · F5 까다로운 손님 · F6 특이 주문" +
                      (s.allowMoldDebug ? " · F3 틀 디버그 표시" : ""), 22, s.cardText * 0.7f);
+        }
+
+        // ---- 평판 ----
+        /// <summary>하루 결과: 오늘 평판 변화 + 내일 손님·팁</summary>
+        private void ReputationToday()
+        {
+            Reputation rep = ui.Reputation;
+            if (rep == null) return;
+            int change = Mathf.RoundToInt(rep.TodayChange);
+            string changeText = change > 0 ? $"<color=#{Hex(s.good)}>+{change}</color>" : change < 0 ? $"<color=#{Hex(s.bad)}>{change}</color>" : "±0";
+            Line($"평판 {UIKit.Stars(rep.Stars, s.accent, s.cardText * 0.3f)}  <b>{Mathf.RoundToInt(rep.Value)}</b>점 ({changeText})  ·  {rep.Title}", 30, s.cardText);
+
+            int customers = Mathf.RoundToInt((1f / Mathf.Max(0.05f, rep.NextIntervalScale) - 1f) * 100f);
+            float tip = rep.NextTipScale;
+            if (customers == 0 && Mathf.Abs(tip - 1f) < 0.01f) return;
+            string effect = customers > 0 ? $"내일은 소문이 나서 손님 +{customers}%" : customers < 0 ? $"내일은 손님 {customers}%" : "내일 손님은 그대로";
+            effect += $"  ·  팁 ×{tip:0.0#}";
+            Line(effect, 26, customers >= 0 ? s.good : s.bad);
+        }
+
+        /// <summary>엔딩: 별점 + 칭호 + 항목별 막대 (게임 전체 기록)</summary>
+        private void ReputationRating()
+        {
+            Reputation rep = ui.Reputation;
+            if (rep == null) return;
+            Spacer(4f);
+            Line(UIKit.Stars(rep.Stars, s.accent, s.cardText * 0.25f), 64, s.cardText);
+            Line($"<b>{rep.Title}</b>  <size=26>평판 {Mathf.RoundToInt(rep.Value)}점</size>", 34, s.accent);
+            StatRow("손님 만족", rep.Satisfaction01, $"{rep.HappyCustomers}명 만족 · {rep.AngryCustomers}명 화남");
+            StatRow("붕어빵 품질", rep.Quality01, $"붕어빵 {rep.BreadsJudged}개");
+            StatRow("특별 손님", rep.Special01, $"{rep.SpecialCustomers}명 중 {rep.SpecialSatisfied}명 만족");
+        }
+
+        /// <summary>이름 + 막대 + 비율 한 줄 (value가 음수면 "없었어요")</summary>
+        private void StatRow(string label, float value, string detail)
+        {
+            RectTransform row = UIKit.Rect(label, card);
+            UIKit.Row(row.gameObject, 18f, expandWidth: false);
+            row.Layout(preferredHeight: 36f);
+
+            UIKit.Label(row, "Label", label, 28, s.cardText, TextAnchor.MiddleRight, FontStyle.Bold).Layout(preferredWidth: 180f);
+
+            RectTransform holder = UIKit.Rect("Bar", row);
+            holder.Layout(preferredWidth: 360f);
+            Image fill = UIKit.Bar(holder, "Back", s.barBack * 0.6f, value >= 0.7f ? s.good : value >= 0.4f ? s.accent : s.bad);
+            ((RectTransform)fill.transform.parent).Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(360f, 20f));
+            UIKit.SetFill(fill, Mathf.Max(0f, value));
+
+            string text = value < 0f ? "없었어요" : $"<b>{Mathf.RoundToInt(value * 100f)}%</b>  <size=22>{detail}</size>";
+            UIKit.Label(row, "Value", text, 26, s.cardText, TextAnchor.MiddleLeft).Layout(preferredWidth: 330f);
         }
 
         // ---- 조각 ----

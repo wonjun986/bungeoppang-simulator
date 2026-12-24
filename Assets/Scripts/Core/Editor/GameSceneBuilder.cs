@@ -71,6 +71,7 @@ namespace BungeoppangSim.Core.EditorTools
             var uiSettings = LoadOrCreate<GameUISettings>($"{DataFolder}/GameUISettings.asset");
             var lightingSettings = LoadOrCreate<StallLightingSettings>($"{DataFolder}/StallLightingSettings.asset");
             var effectSettings = LoadOrCreate<EffectSettings>($"{DataFolder}/EffectSettings.asset");
+            var reputationSettings = LoadOrCreate<ReputationSettings>($"{DataFolder}/ReputationSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
@@ -98,13 +99,14 @@ namespace BungeoppangSim.Core.EditorTools
             FlipCombo combo = AddFlipCombo(day, moneyBox);
             Weather weather = AddWeather(day);
             NewMenu newMenu = AddNewMenu(day, spawner);
+            Reputation reputation = AddReputation(reputationSettings, day, spawner);
             SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo, weather, newMenu,
                 cam.GetComponent<FirstPersonCamera>());
             BuildEffects(effectSettings, moneyBox, dropper, weather);
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>());
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -638,7 +640,8 @@ namespace BungeoppangSim.Core.EditorTools
         /// <summary>HUD·타이틀·결과·업그레이드·엔딩 화면. Canvas는 Play 때 GameUI가 코드로 만듦</summary>
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
-            CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu)
+            CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu,
+            Reputation reputation)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -659,7 +662,20 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "combo").objectReferenceValue = combo;
             Prop(so, "weather").objectReferenceValue = weather;
             Prop(so, "newMenu").objectReferenceValue = newMenu;
+            Prop(so, "reputation").objectReferenceValue = reputation;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>평판: 하루 진행(Game)에 붙임</summary>
+        private static Reputation AddReputation(ReputationSettings settings, DayManager day, CustomerSpawner spawner)
+        {
+            var reputation = day.gameObject.AddComponent<Reputation>();
+            var so = new SerializedObject(reputation);
+            Prop(so, "settings").objectReferenceValue = settings;
+            Prop(so, "dayManager").objectReferenceValue = day;
+            Prop(so, "spawner").objectReferenceValue = spawner;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return reputation;
         }
 
         /// <summary>새 메뉴 (고구마): 하루 진행(Game)에 붙이고 고구마 통을 연결</summary>

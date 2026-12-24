@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94876c2b5689fe94d980423eca964661, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.ReputationSettings
+  reputationEnabled: 1
+  startValue: 50
+  neutralValue: 50
+  happyCustomer: 1
+  angryCustomer: -3
+  breadPerfect: 0.3
+  breadOkay: 0
+  breadCold: -0.5
+  breadBad: -1.5
+  requestMet: 0.5
+  pickyHappyBonus: 1
+  pickyReject: -1
+  qualityPerfect: 1
+  qualityOkay: 0.6
+  qualityCold: 0.3
+  qualityBad: 0
+  intervalAtBest: 0.8
+  intervalAtWorst: 1.25
+  tipAtBest: 1.5
+  tipAtWorst: 0.5
+  titles:
+  - "\uC190\uB2D8\uC774 \uD53C\uD574 \uAC00\uB294 \uD3EC\uC7A5\uB9C8\uCC28"
+  - "\uC544\uC9C1\uC740 \uC11C\uD230 \uD3EC\uC7A5\uB9C8\uCC28"
+  - "\uD3C9\uBC94\uD55C \uB3D9\uB124 \uD3EC\uC7A5\uB9C8\uCC28"
+  - "\uB3D9\uB124 \uBA85\uBB3C \uBD95\uC5B4\uBE75\uC9D1"
+  - "\uC904 \uC11C\uC11C \uBA39\uB294 \uC804\uC124\uC758 \uBD95\uC5B4\uBE75\uC9D1"

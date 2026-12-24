@@ -2,6 +2,15 @@ using UnityEngine;
 
 namespace BungeoppangSim.Core
 {
+    /// <summary>손님이 받은 붕어빵 품질 (평판에 씀, CustomerSettings.QualityOf)</summary>
+    public enum BreadQuality
+    {
+        Perfect, // 앞뒤 딱 좋음 (또는 특이 주문대로)
+        Okay,    // 조금 탐·넘침
+        Cold,    // 식음
+        Bad      // 덜 익음·탐
+    }
+
     /// <summary>특이 주문 (손님 한 명의 모든 붕어빵에 해당)</summary>
     public enum SpecialRequest
     {

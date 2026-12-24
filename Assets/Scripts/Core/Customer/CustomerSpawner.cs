@@ -113,7 +113,8 @@ namespace BungeoppangSim.Core
         }
 
         private float NextInterval() =>
-            UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval * GameModifiers.RushInterval * GameModifiers.WeatherInterval;
+            UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval * GameModifiers.RushInterval * GameModifiers.WeatherInterval *
+            GameModifiers.ReputationInterval;
 
         /// <summary>자리에 진상 손님이 있음</summary>
         public bool HasPickyCustomer

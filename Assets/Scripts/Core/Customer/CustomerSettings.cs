@@ -107,6 +107,18 @@ namespace BungeoppangSim.Core
         public bool PickyAllowedOn(int day) => pickyEnabled && day >= pickyFromDay;
 
         /// <summary>진상 손님이 받는 붕어빵인지: 덜 익거나 탄 면이 있으면 안 받음, 식은 것도 (pickyRejectsCold)</summary>
+        /// <summary>받은 붕어빵 품질 (평판). 특이 주문대로면 딱 좋음으로 침</summary>
+        public BreadQuality QualityOf(Bungeoppang b, MoldSettings mold, SpecialRequest request)
+        {
+            if (request != SpecialRequest.None && MeetsRequest(request, b, mold)) return BreadQuality.Perfect;
+            CookLevel front = mold.GetCookLevel(b.FrontDoneness), back = mold.GetCookLevel(b.BackDoneness);
+            if (front == CookLevel.Undercooked || front == CookLevel.Burnt || back == CookLevel.Undercooked || back == CookLevel.Burnt)
+                return BreadQuality.Bad;
+            if (b.IsCold) return BreadQuality.Cold;
+            if (front == CookLevel.Perfect && back == CookLevel.Perfect && !b.Overflowed) return BreadQuality.Perfect;
+            return BreadQuality.Okay;
+        }
+
         public bool PickyAccepts(Bungeoppang b, MoldSettings mold)
         {
             CookLevel front = mold.GetCookLevel(b.FrontDoneness), back = mold.GetCookLevel(b.BackDoneness);

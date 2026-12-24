@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>평판이 바뀐 까닭</summary>
+    public enum ReputationReason
+    {
+        HappyCustomer,
+        AngryCustomer,
+        Bread,
+        SpecialRequest,
+        PickyHappy,
+        PickyReject
+    }
+
+    /// <summary>
+    /// 가게 평판 (0~100, 별 1~5개). 게임 내내 쌓임 (새 게임 = 씬을 다시 불러오면 처음부터).
+    /// - 손님 만족: 만족해서 감 +, 화나서 감 −
+    /// - 붕어빵 품질: 손님에게 줄 때마다 딱 좋음 +, 식음·덜 익음·탐 −
+    /// - 특별 손님: 특이 주문대로 줌 +, 진상 손님 만족 +, 진상 손님 거절 −
+    /// 하루가 시작될 때 지금 평판으로 그날 손님 등장 간격·팁 배율을 정함 (GameModifiers.ReputationInterval / ReputationTip).
+    /// 엔딩 별점 항목(손님 만족·붕어빵 품질·특별 손님)은 게임 전체 기록. 수치는 ReputationSettings
+    /// </summary>
+    public class Reputation : MonoBehaviour
+    {
+        [SerializeField] private ReputationSettings settings;
+        [SerializeField] private DayManager dayManager;
+        [SerializeField] private CustomerSpawner spawner;
+
+        public ReputationSettings Settings => settings;
+        /// <summary>지금 평판 (0~100)</summary>
+        public float Value { get; private set; }
+        /// <summary>별 1~5개</summary>
+        public int Stars => settings != null ? settings.StarsFor(Value) : 3;
+        /// <summary>별에 맞는 칭호 ("동네 명물 붕어빵집" 등)</summary>
+        public string Title => settings != null ? settings.TitleFor(Stars) : "";
+        /// <summary>오늘 장사를 시작할 때 평판</summary>
+        public float DayStartValue { get; private set; }
+        /// <summary>오늘 바뀐 만큼</summary>
+        public float TodayChange => Value - DayStartValue;
+        /// <summary>지금 평판이면 내일 손님 등장 간격 배율 (작을수록 자주)</summary>
+        public float NextIntervalScale => settings != null ? settings.IntervalFor(Value) : 1f;
+        /// <summary>지금 평판이면 내일 팁 배율</summary>
+        public float NextTipScale => settings != null ? settings.TipFor(Value) : 1f;
+
+        // ---- 게임 전체 기록 (엔딩 별점 항목) ----
+        public int HappyCustomers { get; private set; }
+        public int AngryCustomers { get; private set; }
+        /// <summary>품질을 잰 붕어빵 수 (준 것 + 진상 손님이 거절한 것)</summary>
+        public int BreadsJudged { get; private set; }
+        public float QualityPoints { get; private set; }
+        /// <summary>특별 손님(진상 손님·특이 주문 손님) 수 / 그중 만족시킨 수</summary>
+        public int SpecialCustomers { get; private set; }
+        public int SpecialSatisfied { get; private set; }
+
+        /// <summary>손님 만족 비율 0~1 (손님이 없었으면 -1)</summary>
+        public float Satisfaction01 => HappyCustomers + AngryCustomers > 0 ? (float)HappyCustomers / (HappyCustomers + AngryCustomers) : -1f;
+        /// <summary>붕어빵 품질 0~1 (없었으면 -1)</summary>
+        public float Quality01 => BreadsJudged > 0 ? QualityPoints / BreadsJudged : -1f;
+        /// <summary>특별 손님 만족 비율 0~1 (못 만났으면 -1)</summary>
+        public float Special01 => SpecialCustomers > 0 ? (float)SpecialSatisfied / SpecialCustomers : -1f;
+
+        /// <summary>평판이 바뀜 (바뀐 만큼, 까닭)</summary>
+        public event Action<float, ReputationReason> Changed;
+        /// <summary>별 수가 바뀜 (전, 후)</summary>
+        public event Action<int, int> StarsChanged;
+
+        private readonly HashSet<Customer> requestMet = new HashSet<Customer>();
+
+        private void Awake()
+        {
+            if (settings == null || dayManager == null || spawner == null)
+            {
+                Debug.LogError($"[Reputation] {name}: 설정·DayManager·CustomerSpawner 중 연결 안 된 것이 있습니다.", this);
+                enabled = false;
+                return;
+            }
+            Value = DayStartValue = Mathf.Clamp(settings.startValue, 0f, 100f);
+        }
+
+        private void OnEnable()
+        {
+            if (settings == null || dayManager == null || spawner == null) return;
+            dayManager.DayStarted += OnDayStarted;
+            spawner.CustomerArrived += OnArrived;
+            spawner.CustomerLeft += OnLeft;
+        }
+
+        private void OnDisable()
+        {
+            if (dayManager != null) dayManager.DayStarted -= OnDayStarted;
+            if (spawner != null)
+            {
+                spawner.CustomerArrived -= OnArrived;
+                spawner.CustomerLeft -= OnLeft;
+            }
+            GameModifiers.ReputationInterval = 1f;
+            GameModifiers.ReputationTip = 1f;
+        }
+
+        private void OnDayStarted(int day, int target)
+        {
+            DayStartValue = Value;
+            GameModifiers.ReputationInterval = Mathf.Max(0.05f, settings.IntervalFor(Value));
+            GameModifiers.ReputationTip = Mathf.Max(0f, settings.TipFor(Value));
+        }
+
+        private void OnArrived(Customer c)
+        {
+            c.Served += OnServed;
+            c.Rejected += OnRejected;
+            c.RequestMet += OnRequestMet;
+        }
+
+        private void OnServed(Customer c, BungeoppangData data, int price)
+        {
+            BreadQuality q = c.LastServedQuality;
+            BreadsJudged++;
+            QualityPoints += settings.PointsFor(q);
+            Add(settings.DeltaFor(q), ReputationReason.Bread);
+        }
+
+        private void OnRejected(Customer c, Bungeoppang b)
+        {
+            if (c.LastRejectReason != RejectReason.BadQuality) return; // 주문에 없는 속은 품질과 상관없음
+            BreadsJudged++;
+            QualityPoints += settings.qualityBad;
+            Add(settings.pickyReject, ReputationReason.PickyReject);
+        }
+
+        private void OnRequestMet(Customer c, BungeoppangData data, int price)
+        {
+            requestMet.Add(c);
+            Add(settings.requestMet, ReputationReason.SpecialRequest);
+        }
+
+        private void OnLeft(Customer c, CustomerResult result)
+        {
+            c.Served -= OnServed;
+            c.Rejected -= OnRejected;
+            c.RequestMet -= OnRequestMet;
+            bool met = requestMet.Remove(c);
+            if (result == null || result.dismissed) return; // 발표자 단축키로 보낸 손님은 안 셈
+
+            bool special = c.IsPicky || c.Request != SpecialRequest.None;
+            if (result.completed)
+            {
+                HappyCustomers++;
+                Add(settings.happyCustomer + (c.IsPicky ? settings.pickyHappyBonus : 0f),
+                    c.IsPicky ? ReputationReason.PickyHappy : ReputationReason.HappyCustomer);
+            }
+            else
+            {
+                AngryCustomers++;
+                Add(settings.angryCustomer, ReputationReason.AngryCustomer);
+            }
+
+            if (special)
+            {
+                SpecialCustomers++;
+                // 진상 손님은 만족해서 가면, 특이 주문 손님은 주문대로 하나라도 받고 만족해서 가면
+                if (result.completed && (c.IsPicky || met)) SpecialSatisfied++;
+            }
+        }
+
+        private void Add(float delta, ReputationReason reason)
+        {
+            if (!settings.reputationEnabled || Mathf.Approximately(delta, 0f)) return;
+            int before = Stars;
+            float old = Value;
+            Value = Mathf.Clamp(Value + delta, 0f, 100f);
+            if (Mathf.Approximately(old, Value)) return;
+            Changed?.Invoke(Value - old, reason);
+            int after = Stars;
+            if (after != before) StarsChanged?.Invoke(before, after);
+        }
+    }
+}

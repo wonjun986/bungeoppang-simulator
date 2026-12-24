@@ -45,6 +45,8 @@ namespace BungeoppangSim.Core
         public RejectReason LastRejectReason { get; private set; }
         /// <summary>주문을 바꾼 적 있음 (진상 손님은 한 번만 바꿈)</summary>
         public bool OrderWasChanged { get; private set; }
+        /// <summary>마지막으로 받은 붕어빵 품질 (Served 이벤트 때 읽으면 그 붕어빵)</summary>
+        public BreadQuality LastServedQuality { get; private set; }
 
         public event Action<Customer> OrderPlaced;
         /// <summary>(손님, 받은 붕어빵 결과, 그 붕어빵 가격)</summary>
@@ -126,6 +128,7 @@ namespace BungeoppangSim.Core
             }
 
             bool met = Request != SpecialRequest.None && settings.MeetsRequest(Request, b, moldSettings);
+            LastServedQuality = settings.QualityOf(b, moldSettings, Request);
             int price = settings.Round(settings.PriceFor(b, moldSettings, Request) * GameModifiers.RushPrice); // 러시 타임 보너스
             BungeoppangData data = b.Data;
             Order.MarkServed(b.Filling);
@@ -148,7 +151,7 @@ namespace BungeoppangSim.Core
         {
             State = CustomerState.Leaving;
             int tip = completed && Patience >= settings.tipPatienceThreshold
-                ? settings.Round(Paid * settings.tipRate * (IsPicky ? settings.pickyTipScale : 1f))
+                ? settings.Round(Paid * settings.tipRate * (IsPicky ? settings.pickyTipScale : 1f) * GameModifiers.ReputationTip) // 평판
                 : 0;
 
             Result = new CustomerResult
