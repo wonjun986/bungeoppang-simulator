@@ -9,6 +9,7 @@ namespace BungeoppangSim.Core
     /// - 시간: Time.timeScale = 0 → 굽기·식기·인내심·영업 시간이 전부 멈춤 (각 시스템이 Time.deltaTime을 써서)
     /// - 소리: AudioListener.pause (버튼 소리만 예외, SoundPlayer.PlayUiClick)
     /// - 조작: 시점 회전을 끄면 커서가 풀리고 InteractionController가 들고 있던 것·붓던 것을 취소함
+    /// - 장사 중에 창이 비활성화되면(Alt+Tab 등) 자동으로 일시정지 (DaySettings.pauseWhenWindowInactive). 돌아와도 자동으로 풀리지 않음
     /// 이 컴포넌트가 있으면 Esc는 "커서 풀기" 대신 일시정지 (FirstPersonCamera.EscapeReleasesCursor = false).
     /// 일시정지 화면은 GameUI(ScreenView)가 IsPaused를 보고 그림.
     /// </summary>
@@ -44,6 +45,13 @@ namespace BungeoppangSim.Core
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
             if (IsPaused) Resume();
             else Pause();
+        }
+
+        // 창이 비활성화됨 (Alt+Tab, 다른 창 클릭). 돌아왔을 때 갑자기 흘러가지 않게 멈춘 채로 둠
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus && dayManager != null && dayManager.Settings != null && dayManager.Settings.pauseWhenWindowInactive)
+                Pause();
         }
 
         private void OnDisable()
