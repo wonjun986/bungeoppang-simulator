@@ -7,6 +7,7 @@ namespace BungeoppangSim.Core
     /// <summary>
     /// 손님의 시각 표현. Customer의 getter만 읽음.
     /// - 외투 색이 인내심에 따라 파랑 → 빨강, 떠날 때 다 받았으면 초록, 못 받았으면 빨강
+    /// - 진상 손님: 웃는 입 대신 뾰로통한 입, 머리 옆에 화남 표시(두근두근 커졌다 작아짐)
     /// - (선택) orderAnchor·patienceBar를 연결하면 3D 주문 아이콘·인내심 막대도 그림 (예전 임시 표시).
     ///   지금 프리팹은 연결 안 함: 주문 말풍선·인내심은 GameUI(WorldMarkersView)가 화면에 그림 (T19)
     /// </summary>
@@ -27,6 +28,12 @@ namespace BungeoppangSim.Core
         [SerializeField] private Transform orderAnchor;
         [SerializeField] private Transform patienceBar;
         [SerializeField] private Renderer patienceBarRenderer;
+        [Header("표정 (없어도 됨)")]
+        [SerializeField] private GameObject smile;
+        [Tooltip("진상 손님일 때 웃는 입 대신")]
+        [SerializeField] private GameObject frown;
+        [Tooltip("진상 손님 화남 표시 (기다리는 동안, 화나서 떠날 때)")]
+        [SerializeField] private Transform angerMark;
 
         [Header("색")]
         [SerializeField] private Color calmColor = new Color(0.6f, 0.75f, 0.95f);
@@ -52,12 +59,21 @@ namespace BungeoppangSim.Core
         private readonly List<Icon> icons = new List<Icon>();
         private bool iconsBuilt;
         private Vector3 barBaseScale;
+        private Vector3 angerBaseScale = Vector3.one;
+        private Vector3 angerPivot;
         private MaterialPropertyBlock block;
 
         private void Awake()
         {
             if (customer == null) customer = GetComponentInParent<Customer>();
             if (patienceBar != null) barBaseScale = patienceBar.localScale;
+            if (angerMark != null)
+            {
+                angerBaseScale = angerMark.localScale;
+                // 메시가 머리 옆에 있어서, 그 자리를 중심으로 커졌다 작아지게
+                var mf = angerMark.GetComponent<MeshFilter>();
+                angerPivot = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.center : Vector3.zero;
+            }
             block = new MaterialPropertyBlock();
             ApplyRandomTints();
         }
@@ -83,6 +99,24 @@ namespace BungeoppangSim.Core
 
             UpdateIcons();
             UpdateColors();
+            UpdateFace();
+        }
+
+        private void UpdateFace()
+        {
+            bool picky = customer.IsPicky;
+            if (smile != null && smile.activeSelf == picky) smile.SetActive(!picky);
+            if (frown != null && frown.activeSelf != picky) frown.SetActive(picky);
+            if (angerMark == null) return;
+            bool angry = picky && (customer.State == CustomerState.Waiting ||
+                                   (customer.Result != null && !customer.Result.completed && !customer.Result.dismissed));
+            if (angerMark.gameObject.activeSelf != angry) angerMark.gameObject.SetActive(angry);
+            if (!angry) return;
+            // 인내심이 줄수록 빨리 두근거림
+            float speed = Mathf.Lerp(9f, 4f, customer.Patience);
+            float k = 1f + 0.18f * Mathf.Abs(Mathf.Sin(Time.time * speed));
+            angerMark.localScale = angerBaseScale * k;
+            angerMark.localPosition = angerPivot * (1f - k); // 메시 가운데(angerPivot)가 제자리에 있게
         }
 
         private void BuildIcons()

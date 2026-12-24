@@ -27,6 +27,24 @@ namespace BungeoppangSim.Core
             served[(int)f]++;
         }
 
+        /// <summary>
+        /// 아직 안 받은 것 하나를 다른 속으로 바꿈 (진상 손님). 바꿨으면 true, from → to.
+        /// 남은 게 있는 속 중에서 무작위로 고름.
+        /// </summary>
+        internal bool ChangeOne(out FillingType from, out FillingType to)
+        {
+            bool red = Remaining(FillingType.RedBean) > 0, custard = Remaining(FillingType.Custard) > 0;
+            from = to = FillingType.None;
+            if (!red && !custard) return false;
+            from = red && custard
+                ? (Random.value < 0.5f ? FillingType.RedBean : FillingType.Custard)
+                : (red ? FillingType.RedBean : FillingType.Custard);
+            to = from == FillingType.RedBean ? FillingType.Custard : FillingType.RedBean;
+            requested[(int)from]--;
+            requested[(int)to]++;
+            return true;
+        }
+
         /// <summary>min~max개를 팥·슈크림 무작위로 섞어서 주문</summary>
         public static Order CreateRandom(int min, int max)
         {

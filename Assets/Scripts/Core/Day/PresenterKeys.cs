@@ -9,6 +9,7 @@ namespace BungeoppangSim.Core
     /// - F1: 오늘 장사 바로 끝내기 (영업 시간 0 + 남은 손님 보내기 → 돈 챙길 시간 뒤 결과 화면)
     /// - F2: 오늘 목표 매출 채우기 (모자란 만큼 돈통에 바로 넣음)
     /// - F4: 빈자리에 손님 바로 부르기
+    /// - F5: 빈자리에 진상 손님 바로 부르기
     /// 게임 조작은 마우스만이라 키보드 단축키는 화면에 크게 안내하지 않음 (일시정지 화면에 작게).
     /// DaySettings.presenterKeys로 끔.
     /// </summary>
@@ -45,6 +46,7 @@ namespace BungeoppangSim.Core
             if (keyboard.f1Key.wasPressedThisFrame) EndDayNow();
             if (keyboard.f2Key.wasPressedThisFrame) FillTarget();
             if (keyboard.f4Key.wasPressedThisFrame) CallCustomer();
+            if (keyboard.f5Key.wasPressedThisFrame) CallPickyCustomer();
         }
 
         /// <summary>F1: 영업 시간을 끝내고 남은 손님을 보냄</summary>
@@ -73,6 +75,13 @@ namespace BungeoppangSim.Core
         {
             bool ok = dayManager.Phase == GamePhase.Open && spawner.SpawnNow();
             Used?.Invoke(ok ? "발표자: 손님 부르기" : "발표자: 빈자리가 없어요");
+        }
+
+        /// <summary>F5: 빈자리에 진상 손님을 바로 부름</summary>
+        public void CallPickyCustomer()
+        {
+            bool ok = dayManager.Phase == GamePhase.Open && spawner.SpawnNow(true);
+            Used?.Invoke(ok ? "발표자: 까다로운 손님 부르기" : "발표자: 빈자리가 없어요");
         }
     }
 }

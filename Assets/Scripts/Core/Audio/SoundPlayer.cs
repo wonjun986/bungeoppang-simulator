@@ -254,17 +254,22 @@ namespace BungeoppangSim.Core
         {
             c.Served += OnServed;
             c.Rejected += OnCustomerRejected;
+            c.OrderChanged += OnOrderChanged;
             c.Left += OnCustomerLeft;
             Play(settings.customerArrive);
         }
 
         private void OnServed(Customer c, BungeoppangData data, int price) => Play(settings.serve);
-        private void OnCustomerRejected(Customer c, Bungeoppang b) => Play(settings.customerReject);
+        private void OnCustomerRejected(Customer c, Bungeoppang b) =>
+            Play(c.LastRejectReason == RejectReason.BadQuality && settings.pickyComplain.HasClip ? settings.pickyComplain : settings.customerReject);
+
+        private void OnOrderChanged(Customer c, FillingType from, FillingType to) => Play(settings.pickyComplain);
 
         private void OnCustomerLeft(Customer c, CustomerResult result)
         {
             c.Served -= OnServed;
             c.Rejected -= OnCustomerRejected;
+            c.OrderChanged -= OnOrderChanged;
             c.Left -= OnCustomerLeft;
             if (result != null && result.dismissed) return; // 발표자가 보낸 손님은 소리 없이
             Play(result != null && result.completed ? settings.customerHappy : settings.customerAngry);

@@ -114,7 +114,7 @@ namespace BungeoppangSim.Core
             moneyBox.ResetTotal();
             TimeRemaining = DayLengthSeconds;
             input.InputEnabled = true;
-            spawner.StartSpawning();
+            spawner.StartSpawning(Day);
             SetPhase(GamePhase.Open);
             DayStarted?.Invoke(Day, TodayTarget);
             return true;

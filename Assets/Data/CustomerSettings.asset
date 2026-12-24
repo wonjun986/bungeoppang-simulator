@@ -29,3 +29,10 @@ MonoBehaviour:
   overflowMultiplier: 0.9
   tipPatienceThreshold: 0.5
   tipRate: 0.1
+  pickyEnabled: 1
+  pickyFromDay: 2
+  pickyChance: 0.2
+  pickyPatienceScale: 0.65
+  pickyChangeAt: 0.6
+  pickyRejectsCold: 1
+  pickyTipScale: 2
