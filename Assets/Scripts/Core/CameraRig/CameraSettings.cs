@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace BungeoppangSim.Core
@@ -25,6 +26,20 @@ namespace BungeoppangSim.Core
         [Tooltip("회전 부드러움 (클수록 빠르게 따라감, 0이면 즉시)")]
         public float smoothing = 30f;
 
+        [Header("시점 전환 (휠 앞으로·오른쪽 클릭: 보는 쪽으로 가까이 / 휠 뒤로·다시 오른쪽 클릭: 전체 보기)")]
+        public bool viewSwitchEnabled = true;
+        [Tooltip("가까이 보기 자리. 조준점이 가리키는 가판대 x 위치로 고름")]
+        public CloseView[] closeViews =
+        {
+            new CloseView { name = "보온통", eye = new Vector3(-2.5f, 1.35f, -1.9f), lookAt = new Vector3(-3.7f, 0.15f, 0f), minX = -100f, maxX = -2.75f },
+            new CloseView { name = "틀 앞", eye = new Vector3(0f, 1.35f, -1.75f), lookAt = new Vector3(0f, 0f, 0.1f), minX = -2.75f, maxX = 2.75f },
+            new CloseView { name = "재료·돈통", eye = new Vector3(2.5f, 1.35f, -1.9f), lookAt = new Vector3(3.7f, 0.1f, 0f), minX = 2.75f, maxX = 100f },
+        };
+        [Tooltip("자리 옮기는 부드러움 (클수록 빠름, 0이면 즉시)")]
+        public float viewMoveSmoothing = 7f;
+        [Tooltip("조준점이 가리키는 곳을 이 높이(가판대 윗면 근처)에서 잼")]
+        public float viewPickHeight = 0.1f;
+
         [Header("조준점 (화면 가운데)")]
         [Tooltip("지름 (픽셀)")]
         public float aimDotSize = 10f;
@@ -35,5 +50,27 @@ namespace BungeoppangSim.Core
         public float aimDotHoverScale = 1.5f;
         [Tooltip("테두리 색 (밝은 배경에서도 보이게)")]
         public Color aimDotOutline = new Color(0f, 0f, 0f, 0.6f);
+
+        /// <summary>조준점이 가리키는 가판대 x로 고를 가까이 보기 번호 (-1 = 없음)</summary>
+        public int PickView(float x)
+        {
+            if (closeViews == null) return -1;
+            for (int i = 0; i < closeViews.Length; i++)
+                if (x >= closeViews[i].minX && x <= closeViews[i].maxX) return i;
+            return -1;
+        }
+    }
+
+    /// <summary>가까이 보기 자리 하나 (눈 위치 + 처음 볼 곳)</summary>
+    [Serializable]
+    public class CloseView
+    {
+        public string name = "틀 앞";
+        [Tooltip("눈 위치")]
+        public Vector3 eye;
+        [Tooltip("옮긴 뒤 처음 바라볼 곳")]
+        public Vector3 lookAt;
+        [Tooltip("조준점이 가리키는 가판대 x가 이 범위면 이 자리로")]
+        public float minX, maxX;
     }
 }
