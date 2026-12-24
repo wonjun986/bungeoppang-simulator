@@ -104,6 +104,60 @@ namespace BungeoppangSim.Core.EditorTools
             return Loft(sections, sides, center, false, false);
         }
 
+        /// <summary>
+        /// 두 점 a → b를 잇는 가는 막대(사각 단면). up 방향으로 height, 옆으로 width.
+        /// 철망·무늬 선·손잡이 등. a와 b가 같으면 아무것도 안 만듦
+        /// </summary>
+        public LowPolyMesh Bar(Vector3 a, Vector3 b, float width, float height, Vector3? upHint = null)
+        {
+            Vector3 dir = b - a;
+            if (dir.sqrMagnitude < 1e-10f) return this;
+            Vector3 up0 = upHint ?? Vector3.up;
+            Vector3 side = Vector3.Cross(up0, dir).normalized;
+            if (side.sqrMagnitude < 0.5f) side = Vector3.Cross(Vector3.forward, dir).normalized;
+            Vector3 up = Vector3.Cross(dir, side).normalized;
+            Vector3 s = side * width * 0.5f, u = up * height * 0.5f;
+            Vector3 c = (a + b) * 0.5f;
+            Vector3 a0 = a - s - u, a1 = a + s - u, a2 = a + s + u, a3 = a - s + u;
+            Vector3 b0 = b - s - u, b1 = b + s - u, b2 = b + s + u, b3 = b - s + u;
+            void Face(Vector3 p, Vector3 q, Vector3 r, Vector3 t) => Quad(p, q, r, t, (p + q + r + t) * 0.25f - c);
+            Face(a0, a1, a2, a3); Face(b0, b1, b2, b3);
+            Face(a0, a1, b1, b0); Face(a1, a2, b2, b1); Face(a2, a3, b3, b2); Face(a3, a0, b0, b3);
+            return this;
+        }
+
+        /// <summary>
+        /// 위에서 본 외곽선(XZ)을 두께 있는 판으로: 가운데 높이(y)에서 외곽선 그대로, 위·아래 면은 bevel 비율만큼 안쪽으로 좁아짐
+        /// (가장자리가 깎인 렌즈 모양). center에서 외곽선의 모든 점이 보여야 함 (별 모양까지 가능). 꼬리·지느러미 등
+        /// </summary>
+        public LowPolyMesh Slab(IList<Vector2> outline, Vector2 center, float y, float halfThickness, float bevel = 0.7f)
+        {
+            int n = outline.Count;
+            Vector3 P(int i, float dy, float t)
+            {
+                Vector2 p = Vector2.Lerp(center, outline[i % n], t);
+                return new Vector3(p.x, y + dy, p.y);
+            }
+            Vector3 top = new Vector3(center.x, y + halfThickness, center.y);
+            Vector3 bottom = new Vector3(center.x, y - halfThickness, center.y);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 mid0 = P(i, 0f, 1f), mid1 = P(i + 1, 0f, 1f);
+                Vector3 up0 = P(i, halfThickness, bevel), up1 = P(i + 1, halfThickness, bevel);
+                Vector3 dn0 = P(i, -halfThickness, bevel), dn1 = P(i + 1, -halfThickness, bevel);
+                Vector2 e = outline[(i + 1) % n] - outline[i];
+                Vector3 outward = new Vector3(e.y, 0f, -e.x);
+                // 외곽선 감기 방향을 몰라도 바깥을 향하게: 가운데에서 멀어지는 쪽
+                Vector2 m = (outline[i] + outline[(i + 1) % n]) * 0.5f - center;
+                if (Vector3.Dot(outward, new Vector3(m.x, 0f, m.y)) < 0f) outward = -outward;
+                Quad(mid0, mid1, up1, up0, outward + Vector3.up * 0.3f);
+                Quad(mid0, mid1, dn1, dn0, outward - Vector3.up * 0.3f);
+                Tri(top, up0, up1, Vector3.up);
+                Tri(bottom, dn0, dn1, Vector3.down);
+            }
+            return this;
+        }
+
         /// <summary>다른 메시를 변환해서 합침</summary>
         public LowPolyMesh Append(LowPolyMesh other, Matrix4x4 m)
         {

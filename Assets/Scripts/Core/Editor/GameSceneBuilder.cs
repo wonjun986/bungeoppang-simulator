@@ -150,6 +150,13 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("BuildingsA", env, L.Buildings(false), L.Mat("Building", L.Building));
             L.Part("BuildingsB", env, L.Buildings(true), L.Mat("BuildingAlt", L.BuildingAlt));
             L.Part("Windows", env, L.BuildingWindows, L.Mat("Window", L.Window, emissive: true));
+            L.Part("Doors", env, L.BuildingDoors, L.Mat("Door", L.Door));
+            // 가로등: 길 건너편 인도, 팔이 차도 쪽(-Z)으로 나옴. 천막 처마 밑으로 보이는 높이
+            foreach (float x in new[] { -4.2f, 4.2f })
+            {
+                GameObject lamp = L.Part("StreetLamp", env, L.StreetLamp, PoleMat(), new Vector3(x, 0f, 11.4f));
+                L.Part("Glow", lamp.transform, L.StreetLampGlow, L.Mat("Bulb", L.Window, emissive: true));
+            }
 
             // 포장마차 천막: 기둥 4개 + 박공 지붕 + 줄무늬 처마 + 전구
             Transform tent = Empty("Tent", env, Vector3.zero);
@@ -183,7 +190,8 @@ namespace BungeoppangSim.Core.EditorTools
             counterCol.size = new Vector3(9f, 1f, 2.4f);
             Material counterTop = L.Mat("CounterTop", L.CounterTop);
             L.Part("Body", counter, L.Cube, L.Mat("CounterWood", L.CounterWood), new Vector3(0f, -0.55f, 0f), scale: new Vector3(8.9f, 0.9f, 2.3f));
-            L.Part("Top", counter, L.Cube, counterTop, new Vector3(0f, -0.05f, 0f), scale: new Vector3(9.1f, 0.1f, 2.5f));
+            L.Part("Top", counter, L.CounterPlanks, counterTop);
+            L.Part("Posts", counter, L.CounterPosts, counterTop);
             foreach (float y in new[] { -0.38f, -0.72f })
                 L.Part("Plank", counter, L.Cube, counterTop, new Vector3(0f, y, -1.155f), scale: new Vector3(8.9f, 0.03f, 0.02f));
 
@@ -216,6 +224,7 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("Body", boxT, L.CashBoxBody, L.Mat("CashBox", L.CashBox, 0.3f));
             L.Part("Lid", boxT, L.CashBoxLidMesh, L.Mat("CashBoxLid", L.CashBoxLid, 0.3f));
             L.Part("Slot", boxT, L.Cube, L.Mat("Dark", L.Dark, outline: 0f), new Vector3(0f, 0.3f, 0f), scale: new Vector3(0.28f, 0.01f, 0.05f));
+            L.Part("Trim", boxT, L.CashBoxTrim, L.Mat("MoldIron", L.Iron, 0.35f));
             Transform drop = Empty("DropPoint", root, new Vector3(0f, 0.35f, 0f));
             var box = root.gameObject.AddComponent<MoneyBox>();
 
@@ -263,11 +272,15 @@ namespace BungeoppangSim.Core.EditorTools
             baseCol.center = new Vector3(0f, 0.05f, 0f);
             baseCol.size = new Vector3(1f, 0.1f, 1.4f);
             L.Part("Plate", baseT, L.MoldPlate, iron);
-            L.Part("Cavity", baseT, L.Fish, L.Mat("MoldCavity", L.Cavity, outline: 0f), new Vector3(0f, 0.1f, 0f), scale: new Vector3(1.12f, 0.18f, 1.12f));
+            // 홈 둘레가 살짝 솟은 테두리 + 물고기 홈
+            L.Part("Rim", baseT, L.Fish, L.Mat("MoldRim", L.IronLight, 0.35f, outline: 0f), new Vector3(0f, 0.1f, 0f), scale: new Vector3(1.24f, 0.14f, 1.2f));
+            L.Part("Cavity", baseT, L.Fish, L.Mat("MoldCavity", L.Cavity, outline: 0f), new Vector3(0f, 0.1f, 0f), scale: new Vector3(1.12f, 0.2f, 1.12f));
+            L.Part("Bolts", baseT, L.MoldBolts, iron);
             foreach (float x in new[] { -0.25f, 0.25f })
                 L.Part("Hinge", baseT, L.Rod6, iron, new Vector3(x, 0.1f, 0.64f), new Vector3(0f, 0f, 90f), new Vector3(0.08f, 0.18f, 0.08f));
             L.Part("HandleBar", baseT, L.Cube, iron, new Vector3(0f, 0.06f, -0.74f), scale: new Vector3(0.06f, 0.03f, 0.12f));
             L.Part("Handle", baseT, L.Rod6, L.Mat("Wood", L.Wood), new Vector3(0f, 0.06f, -1f), new Vector3(90f, 0f, 0f), new Vector3(0.08f, 0.4f, 0.08f));
+            L.Part("HandleRings", baseT, L.HandleRings, iron, new Vector3(0f, 0.06f, -1.185f), new Vector3(90f, 0f, 0f));
 
             // 반죽: 부모 Y 스케일이 반죽량에 따라 바뀜 (MoldView)
             Transform batter = Empty("Batter", root, new Vector3(0f, 0.13f, 0f));
@@ -302,6 +315,7 @@ namespace BungeoppangSim.Core.EditorTools
             var warmer = root.gameObject.AddComponent<Warmer>();
 
             L.Part("Body", root, L.WarmerBody, L.Mat("WarmerSteel", L.Steel, 0.5f));
+            L.Part("Rack", root, L.WarmerRack, L.Mat("WarmerSteel", L.Steel, 0.5f));
             L.Part("Inside", root, L.Cube, L.Mat("WarmerInside", L.WarmerInside, outline: 0f), new Vector3(0f, 0.265f, 0f),
                 scale: new Vector3(1.28f, 0.01f, 1.68f));
             Material dark = L.Mat("Dark", L.Dark, outline: 0f);
@@ -325,7 +339,10 @@ namespace BungeoppangSim.Core.EditorTools
             col.center = new Vector3(0f, 0.2f, 0f);
             col.size = new Vector3(0.52f, 0.4f, 0.52f);
             L.Part("Bowl", root, L.Bowl, L.Mat("Ceramic", L.Ceramic, 0.45f));
+            L.Part("Band", root, L.BowlBand, L.Mat("BowlBlue", L.BowlBlue, 0.45f, outline: 0f));
             L.Part("Fill", root, L.BowlFill, L.Mat($"{name}Fill", color, 0.3f, outline: 0f), new Vector3(0f, 0.26f, 0f));
+            if (tool == HandTool.RedBean)
+                L.Part("Beans", root, L.BeanTopping, L.Mat("BeanDark", L.BeanDark, 0.4f, outline: 0f), new Vector3(0f, 0.27f, 0f));
             if (tool == HandTool.Batter)
             {
                 L.Part("Ladle", root, L.Rod6, L.Mat("Wood", L.Wood), new Vector3(0.1f, 0.42f, 0.02f), new Vector3(0f, 0f, -35f),
@@ -387,10 +404,14 @@ namespace BungeoppangSim.Core.EditorTools
 
             // 발 y -1 ~ 모자 꼭대기 약 0.93 (Collider 캡슐 안)
             GameObject body = L.Part("Body", root.transform, L.CustomerBody, L.Mat("Coat", L.Coat));
-            L.Part("Legs", root.transform, L.CustomerLegs, L.Mat("Pants", L.Pants));
+            GameObject legs = L.Part("Legs", root.transform, L.CustomerLegs, L.Mat("Pants", L.Pants));
+            L.Part("Shoes", root.transform, L.CustomerShoes, L.Mat("Door", L.Door));
             L.Part("Head", root.transform, L.CustomerHead, L.Mat("Skin", L.Skin));
-            L.Part("Beanie", root.transform, L.CustomerBeanie, L.Mat("Beanie", L.Beanie));
-            L.Part("Scarf", root.transform, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
+            L.Part("Cheeks", root.transform, L.CustomerCheeks, L.Mat("Cheek", L.Cheek, outline: 0f));
+            GameObject beanie = L.Part("Beanie", root.transform, L.CustomerBeanie, L.Mat("Beanie", L.Beanie));
+            GameObject mittens = L.Part("Mittens", root.transform, L.CustomerMittens, L.Mat("Beanie", L.Beanie));
+            GameObject scarf = L.Part("Scarf", root.transform, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
+            L.Part("Buttons", root.transform, L.CustomerButtons, L.Mat("Dark", L.Dark, outline: 0f));
             L.Part("Eyes", root.transform, L.CustomerEyes, L.Mat("Dark", L.Dark, outline: 0f));
 
             var so = new SerializedObject(customer);
@@ -401,6 +422,13 @@ namespace BungeoppangSim.Core.EditorTools
             var viewSo = new SerializedObject(view);
             Prop(viewSo, "customer").objectReferenceValue = customer;
             Prop(viewSo, "bodyRenderer").objectReferenceValue = body.GetComponent<Renderer>();
+            // 손님마다 모자·장갑 / 목도리 / 바지 색을 무작위로
+            SetTints(Prop(viewSo, "randomTints"), new[]
+            {
+                (new[] { beanie, mittens }, new[] { L.Beanie, new Color(0.3f, 0.6f, 0.4f), new Color(0.35f, 0.45f, 0.8f), new Color(0.6f, 0.35f, 0.7f), new Color(0.93f, 0.91f, 0.86f) }),
+                (new[] { scarf }, new[] { L.Scarf, new Color(0.95f, 0.95f, 0.92f), new Color(0.95f, 0.55f, 0.65f), new Color(0.5f, 0.8f, 0.85f) }),
+                (new[] { legs }, new[] { L.Pants, new Color(0.38f, 0.28f, 0.22f), new Color(0.35f, 0.36f, 0.38f) }),
+            });
             viewSo.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, CustomerPrefabPath);
@@ -526,6 +554,25 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // ---- 도우미 ----
+        private static Material PoleMat() => L.Mat("Pole", L.Pole, 0.4f);
+
+        private static void SetTints(SerializedProperty prop, (GameObject[] parts, Color[] colors)[] groups)
+        {
+            prop.arraySize = groups.Length;
+            for (int i = 0; i < groups.Length; i++)
+            {
+                SerializedProperty g = prop.GetArrayElementAtIndex(i);
+                SerializedProperty rs = g.FindPropertyRelative("renderers");
+                rs.arraySize = groups[i].parts.Length;
+                for (int k = 0; k < groups[i].parts.Length; k++)
+                    rs.GetArrayElementAtIndex(k).objectReferenceValue = groups[i].parts[k].GetComponent<Renderer>();
+                SerializedProperty cs = g.FindPropertyRelative("colors");
+                cs.arraySize = groups[i].colors.Length;
+                for (int k = 0; k < groups[i].colors.Length; k++)
+                    cs.GetArrayElementAtIndex(k).colorValue = groups[i].colors[k];
+            }
+        }
+
         private static Transform Empty(string name, Transform parent, Vector3 localPos)
         {
             var go = new GameObject(name);
