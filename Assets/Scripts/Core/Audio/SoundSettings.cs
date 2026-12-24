@@ -140,6 +140,8 @@ namespace BungeoppangSim.Core
         public SoundCue comboUp = new SoundCue();
         [Tooltip("콤보가 끊김 (2콤보 이상일 때)")]
         public SoundCue comboBreak = new SoundCue();
+        [Tooltip("시점 전환 (가까이 보기 / 전체 보기)")]
+        public SoundCue viewChange = new SoundCue { volume = 0.5f };
 
         [Header("배경 (반복 재생)")]
         [Tooltip("배경음악")]

@@ -98,7 +98,8 @@ namespace BungeoppangSim.Core.EditorTools
             FlipCombo combo = AddFlipCombo(day, moneyBox);
             Weather weather = AddWeather(day);
             NewMenu newMenu = AddNewMenu(day, spawner);
-            SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo, weather, newMenu);
+            SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo, weather, newMenu,
+                cam.GetComponent<FirstPersonCamera>());
             BuildEffects(effectSettings, moneyBox, dropper, weather);
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>());
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause);
@@ -588,7 +589,8 @@ namespace BungeoppangSim.Core.EditorTools
         // ---- 소리 ----
         /// <summary>소리 재생기: 다른 시스템 이벤트를 듣고 SoundSettings의 소리를 틈</summary>
         private static SoundPlayer BuildAudio(SoundSettings settings, DayManager day, UpgradeManager upgrades, CustomerSpawner spawner,
-            MoneyBox moneyBox, MoneyDropper dropper, InteractionController input, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu)
+            MoneyBox moneyBox, MoneyDropper dropper, InteractionController input, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu,
+            FirstPersonCamera look)
         {
             Transform root = Empty("Audio", null, Vector3.zero);
             var player = root.gameObject.AddComponent<SoundPlayer>();
@@ -604,6 +606,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "combo").objectReferenceValue = combo;
             Prop(so, "weather").objectReferenceValue = weather;
             Prop(so, "newMenu").objectReferenceValue = newMenu;
+            Prop(so, "look").objectReferenceValue = look;
             so.ApplyModifiedPropertiesWithoutUndo();
             return player;
         }

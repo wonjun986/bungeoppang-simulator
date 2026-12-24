@@ -42,6 +42,8 @@ namespace BungeoppangSim.Core
         private readonly Text rushText;
         private readonly GameObject changePanel;
         private readonly Text changeText;
+        private readonly GameObject viewBadge;
+        private readonly Text viewText;
 
         private readonly List<Popup> popups = new List<Popup>();
         private float bannerTimer;
@@ -108,6 +110,14 @@ namespace BungeoppangSim.Core
             changeText.rectTransform.Stretch(4f);
             changePanel = changeBg.gameObject;
             changePanel.SetActive(false);
+
+            // 오른쪽 아래: 가까이 보기 중 (시점 전환)
+            Image viewBg = UIKit.Panel(r, "View", s.panel);
+            viewBg.rectTransform.Place(new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-30f, 70f), new Vector2(330f, 72f));
+            viewText = UIKit.Label(viewBg.transform, "Text", "", 28, s.text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            viewText.rectTransform.Stretch(4f);
+            viewBadge = viewBg.gameObject;
+            viewBadge.SetActive(false);
 
             // 왼쪽 아래 도구 위: 뒤집기 콤보 (2콤보부터)
             Image comboBg = UIKit.Panel(r, "Combo", s.panel);
@@ -215,6 +225,11 @@ namespace BungeoppangSim.Core
                 rushText.text = $"러시 타임\n<size=24>값 +{Mathf.RoundToInt((rush.PriceBonus - 1f) * 100f)}%</size>";
                 rushBadge.color = Color.Lerp(s.bad, s.accent, Mathf.PingPong(Time.unscaledTime * 2f, 1f));
             }
+
+            FirstPersonCamera view = ui.Look;
+            bool closeOn = view != null && view.IsCloseView;
+            if (viewBadge.activeSelf != closeOn) viewBadge.SetActive(closeOn);
+            if (closeOn) viewText.text = $"{view.CurrentViewName} 보기\n<size=20>휠 뒤로 · 오른쪽 클릭: 전체 보기</size>";
 
             UpdateTool();
             UpdateBanner(dt);
