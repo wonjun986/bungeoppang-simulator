@@ -4,7 +4,8 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 평판 수치. 에셋은 Assets/Data/ReputationSettings (Create > Bungeoppang > Reputation Settings).
-    /// 평판 0~100, 별은 20점마다 하나 (50점 = ★3). 하루 동안 쌓인 평판이 다음 날 손님 수·팁에 영향
+    /// 평판 0~100, 별은 20점마다 하나 (50점 = ★3). 하루 동안 쌓인 평판이 다음 날 손님 수·팁에 영향.
+    /// 손님 수: 첫날은 적게(firstDayCustomers), 둘째 날부터는 평판에 비례
     /// </summary>
     [CreateAssetMenu(fileName = "ReputationSettings", menuName = "Bungeoppang/Reputation Settings")]
     public class ReputationSettings : ScriptableObject
@@ -43,11 +44,15 @@ namespace BungeoppangSim.Core
         public float qualityCold = 0.3f;
         public float qualityBad = 0f;
 
-        [Header("게임에 영향 (다음 날부터)")]
-        [Tooltip("평판 100일 때 손님 등장 간격 배율 (작을수록 자주)")]
-        public float intervalAtBest = 0.8f;
-        [Tooltip("평판 0일 때 손님 등장 간격 배율")]
-        public float intervalAtWorst = 1.25f;
+        [Header("손님 수 (하루가 시작될 때 정함)")]
+        [Tooltip("첫날 손님 수 배율 (평판과 상관없이). 0.6 = 보통의 60%")]
+        public float firstDayCustomers = 0.6f;
+        [Tooltip("둘째 날부터: 평판 0일 때 손님 수 배율. 사이는 평판에 비례해 직선 (50점이면 보통)")]
+        public float customersAtWorst = 0.4f;
+        [Tooltip("둘째 날부터: 평판 100일 때 손님 수 배율")]
+        public float customersAtBest = 1.6f;
+
+        [Header("팁 (다음 날부터)")]
         [Tooltip("평판 100일 때 팁 배율")]
         public float tipAtBest = 1.5f;
         [Tooltip("평판 0일 때 팁 배율")]
@@ -75,8 +80,18 @@ namespace BungeoppangSim.Core
         public float PointsFor(BreadQuality q) =>
             q == BreadQuality.Perfect ? qualityPerfect : q == BreadQuality.Okay ? qualityOkay : q == BreadQuality.Cold ? qualityCold : qualityBad;
 
-        /// <summary>평판에 따른 손님 등장 간격 배율</summary>
-        public float IntervalFor(float value) => Scale(value, intervalAtBest, intervalAtWorst);
+        /// <summary>둘째 날부터 손님 수 배율: 평판에 비례해 늘어남 (0점 customersAtWorst ~ 100점 customersAtBest)</summary>
+        public float CustomersFor(float value) =>
+            reputationEnabled ? Mathf.Lerp(customersAtWorst, customersAtBest, Mathf.Clamp01(value / 100f)) : 1f;
+
+        /// <summary>그날 손님 수 배율: 첫날은 firstDayCustomers, 둘째 날부터는 평판에 비례</summary>
+        public float CustomersFor(int day, float value) => day <= 1 ? firstDayCustomers : CustomersFor(value);
+
+        /// <summary>평판에 따른 손님 등장 간격 배율 (= 1 / 손님 수 배율, 둘째 날부터 기준)</summary>
+        public float IntervalFor(float value) => 1f / Mathf.Max(0.05f, CustomersFor(value));
+
+        /// <summary>그날 손님 등장 간격 배율 (= 1 / 그날 손님 수 배율)</summary>
+        public float IntervalFor(int day, float value) => 1f / Mathf.Max(0.05f, CustomersFor(day, value));
 
         /// <summary>평판에 따른 팁 배율</summary>
         public float TipFor(float value) => Scale(value, tipAtBest, tipAtWorst);

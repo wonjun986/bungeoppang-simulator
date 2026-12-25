@@ -21,6 +21,7 @@ namespace BungeoppangSim.Core
     /// - 붕어빵 품질: 손님에게 줄 때마다 딱 좋음 +, 식음·덜 익음·탐 −
     /// - 특별 손님: 특이 주문대로 줌 +, 진상 손님 만족 +, 진상 손님 거절 −
     /// 하루가 시작될 때 지금 평판으로 그날 손님 등장 간격·팁 배율을 정함 (GameModifiers.ReputationInterval / ReputationTip).
+    /// 손님 수는 첫날은 적게, 둘째 날부터 평판에 비례해 늘어남.
     /// 엔딩 별점 항목(손님 만족·붕어빵 품질·특별 손님)은 게임 전체 기록. 수치는 ReputationSettings
     /// </summary>
     public class Reputation : MonoBehaviour
@@ -41,7 +42,13 @@ namespace BungeoppangSim.Core
         /// <summary>오늘 바뀐 만큼</summary>
         public float TodayChange => Value - DayStartValue;
         /// <summary>지금 평판이면 내일 손님 등장 간격 배율 (작을수록 자주)</summary>
-        public float NextIntervalScale => settings != null ? settings.IntervalFor(Value) : 1f;
+        public float NextIntervalScale => settings != null ? settings.IntervalFor(NextDay, Value) : 1f;
+        /// <summary>오늘 손님 수 배율 (하루가 시작될 때 정함. 첫날은 적게, 둘째 날부터 평판에 비례)</summary>
+        public float TodayCustomerScale { get; private set; } = 1f;
+        /// <summary>지금 평판이면 내일 손님 수 배율</summary>
+        public float NextCustomerScale => settings != null ? settings.CustomersFor(NextDay, Value) : 1f;
+
+        private int NextDay => dayManager != null ? dayManager.Day + 1 : 2;
         /// <summary>지금 평판이면 내일 팁 배율</summary>
         public float NextTipScale => settings != null ? settings.TipFor(Value) : 1f;
 
@@ -103,7 +110,8 @@ namespace BungeoppangSim.Core
         private void OnDayStarted(int day, int target)
         {
             DayStartValue = Value;
-            GameModifiers.ReputationInterval = Mathf.Max(0.05f, settings.IntervalFor(Value));
+            TodayCustomerScale = settings.CustomersFor(day, Value);
+            GameModifiers.ReputationInterval = Mathf.Max(0.05f, settings.IntervalFor(day, Value));
             GameModifiers.ReputationTip = Mathf.Max(0f, settings.TipFor(Value));
         }
 
