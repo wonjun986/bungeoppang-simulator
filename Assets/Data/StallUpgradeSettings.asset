@@ -16,21 +16,41 @@ MonoBehaviour:
   parts:
   - part: 0
     label: "\uBCF4\uC628\uD1B5"
+    names:
+    - "\uC591\uCCA0 \uBCF4\uC628\uD1B5"
+    - "2\uB2E8 \uAD6C\uB9AC \uBCF4\uC628\uD1B5"
+    - "\uC740\uBE5B \uC5F4\uC120 \uBCF4\uC628\uD1B5"
+    - "\uD669\uAE08 \uBCF4\uC628\uD1B5"
     effect: "\uBCF4\uC628\uD1B5 \uCE78 +{0}"
     perLevel: 2
     prices: d0070000a00f0000581b0000i
   - part: 1
     label: "\uBD95\uC5B4\uBE75 \uD2C0"
+    names:
+    - "\uBB34\uC1E0 \uD2C0"
+    - "\uAD6C\uB9AC \uD2C0"
+    - "\uC740\uBE5B \uD2C0"
+    - "\uD669\uAE08 \uD2C0"
     effect: "\uB531 \uC88B\uC740 \uC2DC\uAC04 +{0}%"
     perLevel: 20
     prices: b80b00007017000010270000i
   - part: 2
     label: "\uC628\uC5F4\uB4F1"
+    names:
+    - 
+    - "\uC791\uC740 \uC628\uC5F4\uB4F1"
+    - "\uB450 \uC904 \uC628\uC5F4\uB4F1"
+    - "\uD669\uAE08 \uC628\uC5F4\uB4F1"
     effect: "\uC190\uB2D8 \uC778\uB0B4\uC2EC +{0}%"
     perLevel: 10
     prices: b80b00007017000010270000i
   - part: 3
     label: "\uBD95\uC5B4\uBE75 \uAC04\uD310"
+    names:
+    - 
+    - "\uB098\uBB34 \uAC04\uD310"
+    - "\uB124\uC628 \uAC04\uD310"
+    - "\uD669\uAE08 \uAC04\uD310"
     effect: "\uBD95\uC5B4\uBE75 \uAC12 +{0}%"
     perLevel: 10
     prices: a00f0000401f0000e02e0000i

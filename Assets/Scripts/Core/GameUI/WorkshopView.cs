@@ -6,11 +6,11 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 포장마차 강화 창 (GameUI가 만들고 매 프레임 Tick). 방에서 설계도를 누르면 열림, 마우스로만 조작.
-    /// 한 줄에 한 부분: 이름과 단계, 지금 효과 → 다음 효과, 값 버튼. 닫기 버튼이나 Esc로 닫음.
+    /// 한 줄에 한 부분: 이름과 단계, 지금 장비 → 다음 장비와 효과, 값 버튼. 닫기 버튼이나 Esc로 닫음.
     /// </summary>
     internal class WorkshopView
     {
-        private const float Width = 1180f, RowHeight = 104f, RowGap = 14f;
+        private const float Width = 1300f, RowHeight = 104f, RowGap = 14f;
         private static readonly Color PipOff = new Color(0.14f, 0.08f, 0.05f, 0.75f);
         private static readonly Color Disabled = new Color(0.35f, 0.32f, 0.3f, 0.85f);
 
@@ -73,7 +73,7 @@ namespace BungeoppangSim.Core
             }
 
             row.effect = UIKit.Label(back.transform, "Effect", "", 30, s.text, TextAnchor.MiddleLeft);
-            row.effect.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(310f, 0f), new Vector2(480f, 90f));
+            row.effect.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(300f, 0f), new Vector2(630f, 90f));
 
             StallPart part = info.part;
             Button b = UIKit.Button(back.transform, "Buy", null, 0, s.accent, Color.white, () => Buy(part));
@@ -84,6 +84,8 @@ namespace BungeoppangSim.Core
             return row;
         }
 
+        private static string Gear(StallPartInfo info, int level) => $"<b>{info.NameAt(level)}</b>   <size=26>{info.EffectAt(level)}</size>";
+
         private void Buy(StallPart part)
         {
             if (ui.Workshop.IsMax(part)) return;
@@ -92,7 +94,7 @@ namespace BungeoppangSim.Core
 
         public void OnOpenChanged(bool open)
         {
-            if (open) SetMessage("강화하면 다음 장사부터 계속 효과가 있어요", s.cardText);
+            if (open) SetMessage("새 장비로 바꾸면 다음 장사부터 계속 효과가 있어요", s.cardText);
         }
 
         public void OnUpgraded(StallPart part, int level, int price)
@@ -101,7 +103,7 @@ namespace BungeoppangSim.Core
             StallPartInfo info = Find(part);
             if (info == null) return;
             SetMessage(w.TotalLevel == w.TotalMaxLevel ? "포장마차 강화 완성! 최고의 포장마차예요"
-                : $"{info.label} {level}단계!  {info.EffectAt(level)}", s.good);
+                : $"새 장비 {info.NameAt(level)}!  {info.EffectAt(level)}", s.good);
         }
 
         public void OnNotEnough(StallPart part, int missing) => SetMessage($"저금이 {UIKit.Won(missing)} 모자라요. 내일 더 벌어서 강화해요", s.bad);
@@ -134,10 +136,8 @@ namespace BungeoppangSim.Core
                 int level = w.LevelOf(r.info.part);
                 bool max = w.IsMax(r.info.part);
                 for (int i = 0; i < r.pips.Count; i++) r.pips[i].color = i < level ? s.golden : PipOff;
-                string next = $"<b>{r.info.EffectAt(level + 1)}</b>";
-                r.effect.text = max ? $"<b>{r.info.EffectAt(level)}</b>"
-                    : level == 0 ? next
-                    : $"<size=24>지금  {r.info.EffectAt(level)}</size>\n{next}";
+                string now = level == 0 ? r.info.NameAt(0) : $"{r.info.NameAt(level)} · {r.info.EffectAt(level)}";
+                r.effect.text = max ? Gear(r.info, level) : $"<size=24>지금  {now}</size>\n{Gear(r.info, level + 1)}";
                 r.price.text = max ? "완성" : UIKit.Won(w.PriceOf(r.info.part));
                 r.button.color = max ? s.good : w.MissingFor(r.info.part) == 0 ? s.accent : Disabled;
             }

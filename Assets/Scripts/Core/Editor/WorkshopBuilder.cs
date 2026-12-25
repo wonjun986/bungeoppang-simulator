@@ -9,7 +9,7 @@ namespace BungeoppangSim.Core.EditorTools
     /// <summary>
     /// 방에서 포장마차 강화 배치 (GameSceneBuilder가 가판대와 집을 만든 뒤에 부름).
     /// - 방 벽의 설계도 (누르는 곳 + 부분별 단계 불빛)
-    /// - 포장마차 장식: 강화 단계마다 하나씩 켜짐 (보온통 황동 장식, 틀 구리 장식, 온열등, 붕어빵 간판). 장식이라 Collider 없음
+    /// - 포장마차 장비: 단계마다 통째로 바뀜 (보온통, 틀, 온열등, 간판). 모델은 EquipmentModels, 겉모습이라 Collider 없음
     /// </summary>
     internal static class WorkshopBuilder
     {
@@ -32,11 +32,12 @@ namespace BungeoppangSim.Core.EditorTools
             GameSceneBuilder.Prop(so, "warmer").objectReferenceValue = stall.GetComponentInChildren<Warmer>();
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            DressWarmer(stall.GetComponentInChildren<Warmer>().transform, workshop);
-            foreach (Mold mold in stall.GetComponentsInChildren<Mold>()) DressMold(mold.transform, workshop);
+            Equip(stall.GetComponentInChildren<Warmer>().transform.Find("Equipment"), workshop, StallPart.Warmer, EquipmentModels.Warmer);
+            foreach (Mold mold in stall.GetComponentsInChildren<Mold>())
+                Equip(mold.transform.Find("Base/Equipment"), workshop, StallPart.Mold, EquipmentModels.Mold);
             Transform tent = GameObject.Find("Environment").transform.Find("Tent");
-            BuildHeaters(tent, workshop);
-            BuildSigns(tent, workshop);
+            Equip(GameSceneBuilder.Empty("Heaters", tent, Vector3.zero), workshop, StallPart.Heater, BuildHeaters);
+            Equip(GameSceneBuilder.Empty("Signs", tent, Vector3.zero), workshop, StallPart.Sign, BuildSigns);
             return workshop;
         }
 
@@ -66,7 +67,7 @@ namespace BungeoppangSim.Core.EditorTools
                 Transform g = GameSceneBuilder.Empty($"Level_{parts[i].part}", t, new Vector3(-0.51f + i * 0.34f, -0.29f, -0.036f));
                 Material icon = L.Mat($"PlanIcon{parts[i].part}", parts[i].color, outline: 0f);
                 if (parts[i].part == StallPart.Sign)
-                    L.Part("Icon", g, L.Fish, icon, new Vector3(0f, 0.065f, 0f), FacingFish, new Vector3(0.2f, 0.06f, 0.2f));
+                    L.Part("Icon", g, L.Fish, icon, new Vector3(0f, 0.065f, 0f), EquipmentModels.FacingFish, new Vector3(0.2f, 0.06f, 0.2f));
                 else
                     L.Part("Icon", g, L.Cube, icon, new Vector3(0f, 0.065f, 0f), scale: parts[i].size);
                 var lit = new List<GameObject>();
@@ -76,7 +77,7 @@ namespace BungeoppangSim.Core.EditorTools
                     L.Part("Off", g, L.Sphere, off, at, scale: new Vector3(0.045f, 0.045f, 0.02f));
                     lit.Add(L.Part("On", g, L.Sphere, on, at + Vector3.back * 0.006f, scale: new Vector3(0.05f, 0.05f, 0.024f)));
                 }
-                AddView(g, workshop, parts[i].part, lit);
+                AddView(g, workshop, parts[i].part, lit, replace: false);
             }
             return HomeBuilder.AddSpot(t, "포장마차 강화", "포장마차 강화하기", Vector3.zero, new Vector3(1.5f, 1.02f, 0.14f), new Vector3(0f, -0.62f, -0.05f));
         }
@@ -103,125 +104,56 @@ namespace BungeoppangSim.Core.EditorTools
             Line(0.54f, 0.38f, 0.54f, -0.13f); Line(0.515f, 0.38f, 0.565f, 0.38f); Line(0.515f, -0.13f, 0.565f, -0.13f);
         });
 
-        // ---- 보온통: 황동 테두리 → 옆면 띠와 모서리 구슬 → 앞쪽 열선 ----
-        private static void DressWarmer(Transform warmer, StallWorkshop workshop)
+        // ---- 장비: 단계마다 통째로 바뀌는 모델 (EquipmentModels) ----
+        // tierRoot 아래 Tier0(있으면 처음 모습) 옆에 Tier1~3을 만들고, 지금 단계 하나만 보이게
+        private static void Equip(Transform tierRoot, StallWorkshop workshop, StallPart part, System.Action<Transform, int> build)
         {
-            Transform t = GameSceneBuilder.Empty("Upgrades", warmer, Vector3.zero);
-            Material brass = L.Mat("Brass", Brass, 0.6f);
-            GameObject trim = L.Part("Trim", t, L.Save("WarmerTrim", m =>
+            Transform first = tierRoot.Find("Tier0");
+            var tiers = new List<GameObject> { first != null ? first.gameObject : null };
+            for (int tier = 1; tier <= EquipmentModels.MaxTier; tier++)
             {
-                foreach (float z in new[] { -0.88f, 0.88f }) m.Box(new Vector3(0f, 0.29f, z), new Vector3(1.44f, 0.05f, 0.05f));
-                foreach (float x in new[] { -0.69f, 0.69f }) m.Box(new Vector3(x, 0.29f, 0f), new Vector3(0.05f, 0.05f, 1.72f));
-            }), brass);
-            GameObject corners = L.Part("Corners", t, L.Save("WarmerCorners", m =>
-            {
-                foreach (float x in new[] { -0.69f, 0.69f })
-                foreach (float z in new[] { -0.88f, 0.88f })
-                {
-                    m.Box(new Vector3(x, 0.14f, z), new Vector3(0.07f, 0.28f, 0.07f));
-                    m.Sphere(new Vector3(x, 0.35f, z), Vector3.one * 0.055f, 8, 5);
-                }
-            }), brass);
-            GameObject coil = L.Part("Coil", t, L.Save("WarmerCoil", m =>
-            {
-                foreach (float y in new[] { 0.07f, 0.19f }) m.Bar(new Vector3(-0.6f, y, -0.915f), new Vector3(0.6f, y, -0.915f), 0.03f, 0.03f);
-            }), HotMat());
-            AddView(t, workshop, StallPart.Warmer, new List<GameObject> { trim, corners, coil });
-        }
-
-        // ---- 틀: 손잡이 끝 황동 → 옆 구리 띠 → 앞뒤 구리 띠와 못 ----
-        private static void DressMold(Transform mold, StallWorkshop workshop)
-        {
-            Transform t = GameSceneBuilder.Empty("Upgrades", mold, Vector3.zero);
-            Material copper = L.Mat("Copper", Copper, 0.6f);
-            GameObject handle = L.Part("HandleCap", t, L.Save("MoldHandleCap", m =>
-            {
-                m.Sphere(new Vector3(0f, 0.06f, -1.21f), Vector3.one * 0.06f, 8, 5);
-                m.Box(new Vector3(0f, 0.06f, -0.82f), new Vector3(0.12f, 0.1f, 0.05f));
-            }), L.Mat("Brass", Brass, 0.6f));
-            GameObject sides = L.Part("SideRails", t, L.Save("MoldSideRails", m =>
-            {
-                foreach (float x in new[] { -0.49f, 0.49f }) m.Box(new Vector3(x, 0.07f, 0f), new Vector3(0.04f, 0.09f, 1.36f));
-            }), copper);
-            GameObject ends = L.Part("EndRails", t, L.Save("MoldEndRails", m =>
-            {
-                foreach (float z in new[] { -0.68f, 0.68f }) m.Box(new Vector3(0f, 0.07f, z), new Vector3(1.02f, 0.09f, 0.04f));
-                foreach (float x in new[] { -0.49f, 0.49f })
-                foreach (float z in new[] { -0.68f, 0.68f }) m.Sphere(new Vector3(x, 0.12f, z), Vector3.one * 0.035f, 6, 4);
-            }), copper);
-            AddView(t, workshop, StallPart.Mold, new List<GameObject> { handle, sides, ends });
-        }
-
-        // ---- 천막: 손님 쪽 처마 밑 온열등 (가운데 → 왼쪽 → 오른쪽) ----
-        private static void BuildHeaters(Transform tent, StallWorkshop workshop)
-        {
-            Transform t = GameSceneBuilder.Empty("Heaters", tent, Vector3.zero);
-            Mesh body = L.Save("HeaterBody", m =>
-            {
-                m.Box(new Vector3(0f, 0.05f, 0f), new Vector3(1.1f, 0.07f, 0.2f));
-                foreach (float x in new[] { -0.55f, 0.55f }) m.Box(new Vector3(x, 0.02f, 0f), new Vector3(0.05f, 0.14f, 0.22f));
-                foreach (float x in new[] { -0.4f, 0.4f }) m.Bar(new Vector3(x, 0.08f, 0f), new Vector3(x, 0.32f, 0f), 0.02f, 0.02f);
-            });
-            Mesh tubes = L.Save("HeaterTubes", m =>
-            {
-                foreach (float z in new[] { -0.05f, 0.05f }) m.Bar(new Vector3(-0.52f, 0f, z), new Vector3(0.52f, 0f, z), 0.04f, 0.04f);
-            });
-            var levels = new List<GameObject>();
-            foreach (float x in new[] { 0f, -2.8f, 2.8f })
-            {
-                Transform h = GameSceneBuilder.Empty("Heater", t, new Vector3(x, 2.1f, 1.62f));
-                NoShadow(L.Part("Body", h, body, L.Mat("WarmerSteel", L.Steel, 0.5f)));
-                NoShadow(L.Part("Tubes", h, tubes, HotMat()));
-                levels.Add(h.gameObject);
+                Transform t = GameSceneBuilder.Empty($"Tier{tier}", tierRoot, Vector3.zero);
+                build(t, tier);
+                tiers.Add(t.gameObject);
             }
-            AddView(t, workshop, StallPart.Heater, levels);
+            AddView(tierRoot, workshop, part, tiers, replace: true);
         }
 
-        // ---- 붕어빵 모양 등 간판 (왼쪽 → 오른쪽 → 양 끝 큰 것) ----
-        private static void BuildSigns(Transform tent, StallWorkshop workshop)
+        // 처마 밑에 매다는 것 (그림자 없음)
+        private static void Hang(Transform parent, float x, float y, float z, System.Action<Transform> build)
         {
-            Transform t = GameSceneBuilder.Empty("FishSigns", tent, Vector3.zero);
-            var levels = new List<GameObject> { Sign(t, 1f, -1.4f), Sign(t, 1f, 1.4f) };
-            Transform pair = GameSceneBuilder.Empty("Pair", t, Vector3.zero);
-            Sign(pair, 1.25f, -4.15f);
-            Sign(pair, 1.25f, 4.15f);
-            levels.Add(pair.gameObject);
-            AddView(t, workshop, StallPart.Sign, levels);
+            Transform t = GameSceneBuilder.Empty("Hanging", parent, new Vector3(x, y, z));
+            build(t);
+            foreach (Renderer r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        private static GameObject Sign(Transform parent, float size, float x)
+        // 온열등: 손님 자리마다 하나
+        private static void BuildHeaters(Transform t, int tier)
         {
-            Transform s = GameSceneBuilder.Empty("Sign", parent, new Vector3(x, 2.05f, 1.66f));
-            s.localScale = Vector3.one * size;
-            NoShadow(L.Part("Fish", s, L.Fish, L.Mat("FishSign", new Color(1f, 0.55f, 0.12f), emissive: true, emission: 0.55f),
-                Vector3.zero, FacingFish, new Vector3(0.6f, 0.5f, 0.6f)));
-            NoShadow(L.Part("Wires", s, L.Save("FishSignWires", m =>
-            {
-                foreach (float wx in new[] { -0.14f, 0.14f }) m.Bar(new Vector3(wx, 0.08f, 0f), new Vector3(wx, 0.36f, 0f), 0.012f, 0.012f);
-            }), L.Mat("Dark", L.Dark, outline: 0f)));
-            return s.gameObject;
+            foreach (float x in new[] { -2.8f, 0f, 2.8f }) Hang(t, x, 2.1f, 1.62f, h => EquipmentModels.Heater(h, tier));
+        }
+
+        // 간판: 온열등 사이에 둘, 황금 간판은 양 끝에도
+        private static void BuildSigns(Transform t, int tier)
+        {
+            foreach (float x in tier == EquipmentModels.MaxTier ? new[] { -4.2f, -1.4f, 1.4f, 4.2f } : new[] { -1.4f, 1.4f })
+                Hang(t, x, 2.05f, 1.66f, h => EquipmentModels.Sign(h, tier));
         }
 
         // ---- 도우미 ----
-        // 누워 있는 붕어빵 모델을 세워서 옆모습이 가판대 뒤(-Z)를 보게
-        private static Vector3 FacingFish => Quaternion.LookRotation(Vector3.left, Vector3.back).eulerAngles;
-
-        private static Material HotMat() => L.Mat("HeaterHot", new Color(1f, 0.26f, 0.05f), emissive: true, outline: 0f, emission: 1.3f);
-
-        private static void NoShadow(GameObject go) => go.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-
-        private static void AddView(Transform t, StallWorkshop workshop, StallPart part, List<GameObject> levels)
+        private static void AddView(Transform t, StallWorkshop workshop, StallPart part, List<GameObject> levels, bool replace)
         {
             var view = t.gameObject.AddComponent<StallPartView>();
             var so = new SerializedObject(view);
             GameSceneBuilder.Prop(so, "workshop").objectReferenceValue = workshop;
             GameSceneBuilder.Prop(so, "part").enumValueIndex = (int)part;
+            GameSceneBuilder.Prop(so, "replace").boolValue = replace;
             SerializedProperty p = GameSceneBuilder.Prop(so, "levels");
             p.arraySize = levels.Count;
             for (int i = 0; i < levels.Count; i++)
             {
                 p.GetArrayElementAtIndex(i).objectReferenceValue = levels[i];
-                levels[i].SetActive(false); // 강화 전 모습
+                if (levels[i] != null) levels[i].SetActive(replace && i == 0); // 강화 전 모습
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }

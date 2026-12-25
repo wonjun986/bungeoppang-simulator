@@ -18,21 +18,31 @@ namespace BungeoppangSim.Core
     {
         public StallPart part;
         public string label;
+        [Tooltip("단계별 장비 이름. 0번 = 강화 전 (비어 있으면 \"없음\"), 1번 = 1단계 …")]
+        public string[] names;
         [Tooltip("효과 글자. {0} = 지금 단계의 효과 값")]
         public string effect;
         [Tooltip("한 단계마다 더해지는 효과 (보온통은 칸 수, 나머지는 %)")]
         public float perLevel;
-        [Tooltip("단계별 값 (일반 모드, 원). 개수 = 최고 단계. 단계를 늘리면 WorkshopBuilder의 장식도 같이 추가")]
+        [Tooltip("단계별 값 (일반 모드, 원). 개수 = 최고 단계. 단계를 늘리면 EquipmentModels의 모델도 같이 추가")]
         public int[] prices;
 
         public int MaxLevel => prices != null ? prices.Length : 0;
         public float AmountAt(int level) => perLevel * level;
         public string EffectAt(int level) => string.Format(effect, Mathf.RoundToInt(AmountAt(level)));
 
-        public StallPartInfo(StallPart part, string label, string effect, float perLevel, params int[] prices)
+        /// <summary>그 단계의 장비 이름 (이름이 없으면 "없음" 또는 부분 이름)</summary>
+        public string NameAt(int level)
+        {
+            string name = names != null && level >= 0 && level < names.Length ? names[level] : null;
+            return !string.IsNullOrEmpty(name) ? name : level == 0 ? "없음" : label;
+        }
+
+        public StallPartInfo(StallPart part, string label, string[] names, string effect, float perLevel, params int[] prices)
         {
             this.part = part;
             this.label = label;
+            this.names = names;
             this.effect = effect;
             this.perLevel = perLevel;
             this.prices = prices;
@@ -51,10 +61,10 @@ namespace BungeoppangSim.Core
 
         public StallPartInfo[] parts =
         {
-            new StallPartInfo(StallPart.Warmer, "보온통", "보온통 칸 +{0}", 2f, 2000, 4000, 7000),
-            new StallPartInfo(StallPart.Mold, "붕어빵 틀", "딱 좋은 시간 +{0}%", 20f, 3000, 6000, 10000),
-            new StallPartInfo(StallPart.Heater, "온열등", "손님 인내심 +{0}%", 10f, 3000, 6000, 10000),
-            new StallPartInfo(StallPart.Sign, "붕어빵 간판", "붕어빵 값 +{0}%", 10f, 4000, 8000, 12000),
+            new StallPartInfo(StallPart.Warmer, "보온통", new[] { "양철 보온통", "2단 구리 보온통", "은빛 열선 보온통", "황금 보온통" }, "보온통 칸 +{0}", 2f, 2000, 4000, 7000),
+            new StallPartInfo(StallPart.Mold, "붕어빵 틀", new[] { "무쇠 틀", "구리 틀", "은빛 틀", "황금 틀" }, "딱 좋은 시간 +{0}%", 20f, 3000, 6000, 10000),
+            new StallPartInfo(StallPart.Heater, "온열등", new[] { "", "작은 온열등", "두 줄 온열등", "황금 온열등" }, "손님 인내심 +{0}%", 10f, 3000, 6000, 10000),
+            new StallPartInfo(StallPart.Sign, "붕어빵 간판", new[] { "", "나무 간판", "네온 간판", "황금 간판" }, "붕어빵 값 +{0}%", 10f, 4000, 8000, 12000),
         };
 
         public StallPartInfo Find(StallPart part) => Array.Find(parts, p => p.part == part);
