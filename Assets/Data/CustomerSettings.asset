@@ -15,11 +15,14 @@ MonoBehaviour:
   minOrder: 1
   maxOrder: 3
   patienceSeconds: 45
-  firstSpawnDelay: 1
+  firstSpawnDelay: 0.3
   spawnIntervalMin: 6
   spawnIntervalMax: 12
-  seatRefillDelay: 4
+  seatRefillDelay: 2
   leaveDelay: 1.2
+  walkEnabled: 1
+  walkEdgeX: 8.5
+  walkSpeed: 3
   basePrice: 1000
   roundTo: 10
   perfectMultiplier: 1

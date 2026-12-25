@@ -6,7 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 3D 위치에 붙는 표시 (GameUI가 만들고 매 프레임 Tick). 매 프레임 카메라 기준 화면 위치로 옮기고, 카메라 뒤면 숨김.
-    /// - 손님 말풍선: 주문(팥·슈크림 칸, 받은 건 흐리게) + 인내심 막대. 떠날 때 "고마워요! +금액" / "너무 늦어요…"
+    /// - 손님 말풍선 (자리에 도착하면): 주문(팥·슈크림 칸, 받은 건 흐리게) + 인내심 막대. 떠날 때 "고마워요! +금액" / "너무 늦어요…"
     /// - 가판대 위 돈: 금액
     /// - 떠오르는 글자 (AddFloater): 뒤집기 콤보 등, 위로 떠오르며 사라짐
     /// </summary>
@@ -214,8 +214,14 @@ namespace BungeoppangSim.Core
                     bubbles.RemoveAt(i);
                     continue;
                 }
+                if (b.customer.State == CustomerState.Arriving) // 아직 걸어오는 중: 주문 전
+                {
+                    if (b.root.gameObject.activeSelf) b.root.gameObject.SetActive(false);
+                    continue;
+                }
                 UpdateBubble(b);
-                Follow(cam, b.root, b.customer.transform.position + Vector3.up * BubbleHeight, keepBelowHud: true,
+                Vector3 at = b.customer.State == CustomerState.Leaving ? b.customer.BodyPosition : b.customer.transform.position;
+                Follow(cam, b.root, new Vector3(at.x, b.customer.transform.position.y, at.z) + Vector3.up * BubbleHeight, keepBelowHud: true,
                     extraTop: b.customer.IsPicky || b.customer.Request != SpecialRequest.None ? TagHeight : 0f);
             }
 

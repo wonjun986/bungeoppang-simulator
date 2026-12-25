@@ -317,7 +317,7 @@ namespace BungeoppangSim.Core.EditorTools
         public static Mesh CashBoxLidMesh => Save("CashBoxLid", m =>
             m.TaperBox(new Vector3(0f, 0.24f, 0f), new Vector2(0.62f, 0.62f), new Vector2(0.54f, 0.54f), 0.06f));
 
-        /// <summary>손님 몸통(외투) + 팔. 발 y -1 기준 (Collider 캡슐 높이 2, 가운데 0)</summary>
+        /// <summary>손님 몸통(외투). 발 y -1 기준 (Collider 캡슐 높이 2, 가운데 0). 팔·다리는 움직이게 따로</summary>
         public static Mesh CustomerBody => Save("CustomerBody", m =>
         {
             m.Loft(new[]
@@ -331,22 +331,31 @@ namespace BungeoppangSim.Core.EditorTools
             // 주머니
             m.Box(new Vector3(-0.15f, -0.2f, -0.215f), new Vector3(0.14f, 0.1f, 0.02f));
             m.Box(new Vector3(0.15f, -0.2f, -0.215f), new Vector3(0.14f, 0.1f, 0.02f));
-            var arm = new LowPolyMesh().Loft(new[]
+        });
+
+        /// <summary>소매 (어깨 기준, 아래로 늘어짐. 어깨는 둥글게)</summary>
+        public static Mesh CustomerArm => Save("CustomerArm", m =>
+        {
+            m.Loft(new[]
             {
                 new Vector3(-0.55f, 0.07f, 0.07f), new Vector3(-0.47f, 0.075f, 0.075f), new Vector3(-0.2f, 0.08f, 0.08f),
                 new Vector3(0f, 0.09f, 0.09f),
             }, 8, Vector3.zero);
-            m.Append(arm, new Vector3(-0.33f, 0.3f, 0f), new Vector3(0f, 0f, -10f), Vector3.one);
-            m.Append(arm, new Vector3(0.33f, 0.3f, 0f), new Vector3(0f, 0f, 10f), Vector3.one);
+            m.Sphere(Vector3.zero, new Vector3(0.09f, 0.075f, 0.09f), 8, 5);
         });
 
-        public static Mesh CustomerLegs => Save("CustomerLegs", m =>
+        /// <summary>다리 (엉덩이 y -0.4 기준, 아래로 늘어짐)</summary>
+        public static Mesh CustomerLeg => Save("CustomerLeg", m =>
+            m.Loft(new[] { new Vector3(-0.6f, 0.09f, 0.1f), new Vector3(0.04f, 0.11f, 0.11f) }, 7, Vector3.zero));
+
+        /// <summary>신발 한 짝 (다리와 같은 기준)</summary>
+        public static Mesh CustomerShoe => Save("CustomerShoe", m =>
         {
-            m.Loft(new[] { new Vector3(-1f, 0.09f, 0.1f), new Vector3(-0.38f, 0.11f, 0.11f) }, 6, new Vector3(-0.12f, 0f, 0f));
-            m.Loft(new[] { new Vector3(-1f, 0.09f, 0.1f), new Vector3(-0.38f, 0.11f, 0.11f) }, 6, new Vector3(0.12f, 0f, 0f));
+            m.TaperBox(new Vector3(0f, -0.6f, -0.02f), new Vector2(0.17f, 0.24f), new Vector2(0.15f, 0.2f), 0.07f);
+            m.Sphere(new Vector3(0f, -0.565f, -0.13f), new Vector3(0.085f, 0.045f, 0.07f), 8, 4);
         });
 
-        /// <summary>신발 (둥근 앞코)</summary>
+        /// <summary>신발 두 짝 (둥근 앞코). 집 현관 장식</summary>
         public static Mesh CustomerShoes => Save("CustomerShoes", m =>
         {
             foreach (float x in new[] { -0.12f, 0.12f })
@@ -379,14 +388,11 @@ namespace BungeoppangSim.Core.EditorTools
                 m.Sphere(new Vector3(0f, y, -0.212f), new Vector3(0.026f, 0.026f, 0.012f), 6, 3);
         });
 
-        /// <summary>벙어리장갑 (팔 끝)</summary>
-        public static Mesh CustomerMittens => Save("CustomerMittens", m =>
+        /// <summary>벙어리장갑 한 짝 (소매와 같은 기준: 어깨)</summary>
+        public static Mesh CustomerMitten => Save("CustomerMitten", m =>
         {
-            foreach (float s in new[] { -1f, 1f })
-            {
-                m.Sphere(new Vector3(s * 0.43f, -0.28f, 0f), new Vector3(0.08f, 0.09f, 0.08f), 8, 5);
-                m.Sphere(new Vector3(s * 0.39f, -0.25f, -0.06f), new Vector3(0.03f, 0.04f, 0.03f), 6, 3);
-            }
+            m.Sphere(new Vector3(0f, -0.59f, 0f), new Vector3(0.08f, 0.09f, 0.08f), 8, 5);
+            m.Sphere(new Vector3(0f, -0.555f, -0.07f), new Vector3(0.03f, 0.04f, 0.03f), 6, 3);
         });
 
         public static Mesh CustomerBeanie => Save("CustomerBeanie", m =>
