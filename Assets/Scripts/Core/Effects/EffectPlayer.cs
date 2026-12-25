@@ -10,6 +10,7 @@ namespace BungeoppangSim.Core
     /// - 틀: 굽는 동안 김 (딱 좋음을 넘으면 점점 회색 → 타면 검은 연기), 탄 순간 연기, 뒤집기·꺼내기 순간 김, 반죽 넘침 방울
     /// - 꺼낸 붕어빵: 따뜻할수록 김이 많이, 식으면 안 남
     /// - 돈: 손님이 놓을 때·걷을 때·돈통에 들어갈 때 반짝임
+    /// - 황금 붕어빵: 나온 순간·들고 있는 동안·손님이 받은 순간 반짝임
     /// 씬에 하나만 둠 (GameSceneBuilder가 Effects에 배치).
     /// </summary>
     public class EffectPlayer : MonoBehaviour
@@ -32,6 +33,7 @@ namespace BungeoppangSim.Core
         {
             public Bungeoppang bread;
             public float steam;
+            public float sparkle;
         }
 
         private readonly List<MoldEmitter> molds = new List<MoldEmitter>();
@@ -40,6 +42,7 @@ namespace BungeoppangSim.Core
         private ParticleSystem drops;    // 반죽 방울 (떨어져서 틀 위에 멈춤)
         private ParticleSystem sparkles; // 돈 반짝임
         private MaterialPropertyBlock block;
+        private CustomerSpawner spawner; // 씬에서 찾음 (손님이 황금 붕어빵을 받을 때)
 
         public EffectSettings Settings => settings;
 
@@ -91,6 +94,7 @@ namespace BungeoppangSim.Core
             {
                 if (e.mold != null) UnhookMold(e.mold);
             }
+            if (spawner != null) spawner.CustomerArrived -= OnCustomerArrived;
             molds.Clear();
             breads.Clear();
         }
@@ -106,6 +110,9 @@ namespace BungeoppangSim.Core
                 m.Overflowed += OnOverflowed;
                 m.SideBurnt += OnSideBurnt;
             }
+
+            spawner = FindAnyObjectByType<CustomerSpawner>();
+            if (spawner != null) spawner.CustomerArrived += OnCustomerArrived;
 
             // 반죽 방울이 떨어져 멈추는 바닥 = 틀 쇠판 윗면 높이
             if (molds.Count > 0)
@@ -188,6 +195,7 @@ namespace BungeoppangSim.Core
             float smoke = m.Settings != null ? SmokeAmount(m) : 0f;
             for (int i = 0; i < settings.takeOutBurst; i++) EmitPuff(MoldPoint(m), smoke, settings.burstSpread);
             if (b != null) breads.Add(new BreadEmitter { bread = b });
+            if (data.golden) EmitSparkles(MoldPoint(m) + Vector3.up * 0.15f, settings.goldenBurst);
         }
 
         private void OnOverflowed(Mold m)
@@ -212,6 +220,12 @@ namespace BungeoppangSim.Core
         private void UpdateBread(BreadEmitter e, float dt)
         {
             Bungeoppang b = e.bread;
+            if (b.IsGolden && b.gameObject.activeInHierarchy)
+            {
+                int s = Take(ref e.sparkle, settings.goldenSparkleRate * dt);
+                for (int i = 0; i < s; i++)
+                    EmitSparkles(b.transform.position + Vector3.up * settings.breadEmitHeight + Flat(Random.insideUnitCircle * 0.2f), 1);
+            }
             if (!b.gameObject.activeInHierarchy || b.IsCold)
             {
                 e.steam = 0f;
@@ -224,6 +238,14 @@ namespace BungeoppangSim.Core
                 Vector3 p = b.transform.position + Vector3.up * settings.breadEmitHeight + Flat(Random.insideUnitCircle * 0.12f);
                 EmitPuff(p, 0f, 0.03f);
             }
+        }
+
+        // ---- 손님 ----
+        private void OnCustomerArrived(Customer c) => c.Served += OnServed; // 손님이 사라지면 구독도 같이 사라짐
+
+        private void OnServed(Customer c, BungeoppangData data, int price)
+        {
+            if (data.golden) EmitSparkles(c.transform.position + Vector3.up * 0.4f, settings.goldenServeBurst);
         }
 
         // ---- 돈 ----

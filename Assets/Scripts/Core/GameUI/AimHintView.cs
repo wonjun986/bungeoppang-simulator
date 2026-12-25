@@ -155,7 +155,8 @@ namespace BungeoppangSim.Core
             }
             string temp = b.IsCold ? Colored("식음", s.bad) : b.Temperature > 0.8f ? "갓 구움" : "따뜻함";
             string overflow = b.Overflowed ? "  ·  " + Colored("넘침", s.accent) : "";
-            return $"{Name(b.Filling)}{cook}  ·  {temp}{overflow}";
+            string golden = b.IsGolden ? Colored("황금 붕어빵", s.golden) + "  ·  " : "";
+            return $"{golden}{Name(b.Filling)}{cook}  ·  {temp}{overflow}";
         }
 
         private string BatterLabel(float amount, MoldSettings ms)

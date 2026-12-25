@@ -72,6 +72,9 @@ namespace BungeoppangSim.Core
         [Tooltip("눈 오는 날 표시")]
         public Color snow = new Color(0.36f, 0.55f, 0.82f);
 
+        [Tooltip("황금 붕어빵 글자")]
+        public Color golden = new Color(1f, 0.82f, 0.25f);
+
         [Header("도구 색 (손에 든 것 표시)")]
         public Color batterColor = new Color(1f, 0.93f, 0.72f);
         public Color redBeanColor = new Color(0.45f, 0.16f, 0.12f);

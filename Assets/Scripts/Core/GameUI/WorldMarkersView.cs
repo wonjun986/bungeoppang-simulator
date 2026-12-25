@@ -95,6 +95,10 @@ namespace BungeoppangSim.Core
             else if (c.Request != SpecialRequest.None) AddTag(bg.transform, RequestName(c.Request), s.accent);
             c.RequestMet += (cu, data, price) =>
                 AddFloater(cu.transform.position + Vector3.up * 0.45f, $"{RequestPraise(cu.Request)}\n+{UIKit.Won(price)}", s.good, 30);
+            c.Served += (cu, data, price) =>
+            {
+                if (data.golden) AddFloater(cu.transform.position + Vector3.up * 0.6f, $"우와, 황금 붕어빵!\n+{UIKit.Won(price)}", s.golden, 38);
+            };
             c.OrderChanged += (cu, from, to) =>
             {
                 b.chipsDirty = true;

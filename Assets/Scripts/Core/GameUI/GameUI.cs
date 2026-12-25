@@ -57,6 +57,7 @@ namespace BungeoppangSim.Core
         private MoldDebugView moldDebug;
         private HomeView homeView;
         private Camera cam;
+        private Mold[] molds;
 
         public GameUISettings Settings => settings;
         public DayManager DayManager => dayManager;
@@ -87,6 +88,7 @@ namespace BungeoppangSim.Core
                 return;
             }
 
+            molds = FindObjectsByType<Mold>(FindObjectsInactive.Exclude);
             UIKit.UseFont(settings.font);
             Canvas = BuildCanvas();
             EnsureEventSystem();
@@ -121,6 +123,7 @@ namespace BungeoppangSim.Core
                 combo.Broken += OnComboBroken;
             }
             if (reputation != null) reputation.Changed += OnReputationChanged;
+            foreach (Mold m in molds) m.TakenOut += OnTakenOut;
         }
 
         private void OnDisable()
@@ -142,6 +145,10 @@ namespace BungeoppangSim.Core
                 combo.Broken -= OnComboBroken;
             }
             if (reputation != null) reputation.Changed -= OnReputationChanged;
+            foreach (Mold m in molds)
+            {
+                if (m != null) m.TakenOut -= OnTakenOut;
+            }
         }
 
         private void Update()
@@ -212,6 +219,11 @@ namespace BungeoppangSim.Core
             string text = count >= 2 ? $"딱! 콤보 ×{count}" : "딱 좋아요!";
             if (bonus > 0) text += $"\n<size=26>+{UIKit.Won(bonus)}</size>";
             markers.AddFloater(m.transform.position + Vector3.up * 0.35f, text, count >= 2 ? settings.accent : settings.good);
+        }
+
+        private void OnTakenOut(Mold m, BungeoppangData data, Bungeoppang b)
+        {
+            if (data.golden) markers.AddFloater(m.transform.position + Vector3.up * 0.45f, "황금 붕어빵!", settings.golden, 44);
         }
 
         private void OnComboBroken(Mold m, int lost) =>

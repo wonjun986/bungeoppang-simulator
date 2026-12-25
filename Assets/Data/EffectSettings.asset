@@ -44,6 +44,9 @@ MonoBehaviour:
   sparkleSize: {x: 0.09, y: 0.16}
   sparkleLifetime: {x: 0.35, y: 0.7}
   sparkleSpeed: 1.1
+  goldenBurst: 26
+  goldenSparkleRate: 9
+  goldenServeBurst: 30
   snowColor: {r: 1, g: 1, b: 1, a: 0.85}
   snowRate: 240
   snowSize: {x: 0.06, y: 0.13}

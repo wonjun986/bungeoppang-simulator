@@ -20,6 +20,8 @@ namespace BungeoppangSim.Core
         public float FrontDoneness => data.frontDoneness;
         public float BackDoneness => data.backDoneness;
         public bool Overflowed => data.overflowed;
+        /// <summary>황금 붕어빵 (값 × CustomerSettings.goldenPriceScale)</summary>
+        public bool IsGolden => data != null && data.golden;
 
         /// <summary>0~1. 1 = 갓 나옴</summary>
         public float Temperature { get; private set; } = 1f;

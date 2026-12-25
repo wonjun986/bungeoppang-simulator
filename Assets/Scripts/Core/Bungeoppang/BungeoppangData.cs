@@ -9,5 +9,7 @@ namespace BungeoppangSim.Core
         public bool overflowed;
         public float frontDoneness;
         public float backDoneness;
+        /// <summary>황금 붕어빵 (양면 딱 좋게 구우면 가끔, MoldSettings.goldenChance)</summary>
+        public bool golden;
     }
 }
