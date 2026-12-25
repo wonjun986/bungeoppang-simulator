@@ -38,6 +38,10 @@ namespace BungeoppangSim.Core
         [Tooltip("진상 손님이 품질 때문에 거절함")]
         public float pickyReject = -1f;
 
+        [Header("길고양이")]
+        [Tooltip("길고양이에게 붕어빵을 줌")]
+        public float catFed = 2f;
+
         [Header("엔딩 '붕어빵 품질' 칸 점수 (0~1)")]
         public float qualityPerfect = 1f;
         public float qualityOkay = 0.6f;
