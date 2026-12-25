@@ -16,6 +16,10 @@ namespace BungeoppangSim.Core
         private static readonly int ShadowColor = Shader.PropertyToID("_ToonShadowColor");
         private static readonly int AmbientStrength = Shader.PropertyToID("_ToonAmbientStrength");
         private static readonly int HighlightStrength = Shader.PropertyToID("_ToonHighlightStrength");
+        private static readonly int MidTone = Shader.PropertyToID("_ToonMidTone");
+        private static readonly int OcclusionStrength = Shader.PropertyToID("_ToonOcclusionStrength");
+        private static readonly int OcclusionColor = Shader.PropertyToID("_ToonOcclusionColor");
+        private static readonly int RimColor = Shader.PropertyToID("_ToonRimColor");
         private static readonly int OutlineWidth = Shader.PropertyToID("_ToonOutlineWidth");
         private static readonly int OutlineColor = Shader.PropertyToID("_ToonOutlineColor");
 
@@ -34,8 +38,12 @@ namespace BungeoppangSim.Core
             Shader.SetGlobalColor(ShadowColor, settings.shadowColor);
             Shader.SetGlobalFloat(AmbientStrength, settings.ambientStrength);
             Shader.SetGlobalFloat(HighlightStrength, settings.highlightStrength);
+            Shader.SetGlobalFloat(MidTone, settings.midTone);
+            Shader.SetGlobalFloat(OcclusionStrength, settings.occlusionStrength);
+            Shader.SetGlobalColor(OcclusionColor, settings.occlusionColor);
+            Shader.SetGlobalColor(RimColor, settings.rimColor);
             Shader.SetGlobalFloat(OutlineWidth, settings.outlineWidth);
-            Shader.SetGlobalColor(OutlineColor, settings.outlineColor);
+            Shader.SetGlobalColor(OutlineColor, settings.outlineColor.linear); // 전역 색은 자동 변환이 안 돼서 직접 (Inspector에서 고른 색 그대로 보이게)
         }
     }
 }

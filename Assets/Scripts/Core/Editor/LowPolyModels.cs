@@ -46,7 +46,7 @@ namespace BungeoppangSim.Core.EditorTools
         public static readonly Color Baked = new Color(0.95f, 0.65f, 0.2f);
         public static readonly Color Dark = new Color(0.07f, 0.06f, 0.06f);
         public static readonly Color Coat = new Color(0.6f, 0.75f, 0.95f);
-        public static readonly Color Skin = new Color(0.96f, 0.8f, 0.66f);
+        public static readonly Color Skin = new Color(1f, 0.87f, 0.76f);
         public static readonly Color Pants = new Color(0.22f, 0.24f, 0.32f);
         public static readonly Color Beanie = new Color(0.85f, 0.28f, 0.25f);
         public static readonly Color Scarf = new Color(0.95f, 0.85f, 0.4f);
@@ -369,16 +369,17 @@ namespace BungeoppangSim.Core.EditorTools
         public static Mesh CustomerHead => Save("CustomerHead", m =>
         {
             m.Sphere(new Vector3(0f, 0.6f, 0f), new Vector3(0.2f, 0.22f, 0.2f), 12, 7);
-            m.Sphere(new Vector3(0f, 0.58f, -0.2f), new Vector3(0.035f, 0.035f, 0.03f), 6, 4);
             m.Sphere(new Vector3(-0.2f, 0.6f, 0f), new Vector3(0.03f, 0.05f, 0.04f), 6, 4);
             m.Sphere(new Vector3(0.2f, 0.6f, 0f), new Vector3(0.03f, 0.05f, 0.04f), 6, 4);
         });
 
+        public static Mesh CustomerNose => Save("CustomerNose", m => m.Sphere(new Vector3(0f, 0.55f, -0.2f), new Vector3(0.026f, 0.023f, 0.022f), 8, 5));
+
         /// <summary>볼 (분홍 원판)</summary>
         public static Mesh CustomerCheeks => Save("CustomerCheeks", m =>
         {
-            m.Sphere(new Vector3(-0.115f, 0.555f, -0.165f), new Vector3(0.04f, 0.028f, 0.012f), 8, 3);
-            m.Sphere(new Vector3(0.115f, 0.555f, -0.165f), new Vector3(0.04f, 0.028f, 0.012f), 8, 3);
+            m.Sphere(new Vector3(-0.122f, 0.527f, -0.158f), new Vector3(0.036f, 0.024f, 0.012f), 8, 3);
+            m.Sphere(new Vector3(0.122f, 0.527f, -0.158f), new Vector3(0.036f, 0.024f, 0.012f), 8, 3);
         });
 
         /// <summary>단추 3개</summary>
@@ -401,12 +402,12 @@ namespace BungeoppangSim.Core.EditorTools
             {
                 new Vector3(0f, 0.215f, 0.215f), new Vector3(0.08f, 0.205f, 0.205f), new Vector3(0.14f, 0.17f, 0.17f),
                 new Vector3(0.19f, 0.1f, 0.1f), new Vector3(0.21f, 0f, 0f),
-            }, 12, new Vector3(0f, 0.64f, 0f), capTop: false);
+            }, 12, new Vector3(0f, 0.675f, 0f), capTop: false);
             // 접은 단
             m.Loft(new[] { new Vector3(-0.01f, 0.225f, 0.225f), new Vector3(0.025f, 0.232f, 0.232f), new Vector3(0.06f, 0.225f, 0.225f) },
-                12, new Vector3(0f, 0.64f, 0f), capBottom: false, capTop: false);
+                12, new Vector3(0f, 0.675f, 0f), capBottom: false, capTop: false);
             // 방울
-            m.Sphere(new Vector3(0f, 0.88f, 0f), Vector3.one * 0.075f, 8, 5);
+            m.Sphere(new Vector3(0f, 0.915f, 0f), Vector3.one * 0.075f, 8, 5);
         });
 
         public static Mesh CustomerScarf => Save("CustomerScarf", m =>
@@ -421,22 +422,41 @@ namespace BungeoppangSim.Core.EditorTools
 
         public static Mesh CustomerEyes => Save("CustomerEyes", m =>
         {
-            m.Sphere(new Vector3(-0.07f, 0.63f, -0.186f), new Vector3(0.022f, 0.03f, 0.012f), 6, 4);
-            m.Sphere(new Vector3(0.07f, 0.63f, -0.186f), new Vector3(0.022f, 0.03f, 0.012f), 6, 4);
+            m.Sphere(new Vector3(-0.076f, 0.592f, -0.184f), new Vector3(0.026f, 0.036f, 0.014f), 8, 5);
+            m.Sphere(new Vector3(0.076f, 0.592f, -0.184f), new Vector3(0.026f, 0.036f, 0.014f), 8, 5);
         });
+
+        /// <summary>눈동자 반짝임 (흰 점)</summary>
+        public static Mesh CustomerEyeShine => Save("CustomerEyeShine", m =>
+        {
+            foreach (float x in new[] { -0.068f, 0.084f }) m.Sphere(new Vector3(x, 0.605f, -0.197f), new Vector3(0.008f, 0.01f, 0.005f), 6, 4);
+        });
+
+        // 입 곡선: 끝(endY)에서 가운데(midY)로 휘는 선. 얼굴 겉면을 따라감
+        private static void MouthArc(LowPolyMesh m, float half, float endY, float midY)
+        {
+            const int n = 6;
+            Vector3 At(int i)
+            {
+                float t = i / (float)n * 2f - 1f, y = Mathf.Lerp(midY, endY, t * t), x = t * half;
+                float dx = x / 0.2f, dy = (y - 0.6f) / 0.22f;
+                return new Vector3(x, y, -0.2f * Mathf.Sqrt(1f - dx * dx - dy * dy) - 0.006f);
+            }
+            for (int i = 0; i < n; i++) m.Bar(At(i), At(i + 1), 0.0095f, 0.012f, Vector3.back);
+        }
 
         /// <summary>입: 작게 웃음 (보통 손님)</summary>
         public static Mesh CustomerSmile => Save("CustomerSmile", m =>
         {
-            m.Bar(new Vector3(-0.03f, 0.525f, -0.19f), new Vector3(0f, 0.515f, -0.196f), 0.012f, 0.012f, Vector3.back);
-            m.Bar(new Vector3(0f, 0.515f, -0.196f), new Vector3(0.03f, 0.525f, -0.19f), 0.012f, 0.012f, Vector3.back);
+            MouthArc(m, 0.038f, 0.515f, 0.49f);
         });
 
         /// <summary>입: 뾰로통 (진상 손님, 웃는 입을 뒤집은 모양)</summary>
         public static Mesh CustomerFrown => Save("CustomerFrown", m =>
         {
-            m.Bar(new Vector3(-0.032f, 0.512f, -0.19f), new Vector3(0f, 0.526f, -0.196f), 0.012f, 0.012f, Vector3.back);
-            m.Bar(new Vector3(0f, 0.526f, -0.196f), new Vector3(0.032f, 0.512f, -0.19f), 0.012f, 0.012f, Vector3.back);
+            MouthArc(m, 0.034f, 0.485f, 0.508f);
+            // 찌푸린 눈썹
+            foreach (float s in new[] { -1f, 1f }) m.Bar(new Vector3(s * 0.11f, 0.652f, -0.176f), new Vector3(s * 0.045f, 0.63f, -0.196f), 0.016f, 0.012f, Vector3.back);
         });
 
         /// <summary>화남 표시 (만화의 핏대): 모자 오른쪽 위에 뜬 ㄱ자 네 개, 꺾인 곳이 가운데를 봄</summary>
@@ -599,7 +619,7 @@ namespace BungeoppangSim.Core.EditorTools
                 for (int r = 0; r < rows; r++)
                 for (int c = 0; c < cols; c++)
                 {
-                    if ((r * 7 + c * 3 + (int)s.x) % 5 == 0) continue; // 불 꺼진 창 몇 개
+                    if (IsWindowOff(s, r, c)) continue; // 불 꺼진 창 몇 개 (LowPolyStreet.DarkWindows)
                     float x = s.x - width * 0.5f + (c + 0.5f) * width / cols;
                     float y = -1f + 1.6f + r * 1.4f;
                     m.Box(new Vector3(x, y, frontZ), new Vector3(0.55f, 0.7f, 0.04f));
@@ -607,8 +627,10 @@ namespace BungeoppangSim.Core.EditorTools
             }
         });
 
+        internal static bool IsWindowOff(Vector4 s, int r, int c) => (r * 7 + c * 3 + (int)s.x) % 5 == 0;
+
         // (가운데 x, 앞면 z, 깊이, 높이)
-        private static readonly Vector4[] BuildingSpecs =
+        internal static readonly Vector4[] BuildingSpecs =
         {
             new Vector4(-14f, 12f, 4f, 9f), new Vector4(-7.5f, 12.5f, 3.5f, 6f), new Vector4(-1.5f, 12f, 4f, 11f),
             new Vector4(5f, 12.5f, 3.6f, 7f), new Vector4(11.5f, 12f, 4.2f, 10f), new Vector4(18f, 12.5f, 3.5f, 6.5f),

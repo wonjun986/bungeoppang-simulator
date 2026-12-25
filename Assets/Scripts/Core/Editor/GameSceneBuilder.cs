@@ -1,6 +1,8 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using L = BungeoppangSim.Core.EditorTools.LowPolyModels;
 
 namespace BungeoppangSim.Core.EditorTools
@@ -142,8 +144,57 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(dotSo, "settings").objectReferenceValue = settings;
             dotSo.ApplyModifiedPropertiesWithoutUndo();
 
+            // 계단 현상 제거 (외곽선·처마 끝이 매끈하게)
+            UniversalAdditionalCameraData extra = cam.GetUniversalAdditionalCameraData();
+            extra.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            extra.antialiasingQuality = AntialiasingQuality.High;
+            EditorUtility.SetDirty(extra);
+
             // 방향(달빛)·색은 StallLighting이 StallLightingSettings로 정함
             return cam;
+        }
+
+        /// <summary>색 보정 (대비·채도·따뜻한 밝은 곳과 푸른 그림자·빛 번짐). 수치는 Assets/Data/ColorVolume 프로필, 있으면 그대로 씀</summary>
+        private static void BuildColorVolume(Transform env)
+        {
+            const string path = DataFolder + "/ColorVolume.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, path);
+                var color = AddEffect<ColorAdjustments>(profile);
+                color.postExposure.Override(0.18f);
+                color.contrast.Override(10f);
+                color.saturation.Override(4f);
+                var split = AddEffect<SplitToning>(profile);
+                split.shadows.Override(new Color(0.4f, 0.45f, 0.62f));
+                split.highlights.Override(new Color(0.56f, 0.51f, 0.44f));
+                split.balance.Override(-10f);
+                var balance = AddEffect<WhiteBalance>(profile);
+                balance.temperature.Override(-10f);
+                var bloom = AddEffect<Bloom>(profile);
+                bloom.threshold.Override(0.95f);
+                bloom.intensity.Override(0.55f);
+                bloom.scatter.Override(0.62f);
+                var vignette = AddEffect<Vignette>(profile);
+                vignette.intensity.Override(0.24f);
+                vignette.smoothness.Override(0.45f);
+                AssetDatabase.SaveAssets();
+            }
+            Transform t = Empty("ColorVolume", env, Vector3.zero);
+            var volume = t.gameObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 10f; // 씬의 기본 볼륨보다 먼저
+            volume.sharedProfile = profile;
+        }
+
+        private static T AddEffect<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            T effect = profile.Add<T>();
+            effect.name = typeof(T).Name;
+            AssetDatabase.AddObjectToAsset(effect, profile);
+            return effect;
         }
 
         // 거리(인도·차도·건너편 건물) + 포장마차 천막. 장식이라 Collider 없음
@@ -156,6 +207,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(toonSo, "settings").objectReferenceValue = toonSettings;
             toonSo.ApplyModifiedPropertiesWithoutUndo();
             toon.Apply();
+            BuildColorVolume(env);
             Material sidewalk = L.Mat("Sidewalk", L.Sidewalk, outline: 0f);
             // 가판대 뒤쪽까지 넓게 (집에 가는 길에는 뒤를 돌아볼 수 있음)
             L.Part("Sidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, -5f), scale: new Vector3(60f, 0.1f, 18f));
@@ -176,6 +228,9 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("BuildingsB", behind, L.Buildings(true), L.Mat("BuildingAlt", L.BuildingAlt));
             L.Part("Windows", behind, L.BuildingWindows, L.Mat("Window", L.Window, emissive: true));
             L.Part("Doors", behind, L.BuildingDoors, L.Mat("Door", L.Door));
+            StreetBuilder.DressBuildings(env);
+            StreetBuilder.DressBuildings(behind);
+            StreetBuilder.DressStreet(env);
             // 가로등: 길 건너편 인도, 팔이 차도 쪽(-Z)으로 나옴. 천막 처마 밑으로 보이는 높이
             var streetLights = new System.Collections.Generic.List<Light>();
             foreach (float x in new[] { -4.2f, 4.2f })
@@ -194,6 +249,7 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("Roof", tent, L.TentRoof, L.Mat("Tarp", L.Tarp));
             L.Part("ValanceA", tent, L.TentValance(false), L.Mat("Tarp", L.Tarp));
             L.Part("ValanceB", tent, L.TentValance(true), L.Mat("TarpLight", L.TarpLight));
+            StreetBuilder.DressTent(tent);
             Material bulb = BulbMat();
             var bulbLights = new System.Collections.Generic.List<Light>();
             foreach (float x in new[] { -2.8f, 0f, 2.8f })
@@ -508,7 +564,7 @@ namespace BungeoppangSim.Core.EditorTools
             var view = root.AddComponent<CustomerView>();
 
             // 발 y -1 ~ 모자 꼭대기 약 0.93 (Collider 캡슐 안). 관절(CustomerMotion이 돌림): 몸통(허리)·머리(목)·팔(어깨)·다리(엉덩이)
-            const float waist = -0.42f, neck = 0.42f, eyeLine = 0.63f;
+            const float waist = -0.42f, neck = 0.42f, eyeLine = 0.592f;
             Transform model = Empty("Model", root.transform, Vector3.zero);
             Transform torso = Empty("Torso", model, new Vector3(0f, waist, 0f));
             Transform torsoParts = Empty("Parts", torso, new Vector3(0f, -waist, 0f)); // 메시는 손님 가운데 기준
@@ -543,8 +599,18 @@ namespace BungeoppangSim.Core.EditorTools
             bread.SetActive(false);
 
             L.Part("Face", headParts, L.CustomerHead, L.Mat("Skin", L.Skin));
+            L.Part("Nose", headParts, L.CustomerNose, L.Mat("Nose", new Color(1f, 0.74f, 0.62f), outline: 0f));
             L.Part("Cheeks", headParts, L.CustomerCheeks, L.Mat("Cheek", L.Cheek, outline: 0f));
+            // 옷차림: 비니 + 짧은 머리 / 비니 + 긴 머리 / 귀마개 + 긴 머리 / 귀마개 + 짧은 머리 / 군밤 모자
+            Material hairMat = L.Mat("Hair", new Color(0.24f, 0.17f, 0.14f));
             GameObject beanie = L.Part("Beanie", headParts, L.CustomerBeanie, knit);
+            GameObject shortHair = L.Part("ShortHair", headParts, LowPolyOutfits.ShortHair, hairMat);
+            GameObject longHair = L.Part("LongHair", headParts, LowPolyOutfits.LongHair, hairMat);
+            GameObject bangs = L.Part("Bangs", headParts, LowPolyOutfits.Bangs, hairMat);
+            GameObject muffs = L.Part("EarMuffs", headParts, LowPolyOutfits.EarMuffs, knit);
+            GameObject trapper = L.Part("TrapperHat", headParts, LowPolyOutfits.TrapperHat, L.Mat("TrapperHat", new Color(0.42f, 0.3f, 0.22f)));
+            GameObject trapperFur = L.Part("TrapperFur", headParts, LowPolyOutfits.TrapperFur, L.Mat("TrapperFur", new Color(0.9f, 0.82f, 0.68f)));
+            L.Part("Shine", eyes, L.CustomerEyeShine, L.Mat("EyeShine", Color.white, emissive: true, outline: 0f, emission: 0.6f), new Vector3(0f, -eyeLine, 0f));
             L.Part("Mesh", eyes, L.CustomerEyes, dark, new Vector3(0f, -eyeLine, 0f));
             GameObject smile = L.Part("Smile", headParts, L.CustomerSmile, dark);
             // 진상 손님만: 뾰로통한 입 + 화남 표시 (CustomerView가 켬)
@@ -586,10 +652,32 @@ namespace BungeoppangSim.Core.EditorTools
             // 손님마다 모자·장갑 / 목도리 / 바지 색을 무작위로
             SetTints(Prop(viewSo, "randomTints"), new[]
             {
-                (new[] { beanie, mittens[0], mittens[1] }, new[] { L.Beanie, new Color(0.3f, 0.6f, 0.4f), new Color(0.35f, 0.45f, 0.8f), new Color(0.6f, 0.35f, 0.7f), new Color(0.93f, 0.91f, 0.86f) }),
+                (new[] { beanie, muffs, mittens[0], mittens[1] }, new[] { L.Beanie, new Color(0.3f, 0.6f, 0.4f), new Color(0.35f, 0.45f, 0.8f), new Color(0.6f, 0.35f, 0.7f), new Color(0.93f, 0.91f, 0.86f) }),
                 (new[] { scarf }, new[] { L.Scarf, new Color(0.95f, 0.95f, 0.92f), new Color(0.95f, 0.55f, 0.65f), new Color(0.5f, 0.8f, 0.85f) }),
+                (new[] { shortHair, longHair, bangs }, new[] { new Color(0.24f, 0.17f, 0.14f), new Color(0.13f, 0.11f, 0.12f), new Color(0.5f, 0.31f, 0.18f), new Color(0.72f, 0.7f, 0.68f) }),
                 (pants, new[] { L.Pants, new Color(0.38f, 0.28f, 0.22f), new Color(0.35f, 0.36f, 0.38f) }),
             });
+            GameObject[][] outfits =
+            {
+                new[] { beanie, shortHair }, new[] { beanie, longHair }, new[] { muffs, longHair, bangs }, new[] { muffs, shortHair, bangs }, new[] { trapper, trapperFur }
+            };
+            SerializedProperty outfitProp = Prop(viewSo, "outfits");
+            outfitProp.arraySize = outfits.Length;
+            for (int i = 0; i < outfits.Length; i++)
+            {
+                SerializedProperty parts = outfitProp.GetArrayElementAtIndex(i).FindPropertyRelative("parts");
+                parts.arraySize = outfits[i].Length;
+                for (int k = 0; k < outfits[i].Length; k++) parts.GetArrayElementAtIndex(k).objectReferenceValue = outfits[i][k];
+            }
+            // 외투: 하늘, 겨자, 청록, 낙타, 연보라, 남색, 크림 (기쁨 = 초록, 화남 = 빨강과 안 겹치게)
+            Color[] coatTints =
+            {
+                new Color(0.6f, 0.78f, 1f), new Color(0.95f, 0.76f, 0.34f), new Color(0.32f, 0.66f, 0.7f), new Color(0.8f, 0.6f, 0.42f),
+                new Color(0.78f, 0.64f, 0.92f), new Color(0.36f, 0.44f, 0.75f), new Color(0.96f, 0.92f, 0.84f)
+            };
+            SerializedProperty coatProp = Prop(viewSo, "coatColors");
+            coatProp.arraySize = coatTints.Length;
+            for (int i = 0; i < coatTints.Length; i++) coatProp.GetArrayElementAtIndex(i).colorValue = coatTints[i];
             viewSo.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, CustomerPrefabPath);
