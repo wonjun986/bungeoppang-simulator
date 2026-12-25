@@ -77,8 +77,11 @@ namespace BungeoppangSim.Core
         public event Action<float, ReputationReason> Changed;
         /// <summary>별 수가 바뀜 (전, 후)</summary>
         public event Action<int, int> StarsChanged;
+        /// <summary>손님이 떠나고 평판까지 정해짐 (손님, 결과, 이 손님 때문에 바뀐 평판 합계). 발표자 단축키로 보낸 손님은 안 옴</summary>
+        public event Action<Customer, CustomerResult, float> CustomerJudged;
 
         private readonly HashSet<Customer> requestMet = new HashSet<Customer>();
+        private readonly Dictionary<Customer, float> changeBy = new Dictionary<Customer, float>();
 
         private void Awake()
         {
@@ -115,6 +118,7 @@ namespace BungeoppangSim.Core
 
         private void OnDayStarted(int day, int target)
         {
+            changeBy.Clear();
             DayStartValue = Value;
             TodayCustomerScale = settings.CustomersFor(day, Value);
             GameModifiers.ReputationInterval = Mathf.Max(0.05f, settings.IntervalFor(day, Value));
@@ -133,7 +137,7 @@ namespace BungeoppangSim.Core
             BreadQuality q = c.LastServedQuality;
             BreadsJudged++;
             QualityPoints += settings.PointsFor(q);
-            Add(settings.DeltaFor(q), ReputationReason.Bread);
+            Add(settings.DeltaFor(q), ReputationReason.Bread, c);
         }
 
         private void OnRejected(Customer c, Bungeoppang b)
@@ -141,13 +145,13 @@ namespace BungeoppangSim.Core
             if (c.LastRejectReason != RejectReason.BadQuality) return; // 주문에 없는 속은 품질과 상관없음
             BreadsJudged++;
             QualityPoints += settings.qualityBad;
-            Add(settings.pickyReject, ReputationReason.PickyReject);
+            Add(settings.pickyReject, ReputationReason.PickyReject, c);
         }
 
         private void OnRequestMet(Customer c, BungeoppangData data, int price)
         {
             requestMet.Add(c);
-            Add(settings.requestMet, ReputationReason.SpecialRequest);
+            Add(settings.requestMet, ReputationReason.SpecialRequest, c);
         }
 
         private void OnLeft(Customer c, CustomerResult result)
@@ -163,12 +167,12 @@ namespace BungeoppangSim.Core
             {
                 HappyCustomers++;
                 Add(settings.happyCustomer + (c.IsPicky ? settings.pickyHappyBonus : 0f),
-                    c.IsPicky ? ReputationReason.PickyHappy : ReputationReason.HappyCustomer);
+                    c.IsPicky ? ReputationReason.PickyHappy : ReputationReason.HappyCustomer, c);
             }
             else
             {
                 AngryCustomers++;
-                Add(settings.angryCustomer, ReputationReason.AngryCustomer);
+                Add(settings.angryCustomer, ReputationReason.AngryCustomer, c);
             }
 
             if (special)
@@ -177,17 +181,21 @@ namespace BungeoppangSim.Core
                 // 진상 손님은 만족해서 가면, 특이 주문 손님은 주문대로 하나라도 받고 만족해서 가면
                 if (result.completed && (c.IsPicky || met)) SpecialSatisfied++;
             }
+            changeBy.TryGetValue(c, out float change);
+            changeBy.Remove(c);
+            CustomerJudged?.Invoke(c, result, change);
         }
 
         private void OnCatFed(StreetCat c, BungeoppangData data) => Add(settings.catFed, ReputationReason.CatFed);
 
-        private void Add(float delta, ReputationReason reason)
+        private void Add(float delta, ReputationReason reason, Customer by = null)
         {
             if (!settings.reputationEnabled || Mathf.Approximately(delta, 0f)) return;
             int before = Stars;
             float old = Value;
             Value = Mathf.Clamp(Value + delta, 0f, 100f);
             if (Mathf.Approximately(old, Value)) return;
+            if (by != null) changeBy[by] = (changeBy.TryGetValue(by, out float sum) ? sum : 0f) + Value - old;
             Changed?.Invoke(Value - old, reason);
             int after = Stars;
             if (after != before) StarsChanged?.Invoke(before, after);

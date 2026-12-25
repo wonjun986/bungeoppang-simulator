@@ -18,6 +18,7 @@ namespace BungeoppangSim.Core
     /// - 집 (HomeView): 집에 가는 길·집 안 안내, 문·이불 위치 표시, 화면 어두워짐
     /// - 집 꾸미기 (HomeShopView): 저금, 물건 이름·값
     /// - 포장마차 강화 창 (WorkshopView): 부분별 단계·효과·값
+    /// - 손님 후기 창 (ReviewView): 방의 휴대폰을 누르면 열림
     /// - 틀 디버그 표시 (MoldDebugView): F3으로 켜고 끔. 틀 상태·반죽량·굽기 수치
     /// 원준 요청으로 Claude가 Core에 만듦 (원래 Codex UI 담당). 씬에 하나 (GameSceneBuilder가 GameUI에 배치).
     /// </summary>
@@ -57,6 +58,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private HomeShop shop;
         [Tooltip("방에서 포장마차 강화 (강화 창, 없어도 됨)")]
         [SerializeField] private StallWorkshop workshop;
+        [Tooltip("손님 후기를 읽는 휴대폰 (후기 창, 없어도 됨)")]
+        [SerializeField] private ReviewPhone phone;
         [Tooltip("자동 기계 (틀 위 \"속 넣기\"·\"자동\" 표시, 없어도 됨)")]
         [SerializeField] private AutoMachine machine;
         [Tooltip("조수 (말풍선, 없어도 됨)")]
@@ -75,6 +78,7 @@ namespace BungeoppangSim.Core
         private HomeView homeView;
         private HomeShopView shopView;
         private WorkshopView workshopView;
+        private ReviewView reviewView;
         private MachineLabelView machineLabel;
         private Camera cam;
         private Mold[] molds;
@@ -97,8 +101,11 @@ namespace BungeoppangSim.Core
         public HomeShop Shop => shop;
         public StallWorkshop Workshop => workshop;
         public AutoMachine Machine => machine;
-        /// <summary>포장마차 강화 창이 열려 있음 (집 안내·이름표는 숨김)</summary>
+        public ReviewPhone Phone => phone;
+        /// <summary>포장마차 강화 창이 열려 있음</summary>
         public bool WorkshopOpen => workshop != null && workshop.IsOpen;
+        /// <summary>방에서 연 창(강화, 후기)이 있음 (집 안내·이름표는 숨김)</summary>
+        public bool RoomWindowOpen => WorkshopOpen || (phone != null && phone.IsOpen);
         public StallHelper Helper => helper;
         public HelperAdvice HelperAdvice => helperAdvice;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
@@ -133,6 +140,7 @@ namespace BungeoppangSim.Core
             moldDebug.SetShown(settings.allowMoldDebug && settings.moldDebugOnAtStart);
             shopView = new HomeShopView(this, root);
             workshopView = new WorkshopView(this, root);
+            reviewView = new ReviewView(this, root);
             screens = new ScreenView(this, root);
             homeView = new HomeView(this, root); // 화면 어두워짐이 맨 위
         }
@@ -174,6 +182,7 @@ namespace BungeoppangSim.Core
                 workshop.Upgraded += OnStallUpgraded;
                 workshop.NotEnough += workshopView.OnNotEnough;
             }
+            if (phone != null) phone.OpenChanged += reviewView.OnOpenChanged;
         }
 
         private void OnDisable()
@@ -216,6 +225,7 @@ namespace BungeoppangSim.Core
                 workshop.Upgraded -= OnStallUpgraded;
                 workshop.NotEnough -= workshopView.OnNotEnough;
             }
+            if (phone != null) phone.OpenChanged -= reviewView.OnOpenChanged;
         }
 
         private void Update()
@@ -232,6 +242,7 @@ namespace BungeoppangSim.Core
             moldDebug.Tick();
             shopView.Tick(Time.unscaledDeltaTime);
             workshopView.Tick();
+            reviewView.Tick();
             screens.Tick();
             homeView.Tick();
         }

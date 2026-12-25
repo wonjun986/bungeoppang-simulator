@@ -10,7 +10,7 @@ namespace BungeoppangSim.Core
     /// - 소리: AudioListener.pause (버튼 소리만 예외, SoundPlayer.PlayUiClick)
     /// - 조작: 시점 회전을 끄면 커서가 풀리고 InteractionController가 들고 있던 것·붓던 것을 취소함
     /// - 장사 중에 창이 비활성화되면(Alt+Tab 등) 자동으로 일시정지 (DaySettings.pauseWhenWindowInactive). 돌아와도 자동으로 풀리지 않음
-    /// 방에서 포장마차 강화 창이 열려 있으면 Esc는 일시정지 대신 창 닫기.
+    /// 방에서 창(포장마차 강화, 손님 후기)이 열려 있으면 Esc는 일시정지 대신 창 닫기.
     /// 이 컴포넌트가 있으면 Esc는 "커서 풀기" 대신 일시정지 (FirstPersonCamera.EscapeReleasesCursor = false).
     /// 일시정지 화면은 GameUI(ScreenView)가 IsPaused를 보고 그림.
     /// </summary>
@@ -18,8 +18,8 @@ namespace BungeoppangSim.Core
     {
         [SerializeField] private DayManager dayManager;
         [SerializeField] private FirstPersonCamera look;
-        [Tooltip("포장마차 강화 창 (Esc로 닫기, 없어도 됨)")]
-        [SerializeField] private StallWorkshop workshop;
+        [Tooltip("방에서 여는 창들 (Esc로 닫기, 없어도 됨)")]
+        [SerializeField] private RoomWindow[] windows = new RoomWindow[0];
 
         private float timeScaleBefore = 1f;
 
@@ -48,8 +48,18 @@ namespace BungeoppangSim.Core
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
             if (IsPaused) Resume();
-            else if (workshop != null && workshop.IsOpen) workshop.Close();
-            else Pause();
+            else if (!CloseWindow()) Pause();
+        }
+
+        private bool CloseWindow()
+        {
+            foreach (RoomWindow w in windows)
+            {
+                if (w == null || !w.IsOpen) continue;
+                w.Close();
+                return true;
+            }
+            return false;
         }
 
         // 창이 비활성화됨 (Alt+Tab, 다른 창 클릭). 돌아왔을 때 갑자기 흘러가지 않게 멈춘 채로 둠

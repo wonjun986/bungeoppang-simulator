@@ -78,6 +78,7 @@ namespace BungeoppangSim.Core.EditorTools
             var stallUpgradeSettings = LoadOrCreate<StallUpgradeSettings>($"{DataFolder}/StallUpgradeSettings.asset");
             var catSettings = LoadOrCreate<CatSettings>($"{DataFolder}/CatSettings.asset");
             var helperSettings = LoadOrCreate<HelperSettings>($"{DataFolder}/HelperSettings.asset");
+            var reviewSettings = LoadOrCreate<ReviewSettings>($"{DataFolder}/ReviewSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
@@ -113,10 +114,12 @@ namespace BungeoppangSim.Core.EditorTools
             BuildEffects(effectSettings, moneyBox, dropper, weather);
             HomeTrip home = HomeBuilder.Build(homeSettings, day, input, cam.GetComponent<FirstPersonCamera>(), out HomeShop shop);
             StallWorkshop workshop = WorkshopBuilder.Build(home.transform, stallUpgradeSettings, shop, input, day, out AutoMachine machine);
-            GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>(), workshop);
+            ReviewBook reviews = ReviewPhoneBuilder.AddBook(reviewSettings, moldSettings, day, spawner, reputation, cat, weather, workshop);
+            ReviewPhone phone = ReviewPhoneBuilder.Build(home, reviews, input);
+            GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>(), workshop, phone);
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause, home);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, shop, workshop, machine, helper, helperAdvice);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, shop, workshop, phone, machine, helper, helperAdvice);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -778,7 +781,7 @@ namespace BungeoppangSim.Core.EditorTools
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
             CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu,
-            Reputation reputation, HomeTrip home, StreetCat cat, HomeShop shop, StallWorkshop workshop, AutoMachine machine, StallHelper helper, HelperAdvice helperAdvice)
+            Reputation reputation, HomeTrip home, StreetCat cat, HomeShop shop, StallWorkshop workshop, ReviewPhone phone, AutoMachine machine, StallHelper helper, HelperAdvice helperAdvice)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -804,6 +807,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "home").objectReferenceValue = home;
             Prop(so, "shop").objectReferenceValue = shop;
             Prop(so, "workshop").objectReferenceValue = workshop;
+            Prop(so, "phone").objectReferenceValue = phone;
             Prop(so, "machine").objectReferenceValue = machine;
             Prop(so, "helper").objectReferenceValue = helper;
             Prop(so, "helperAdvice").objectReferenceValue = helperAdvice;
@@ -893,13 +897,15 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         /// <summary>일시정지: 하루 진행(Game)에 붙임. 장사 중 Esc → 시간·소리 멈춤</summary>
-        private static GamePause AddPause(DayManager day, FirstPersonCamera look, StallWorkshop workshop)
+        private static GamePause AddPause(DayManager day, FirstPersonCamera look, params RoomWindow[] windows)
         {
             var pause = day.gameObject.AddComponent<GamePause>();
             var so = new SerializedObject(pause);
             Prop(so, "dayManager").objectReferenceValue = day;
             Prop(so, "look").objectReferenceValue = look;
-            Prop(so, "workshop").objectReferenceValue = workshop;
+            SerializedProperty list = Prop(so, "windows");
+            list.arraySize = windows.Length;
+            for (int i = 0; i < windows.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = windows[i];
             so.ApplyModifiedPropertiesWithoutUndo();
             return pause;
         }
