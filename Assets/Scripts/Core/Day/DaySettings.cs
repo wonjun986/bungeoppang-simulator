@@ -55,7 +55,7 @@ namespace BungeoppangSim.Core
         [Tooltip("시연 모드에서 고구마가 메뉴에 오르는 날")]
         public int demoNewMenuDay = 3;
 
-        [Header("발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4 손님 부르기)")]
+        [Header("발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4~F6 손님 부르기, F7 집까지 바로 가기)")]
         public bool presenterKeys = true;
 
         [Header("일시정지")]

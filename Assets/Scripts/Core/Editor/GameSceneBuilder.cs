@@ -106,7 +106,7 @@ namespace BungeoppangSim.Core.EditorTools
             BuildEffects(effectSettings, moneyBox, dropper, weather);
             HomeTrip home = HomeBuilder.Build(homeSettings, day, input, cam.GetComponent<FirstPersonCamera>());
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>());
-            PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause);
+            PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause, home);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
                 spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home);
 
@@ -744,8 +744,8 @@ namespace BungeoppangSim.Core.EditorTools
             return rush;
         }
 
-        /// <summary>발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4 손님 부르기): 하루 진행(Game)에 붙임</summary>
-        private static PresenterKeys AddPresenterKeys(DayManager day, CustomerSpawner spawner, MoneyBox moneyBox, GamePause pause)
+        /// <summary>발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4~F6 손님 부르기, F7 집까지 바로 가기): 하루 진행(Game)에 붙임</summary>
+        private static PresenterKeys AddPresenterKeys(DayManager day, CustomerSpawner spawner, MoneyBox moneyBox, GamePause pause, HomeTrip home)
         {
             var keys = day.gameObject.AddComponent<PresenterKeys>();
             var so = new SerializedObject(keys);
@@ -753,6 +753,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "spawner").objectReferenceValue = spawner;
             Prop(so, "moneyBox").objectReferenceValue = moneyBox;
             Prop(so, "pause").objectReferenceValue = pause;
+            Prop(so, "home").objectReferenceValue = home;
             so.ApplyModifiedPropertiesWithoutUndo();
             return keys;
         }
