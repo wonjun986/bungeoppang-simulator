@@ -9,7 +9,7 @@ namespace BungeoppangSim.Core
     /// - 시작 전: 타이틀 (게임 이름, 하는 법, 장사 시작 → StartNextDay / 시연 모드 → StartDemo). 꾸미기는 TitleScreen
     /// - 하루 결과 (집이 있으면 집 안에서): 매출·목표·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 버튼
     /// - 클리어: 신문 (NewspaperView) → "가게 성적 보기"를 누르면 성적 (신문이 꺼져 있으면 바로 성적)
-    /// - 폐업: 엔딩 (처음부터 → RestartGame)
+    /// - 폐업: 폐업 신문 → "가게 성적 보기"를 누르면 폐업 화면 (처음부터 → RestartGame)
     /// - 장사 중·집에 가는 길·집 안 일시정지(GamePause.IsPaused): 계속하기 / 처음부터 다시
     /// </summary>
     internal class ScreenView
@@ -26,7 +26,7 @@ namespace BungeoppangSim.Core
 
         private Kind shown = Kind.None;
         private bool dirty = true;
-        private bool scoreShown; // 클리어: 신문을 넘기고 가게 성적을 보는 중
+        private bool scoreShown; // 엔딩: 신문을 넘기고 가게 성적을 보는 중
         private DayResult last;
         private int totalSales;
         private int totalHappy;
@@ -73,7 +73,7 @@ namespace BungeoppangSim.Core
                 case GamePhase.NotStarted: want = Kind.Title; break;
                 case GamePhase.DayResult: want = Kind.Result; break;
                 case GamePhase.Cleared: want = news.HasPage && !scoreShown ? Kind.News : Kind.Cleared; break;
-                case GamePhase.Bankrupt: want = Kind.Bankrupt; break;
+                case GamePhase.Bankrupt: want = news.HasPage && !scoreShown ? Kind.News : Kind.Bankrupt; break;
                 default: want = Kind.None; break;
             }
             if (ui.Pause != null && ui.Pause.IsPaused) want = Kind.Paused;
@@ -166,6 +166,11 @@ namespace BungeoppangSim.Core
             Line($"만족한 손님 {totalHappy}명  ·  화나서 간 손님 {totalAngry}명", 28, s.cardText);
             Achievements();
             ReputationRating();
+            EndingButtons();
+        }
+
+        private void EndingButtons()
+        {
             Spacer(10f);
             if (news.HasPage)
                 ButtonRow(("신문 보기", s.accent, () => scoreShown = false), ("처음부터 다시", s.good, () => ui.DayManager.RestartGame()));
@@ -199,8 +204,7 @@ namespace BungeoppangSim.Core
                     Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}이 아까워요", 26, s.bad);
             }
             ReputationRating();
-            Spacer(10f);
-            ButtonRow(("처음부터 다시", s.accent, () => ui.DayManager.RestartGame()));
+            EndingButtons();
         }
 
         private void BuildPaused()

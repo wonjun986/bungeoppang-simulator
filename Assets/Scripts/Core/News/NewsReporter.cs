@@ -18,9 +18,10 @@ namespace BungeoppangSim.Core
     }
 
     /// <summary>
-    /// 신문 엔딩: 게임 내내 있었던 일(판 붕어빵, 황금, 탄 것, 콤보, 매출)을 세다가, 클리어하면 그 기록으로 신문을 씀.
+    /// 신문 엔딩: 게임 내내 있었던 일(판 붕어빵, 황금, 탄 것, 콤보, 매출)을 세다가, 클리어하거나 폐업하면 그 기록으로 신문을 씀.
     /// 큰 기사는 평판 별, 작은 기사 3개는 황금 붕어빵 · 고양이 · 단골 선물, 모자라면 그 밖에 가장 눈에 띄는 일, 맨 아래는 마지막 날 손님 후기.
-    /// 마지막 날은 집에 안 들러서 후기를 못 읽으므로 여기서 하나를 보여줌. 글과 기준은 NewspaperSettings
+    /// 마지막 날은 집에 안 들러서 후기를 못 읽으므로 여기서 하나를 보여줌.
+    /// 폐업 신문은 큰 기사가 목표에 얼마나 가까웠는지, 작은 기사 첫 번째가 다음 장사에 도움이 되는 힌트. 글과 기준은 NewspaperSettings
     /// </summary>
     public class NewsReporter : MonoBehaviour
     {
@@ -45,7 +46,7 @@ namespace BungeoppangSim.Core
         private readonly List<Mold> molds = new List<Mold>();
 
         public NewspaperSettings Settings => settings;
-        /// <summary>클리어한 뒤의 신문 (아직 없거나 꺼져 있으면 null)</summary>
+        /// <summary>클리어·폐업한 뒤의 신문 (아직 없거나 꺼져 있으면 null)</summary>
         public NewsPage Page { get; private set; }
 
         // ---- 게임 전체 기록 ----
@@ -60,7 +61,7 @@ namespace BungeoppangSim.Core
         /// <summary>길고양이가 가판대에 온 횟수</summary>
         public int CatVisits { get; private set; }
 
-        /// <summary>신문이 나옴 (클리어했을 때)</summary>
+        /// <summary>신문이 나옴 (클리어하거나 폐업했을 때)</summary>
         public event Action<NewsPage> Published;
 
         private void Awake()
@@ -77,6 +78,7 @@ namespace BungeoppangSim.Core
             if (settings == null || dayManager == null || spawner == null) return;
             dayManager.DayEnded += OnDayEnded;
             dayManager.GameCleared += OnCleared;
+            dayManager.GameOver += OnGameOver;
             spawner.CustomerLeft += OnCustomerLeft;
             if (combo != null) combo.PerfectFlip += OnPerfectFlip;
             if (streetCat != null) streetCat.Arrived += OnCatArrived;
@@ -90,6 +92,7 @@ namespace BungeoppangSim.Core
             {
                 dayManager.DayEnded -= OnDayEnded;
                 dayManager.GameCleared -= OnCleared;
+                dayManager.GameOver -= OnGameOver;
             }
             if (spawner != null) spawner.CustomerLeft -= OnCustomerLeft;
             if (combo != null) combo.PerfectFlip -= OnPerfectFlip;
@@ -124,8 +127,17 @@ namespace BungeoppangSim.Core
 
         private void OnCleared(DayResult r)
         {
-            if (!settings.newspaperEnabled) return;
-            Page = Write();
+            if (settings.newspaperEnabled) Publish(Write());
+        }
+
+        private void OnGameOver(DayResult r)
+        {
+            if (settings.closingNewsEnabled) Publish(WriteClosing(r));
+        }
+
+        private void Publish(NewsPage page)
+        {
+            Page = page;
             Published?.Invoke(Page);
         }
 
@@ -143,11 +155,38 @@ namespace BungeoppangSim.Core
                 caption = family ? settings.captionWithCat : settings.caption,
                 photo = photographer != null ? photographer.Shoot(family, GotGift) : null
             };
+            Finish(page, PickStories(), PickReview(reputation.Stars >= 3), settings.noQuote);
+            return page;
+        }
+
+        private NewsPage WriteClosing(DayResult r)
+        {
+            int missing = Mathf.Max(0, r.target - r.sales);
+            NewsHeadline head = settings.ClosingHeadlineFor(r.target > 0 ? (float)r.sales / r.target : 0f);
+            bool family = cat != null && cat.IsFriend;
+            var page = new NewsPage
+            {
+                headline = string.Format(head.title, r.day, UIKit.Won(missing)),
+                subtitle = string.Format(head.subtitle, r.day, UIKit.Won(missing)),
+                lead = string.Format(Sold > 0 ? settings.closingLead : settings.closingLeadNoSales,
+                    r.day, UIKit.Won(r.sales), UIKit.Won(r.target), UIKit.Won(missing), Sold),
+                caption = family ? settings.closingCaptionWithCat : settings.closingCaption,
+                photo = photographer != null ? photographer.Shoot(family, GotGift, closing: true) : null
+            };
+            // 다독이는 신문이라 후기도 가장 좋은 것. 별 3개가 안 되면 조수 한마디
+            Review best = PickReview(true);
+            Finish(page, PickClosingStories(r, missing), best != null && best.stars >= 3 ? best : null, settings.closingNoQuote);
+            return page;
+        }
+
+        // 두 신문에 같은 것: 손님 수 한 줄, 작은 기사, 맨 아래 한마디
+        private void Finish(NewsPage page, List<(NewsTopic, object)> stories, Review review, string noQuote)
+        {
             int customers = reputation.HappyCustomers + reputation.AngryCustomers;
-            if (customers > 0)
+            if (reputation.HappyCustomers > 0)
                 page.lead += " " + string.Format(settings.leadCustomers, customers, reputation.HappyCustomers, Mathf.RoundToInt(reputation.Value));
 
-            foreach ((NewsTopic topic, object value) in PickStories())
+            foreach ((NewsTopic topic, object value) in stories)
             {
                 NewsStory s = settings.Find(topic);
                 if (s == null) continue;
@@ -155,10 +194,9 @@ namespace BungeoppangSim.Core
                 page.stories.Add((string.Format(s.title, args), string.Format(s.body, args)));
             }
 
-            page.review = PickReview();
-            page.quoteTitle = page.review != null ? settings.quoteTitle : settings.noQuoteTitle;
-            page.quote = page.review != null ? page.review.text : settings.noQuote;
-            return page;
+            page.review = review;
+            page.quoteTitle = review != null ? settings.quoteTitle : settings.noQuoteTitle;
+            page.quote = review != null ? review.text : noQuote;
         }
 
         private List<(NewsTopic, object)> PickStories()
@@ -170,12 +208,7 @@ namespace BungeoppangSim.Core
             }
 
             Add(Golden > 0, NewsTopic.Golden, Golden);
-            if (cat != null && CatVisits > 0) // 한 번도 안 왔으면 고양이 기사 없음
-            {
-                NewsTopic topic = cat.LivesAtHome ? NewsTopic.CatFamily : cat.IsFriend ? NewsTopic.CatFriend
-                    : cat.Feeds > 0 ? NewsTopic.CatAlmost : NewsTopic.CatHungry;
-                Add(true, topic, cat.Feeds);
-            }
+            Add(CatCame, CatTopic, cat != null ? cat.Feeds : 0);
             if (regulars != null) Add(regulars.GiftCount > 0, NewsTopic.Regulars, new object[] { regulars.GiftCount, regulars.GiftNames });
             // 나머지 자리: 눈에 띄는 일부터
             int machine = workshop != null ? workshop.LevelOf(StallPart.Machine) : 0;
@@ -192,13 +225,36 @@ namespace BungeoppangSim.Core
             return list;
         }
 
+        // 폐업: 다음 장사에 도움이 되는 힌트 하나 → 좋은 일 하나 → 다시 문을 열기를 기다리는 골목
+        private List<(NewsTopic, object)> PickClosingStories(DayResult r, int missing)
+        {
+            float angry = reputation.Satisfaction01 >= 0f ? 1f - reputation.Satisfaction01 : 0f;
+            var list = new List<(NewsTopic, object)>
+            {
+                r.uncollectedLost > 0 && r.uncollectedLost >= missing ? (NewsTopic.TipChange, (object)UIKit.Won(r.uncollectedLost))
+                : Burnt > 0 && Burnt >= Baked * settings.tipBurntShare ? (NewsTopic.TipBurnt, Burnt)
+                : reputation.AngryCustomers > 0 && angry >= settings.angryShare ? (NewsTopic.TipAngry, reputation.AngryCustomers)
+                : (NewsTopic.TipBake, Baked)
+            };
+            if (Golden > 0) list.Add((NewsTopic.Golden, Golden));
+            else if (CatCame) list.Add((CatTopic, cat.Feeds));
+            else if (BestCombo >= settings.comboMany) list.Add((NewsTopic.Combo, BestCombo));
+            else if (Burnt == 0 && Baked >= settings.noBurntAtLeast) list.Add((NewsTopic.NoBurnt, Baked));
+            else list.Add((NewsTopic.GoldenNone, null));
+            list.Add((NewsTopic.ClosedCalm, null));
+            return list;
+        }
+
+        private bool CatCame => cat != null && CatVisits > 0; // 한 번도 안 왔으면 고양이 기사 없음
+        private NewsTopic CatTopic => cat == null ? NewsTopic.CatHungry : cat.LivesAtHome ? NewsTopic.CatFamily : cat.IsFriend ? NewsTopic.CatFriend
+            : cat.Feeds > 0 ? NewsTopic.CatAlmost : NewsTopic.CatHungry;
+
         private bool GotGift(int index) => regulars != null && index < regulars.All.Count && regulars.All[index].GaveGift;
 
-        // 마지막 날 후기 하나: 평판이 좋으면 가장 좋은 것, 나쁘면 가장 나쁜 것
-        private Review PickReview()
+        // 마지막 날 후기 하나: 가장 좋은 것이나 가장 나쁜 것
+        private Review PickReview(bool good)
         {
             if (reviews == null || !reviews.Enabled) return null;
-            bool good = reputation.Stars >= 3;
             Review best = null;
             foreach (Review r in reviews.Today)
             {
