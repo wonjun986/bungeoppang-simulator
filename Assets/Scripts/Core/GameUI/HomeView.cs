@@ -23,6 +23,9 @@ namespace BungeoppangSim.Core
         private readonly Image fade;
         private readonly Text fadeText;
 
+        /// <summary>문·이불 위치 표시 (방 이름표가 피함)</summary>
+        public RectTransform Marker => marker;
+
         public HomeView(GameUI ui, RectTransform canvas)
         {
             this.ui = ui;

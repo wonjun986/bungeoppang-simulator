@@ -51,7 +51,7 @@ namespace BungeoppangSim.Core
         private const float FloaterSeconds = 1.3f;
         private const float MoneyHeight = 0.2f; // 손님 말풍선 아래를 가리지 않게
         // 화면 위쪽 HUD(날짜·시간·매출) 높이: 말풍선이 그 밑으로만 오게
-        private const float TopHudMargin = 162f;
+        internal const float TopHudMargin = 162f;
         private const float ChipWidth = 78f;
         private const float ChipHeight = 70f;
         internal const float TagHeight = 36f; // 진상 손님·특이 주문 이름표 (말풍선 위로 튀어나옴)
@@ -308,6 +308,7 @@ namespace BungeoppangSim.Core
             {
                 if (b.leaveShown) return;
                 b.leaveShown = true;
+                b.root.SetAsFirstSibling(); // 걸어 나가면서 남은 손님 주문을 가리지 않게 뒤로
                 b.orderPart.SetActive(false);
                 b.leaveText.gameObject.SetActive(true);
                 CustomerResult r = c.Result;
