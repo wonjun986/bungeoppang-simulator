@@ -14,6 +14,7 @@ namespace BungeoppangSim.Core
     /// - 3D 위치 표시 (WorldMarkersView): 손님 주문 말풍선·인내심, 가판대 위 돈 금액
     /// - 틀 위 굽기 타이머 (BakeTimerView): 뒤집기·꺼내기까지 남은 초
     /// - 조준 안내 (AimHintView): 조준점 아래 "지금 누르면 무엇이 되는지"
+    /// - 조수 말풍선 (HelperBubbleView)
     /// - 집 (HomeView): 집에 가는 길·집 안 안내, 문·이불 위치 표시, 화면 어두워짐
     /// - 집 꾸미기 (HomeShopView): 저금, 물건 이름·값
     /// - 틀 디버그 표시 (MoldDebugView): F3으로 켜고 끔. 틀 상태·반죽량·굽기 수치
@@ -54,10 +55,15 @@ namespace BungeoppangSim.Core
         [Tooltip("집 꾸미기 (저금·값 표시, 없어도 됨)")]
         [SerializeField] private HomeShop shop;
 
+        [Tooltip("조수 (말풍선, 없어도 됨)")]
+        [SerializeField] private StallHelper helper;
+        [SerializeField] private HelperAdvice helperAdvice;
+
         private HudView hud;
         private ScreenView screens;
         private BakeTimerView bakeTimers;
         private CatMarkerView catMarker;
+        private HelperBubbleView helperBubble;
         private bool catIntroShown; // 처음 왔을 때만 가운데 알림
         private WorldMarkersView markers;
         private AimHintView aimHint;
@@ -83,6 +89,8 @@ namespace BungeoppangSim.Core
         public HomeTrip Home => home;
         public StreetCat Cat => cat;
         public HomeShop Shop => shop;
+        public StallHelper Helper => helper;
+        public HelperAdvice HelperAdvice => helperAdvice;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -107,6 +115,7 @@ namespace BungeoppangSim.Core
             bakeTimers = new BakeTimerView(this, root);
             catMarker = new CatMarkerView(this, root);
             markers = new WorldMarkersView(this, root);
+            helperBubble = new HelperBubbleView(this, root);
             aimHint = new AimHintView(this, root);
             hud = new HudView(this, root);
             moldDebug = new MoldDebugView(this, root);
@@ -191,6 +200,7 @@ namespace BungeoppangSim.Core
             bakeTimers.Tick(inDay);
             catMarker.Tick(inDay);
             markers.Tick(inDay);
+            helperBubble.Tick(inDay || dayManager.Phase == GamePhase.GoingHome);
             aimHint.Tick(inDay || (home != null && home.IsWalking));
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
             if (settings.allowMoldDebug && Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) moldDebug.Toggle();
