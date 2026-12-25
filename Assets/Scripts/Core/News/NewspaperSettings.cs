@@ -20,7 +20,13 @@ namespace BungeoppangSim.Core
         Decor,      // 집을 꾸밈 ({0} = 가구 수)
         Upgrade,    // 장비를 올림 ({0} = 올린 단계)
         Calm,       // 쓸 기사가 모자랄 때
-        Regulars    // 단골손님이 마지막 날 선물을 줌 ({0} = 단골 수, {1} = 선물 이름)
+        Regulars,   // 단골손님이 마지막 날 선물을 줌 ({0} = 단골 수, {1} = 선물 이름)
+        // ---- 폐업 신문에만 ----
+        TipChange,  // 못 챙긴 돈만 있었어도 목표를 채움 ({0} = 못 챙긴 돈)
+        TipBurnt,   // 태운 것이 많음 ({0} = 탄 개수)
+        TipAngry,   // 화나서 간 손님이 많음 ({0} = 손님 수)
+        TipBake,    // 그 밖에: 많이 못 구움 ({0} = 구운 개수)
+        ClosedCalm  // 폐업 신문의 마지막 기사
     }
 
     [Serializable]
@@ -53,12 +59,14 @@ namespace BungeoppangSim.Core
         }
     }
 
-    /// <summary>신문 엔딩의 글과 기준. 에셋은 Assets/Data/NewspaperSettings (Create > Bungeoppang > Newspaper Settings)</summary>
+    /// <summary>신문 엔딩(클리어, 폐업)의 글과 기준. 에셋은 Assets/Data/NewspaperSettings (Create > Bungeoppang > Newspaper Settings)</summary>
     [CreateAssetMenu(fileName = "NewspaperSettings", menuName = "Bungeoppang/Newspaper Settings")]
     public class NewspaperSettings : ScriptableObject
     {
         [Tooltip("끄면 클리어했을 때 바로 가게 성적 화면")]
         public bool newspaperEnabled = true;
+        [Tooltip("끄면 폐업했을 때 바로 폐업 화면")]
+        public bool closingNewsEnabled = true;
         [Tooltip("신문이 돌면서 나오는 시간 (초)")]
         public float spinSeconds = 0.9f;
 
@@ -122,7 +130,41 @@ namespace BungeoppangSim.Core
         public string noQuoteTitle = "조수 한마디";
         public string noQuote = "사장님, 내일도 일찍 나올게요!";
 
-        public NewsStory Find(NewsTopic topic) => Array.Find(stories, s => s.topic == topic);
+        [Header("폐업 신문")]
+        [Tooltip("목표의 이만큼은 벌었으면 가운데 제목")]
+        [Range(0f, 1f)] public float closingMiddle = 0.4f;
+        [Tooltip("목표의 이만큼은 벌었으면 마지막 제목 (아깝게 폐업)")]
+        [Range(0f, 1f)] public float closingClose = 0.8f;
+        [Tooltip("많이 모자람 / 중간 / 아깝게 모자람. {0} = 며칠째, {1} = 모자란 돈")]
+        public NewsHeadline[] closingHeadlines =
+        {
+            new NewsHeadline("골목 붕어빵집, 불이 꺼졌다", "“어제까지 고소한 냄새가 났는데…” 이웃들 아쉬움"),
+            new NewsHeadline("붕어빵집, 장사 {0}일째 밤에 문 닫아", "“벌써 그 냄새가 그립다” 골목이 허전"),
+            new NewsHeadline("딱 {1} 모자라서… 아쉬운 폐업", "붕어빵 몇 개만 더 팔았더라면"),
+        };
+        [Tooltip("{0} = 며칠째, {1} = 그날 매출, {2} = 그날 목표, {3} = 모자란 돈, {4} = 그동안 판 붕어빵 수")]
+        [TextArea(2, 4)] public string closingLead = "골목 포장마차가 장사 {0}일째 밤에 문을 닫았다. 이날 매출은 {1}으로 목표 {2}에 {3}이 모자랐다. 그동안 팔린 붕어빵은 {4}개다.";
+        [Tooltip("붕어빵을 하나도 안 팔았을 때. {0} ~ {3}은 위와 같음")]
+        [TextArea(2, 4)] public string closingLeadNoSales = "골목 포장마차가 장사 {0}일째 밤에 문을 닫았다. 목표 {2}에 {3}이 모자랐다. 붕어빵은 한 개도 팔리지 않았다.";
+        public string closingCaption = "골목에 인사를 전하는 조수";
+        public string closingCaptionWithCat = "골목에 인사를 전하는 조수. 앞은 새 식구 고양이";
+        [Tooltip("구운 것 가운데 탄 비율이 이 이상이면 탄 붕어빵 힌트")]
+        [Range(0f, 1f)] public float tipBurntShare = 0.25f;
+        [Tooltip("첫 기사는 다음 장사에 도움이 되는 힌트 (Tip으로 시작하는 것 하나), 마지막은 ClosedCalm")]
+        public NewsStory[] closingStories =
+        {
+            new NewsStory(NewsTopic.TipChange, "가판대에 남은 돈 {0}", "거스름돈을 기다리던 돈이 그대로 사라졌다. 이 돈만 챙겼어도 문을 닫지 않았을 것이다. 지폐를 누르고 동전 접시에서 거슬러 주면 된다."),
+            new NewsStory(NewsTopic.TipBurnt, "까맣게 탄 붕어빵 {0}개", "탄 붕어빵은 제값을 못 받는다. 이웃들은 “틀 위 타이머가 초록불일 때 뒤집고, 초록불일 때 꺼내면 된다”고 귀띔했다."),
+            new NewsStory(NewsTopic.TipAngry, "기다리다 돌아선 손님 {0}명", "손님이 몰리면 굽는 시간이 모자란다. 한가할 때 미리 구워 보온통에 넣어 두는 것이 오래된 비결이라고 한다."),
+            new NewsStory(NewsTopic.TipBake, "쉬고 있던 틀이 아깝다", "이번에 구운 붕어빵은 {0}개. 틀 네 개를 한꺼번에 돌리면 훨씬 많이 구울 수 있다는 것이 골목 전문가들의 말이다."),
+            new NewsStory(NewsTopic.ClosedCalm, "골목, 다시 붕어빵을 기다린다", "빈자리를 본 손님들이 자꾸 뒤를 돌아본다. 곧 다시 문을 연다는 소문도 있다."),
+        };
+        public string closingNoQuote = "사장님, 붕어빵은 또 구우면 되죠!";
+
+        public NewsStory Find(NewsTopic topic) => Array.Find(stories, s => s.topic == topic) ?? Array.Find(closingStories, s => s.topic == topic);
         public NewsHeadline HeadlineFor(int stars) => headlines[Mathf.Clamp(stars - 1, 0, headlines.Length - 1)];
+        /// <summary>폐업 신문 제목. share = 그날 매출 ÷ 목표</summary>
+        public NewsHeadline ClosingHeadlineFor(float share) =>
+            closingHeadlines[Mathf.Min(share >= closingClose ? 2 : share >= closingMiddle ? 1 : 0, closingHeadlines.Length - 1)];
     }
 }

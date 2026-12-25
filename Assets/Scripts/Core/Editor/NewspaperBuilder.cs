@@ -1,12 +1,13 @@
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using L = BungeoppangSim.Core.EditorTools.LowPolyModels;
 
 namespace BungeoppangSim.Core.EditorTools
 {
     /// <summary>
     /// 신문 엔딩 배치 (GameSceneBuilder가 집·강화·고양이를 만든 뒤에 부름).
-    /// 사진 카메라(손님 쪽에서 가판대를 봄, 늘 꺼짐)와 사진에만 나오는 조수·고양이 모델 (게임에 있는 모델을 복사, 평소에는 꺼짐)
+    /// 사진 카메라(손님 쪽에서 가판대를 봄, 늘 꺼짐)와 사진에만 나오는 조수(손 흔들기, 폐업 팻말)·고양이 모델 (게임에 있는 모델을 복사, 평소에는 꺼짐)
     /// </summary>
     internal static class NewspaperBuilder
     {
@@ -30,8 +31,11 @@ namespace BungeoppangSim.Core.EditorTools
             cam.GetUniversalAdditionalCameraData().renderPostProcessing = false;
 
             Transform poses = GameSceneBuilder.Empty("Poses", root, Vector3.zero);
-            Transform h = Copy(helper.transform.Find("Model"), poses, new Vector3(0.12f, -1f, -1.25f), 1.62f);
-            h.Find("Body/Torso/Parts/ArmL").localEulerAngles = new Vector3(0f, 0f, -150f); // 손 흔들기
+            Transform wave = Copy(helper.transform.Find("Model"), poses, new Vector3(0.12f, -1f, -1.25f), 1.62f);
+            wave.Find("Body/Torso/Parts/ArmL").localEulerAngles = new Vector3(0f, 0f, -150f); // 손 흔들기
+            Transform closing = Copy(helper.transform.Find("Model"), poses, new Vector3(0.12f, -0.86f, -1.1f), 1.62f);
+            closing.name = "HelperClosing";
+            HoldSign(closing.Find("Body/Torso/Parts"));
             Transform c = Copy(cat.transform.Find("Model"), poses, new Vector3(-0.62f, 0f, 0.85f), 1.35f);
             c.Find("Head").localEulerAngles = new Vector3(0f, 0f, 8f);
             // 단골 선물: 가판대 앞쪽에 나란히 (받은 것만 켬)
@@ -48,6 +52,8 @@ namespace BungeoppangSim.Core.EditorTools
             var pso = new SerializedObject(photographer);
             GameSceneBuilder.Prop(pso, "photoCamera").objectReferenceValue = cam;
             GameSceneBuilder.Prop(pso, "poses").objectReferenceValue = poses.gameObject;
+            GameSceneBuilder.Prop(pso, "wavePose").objectReferenceValue = wave.gameObject;
+            GameSceneBuilder.Prop(pso, "closingPose").objectReferenceValue = closing.gameObject;
             GameSceneBuilder.Prop(pso, "catPose").objectReferenceValue = c.gameObject;
             RegularBuilder.SetObjects(GameSceneBuilder.Prop(pso, "giftPoses"), gifts);
             GameSceneBuilder.Prop(pso, "streetCat").objectReferenceValue = cat.GetComponent<StreetCatView>();
@@ -74,6 +80,22 @@ namespace BungeoppangSim.Core.EditorTools
             GameSceneBuilder.Prop(so, "photographer").objectReferenceValue = photographer;
             so.ApplyModifiedPropertiesWithoutUndo();
             return reporter;
+        }
+
+        // 폐업 사진: 가슴 앞에 "그동안 감사합니다" 팻말을 두 손으로 들고 고개를 조금 숙임
+        private static void HoldSign(Transform parts)
+        {
+            parts.Find("ArmL").localEulerAngles = new Vector3(48f, 0f, -26f);
+            parts.Find("ArmR").localEulerAngles = new Vector3(48f, 0f, 26f);
+            parts.Find("Head").localEulerAngles = new Vector3(-9f, 0f, 7f);
+            Transform sign = GameSceneBuilder.Empty("Sign", parts, new Vector3(0f, 0.02f, -0.44f));
+            L.Part("Frame", sign, L.Save("NewsSignFrame", m => m.Box(Vector3.zero, new Vector3(0.98f, 0.52f, 0.035f))), L.Mat("Wood", L.Wood));
+            L.Part("Paper", sign, L.Save("NewsSignPaper", m => m.Box(new Vector3(0f, 0f, -0.02f), new Vector3(0.92f, 0.46f, 0.01f))), L.Mat("GiftPaper", new Color(0.99f, 0.97f, 0.9f), outline: 0f));
+            L.Part("Text", sign, L.Save("NewsSignText", m =>
+            {
+                LowPolyHangul.Word(m, "그동안", new Vector3(0f, 0.105f, -0.03f), 0.13f, 0.01f);
+                LowPolyHangul.Word(m, "감사합니다", new Vector3(0f, -0.09f, -0.03f), 0.13f, 0.01f);
+            }), L.Mat("Dark", L.Dark, outline: 0f));
         }
 
         // 게임에 있는 모델을 복사해서 손님 쪽(+Z)을 보게
