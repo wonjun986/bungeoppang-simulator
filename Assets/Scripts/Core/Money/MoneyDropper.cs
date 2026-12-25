@@ -73,28 +73,40 @@ namespace BungeoppangSim.Core
             Drop(result.Total, customer.transform.position.x, bill);
         }
 
-        /// <summary>x 위치 앞 가판대 끝에 돈을 놓음. 같은 자리에 이미 있으면 옆으로 벌림</summary>
+        /// <summary>x 위치 앞 가판대 끝에 돈을 놓음. 같은 자리에 이미 있으면 옆 빈자리로 (통 뒤에 가리는 곳은 빼고)</summary>
         public Money Drop(int amount, float x) => Drop(amount, x, 0);
 
         /// <summary>paidWith = 손님이 낸 지폐 (0 = 딱 맞게). 지폐면 거스름돈을 줘야 돈통에 넣을 수 있음</summary>
         public Money Drop(int amount, float x, int paidWith)
         {
-            int nearby = 0;
-            foreach (Money m in onCounter)
-            {
-                if (Mathf.Abs(m.transform.position.x - x) < settings.stackSpacing * 2.5f) nearby++;
-            }
-            // 0, -1, +1, -2, +2 … 순서로 벌리기 (오른쪽 통과 안 겹치게 왼쪽 먼저)
-            int step = (nearby + 1) / 2;
-            float offset = (nearby % 2 == 1 ? -1 : 1) * step * settings.stackSpacing;
-
-            var pos = new Vector3(x + offset, counterTopY, settings.dropZ);
+            var pos = new Vector3(FreeX(x), counterTopY, settings.dropZ);
             Money money = Instantiate(moneyPrefab, pos, Quaternion.identity, transform);
             money.Init(amount, moneyBox, paidWith, paidWith > 0 ? settings.ChangeFor(paidWith, amount) : 0);
             money.CollectStarted += OnCollectStarted;
             onCounter.Add(money);
             MoneyDropped?.Invoke(money);
             return money;
+        }
+
+        // 0, -1, +1, -2, +2 … 순서로 옆으로 벌려 가며 첫 빈자리. 보온통·재료 통 뒤(maxDropX 밖)는 조준할 수 없어서 안 놓음
+        private float FreeX(float x)
+        {
+            for (int i = 0; i < 30; i++)
+            {
+                float at = x + (i % 2 == 1 ? -1 : 1) * ((i + 1) / 2) * settings.stackSpacing;
+                if (i > 0 && Mathf.Abs(at) > settings.maxDropX) continue;
+                if (!IsTaken(at)) return at;
+            }
+            return x;
+        }
+
+        private bool IsTaken(float x)
+        {
+            foreach (Money m in onCounter)
+            {
+                if (m != null && Mathf.Abs(m.transform.position.x - x) < settings.stackSpacing * 0.9f) return true;
+            }
+            return false;
         }
 
         /// <summary>안 넣은 돈을 전부 치우고 그 금액을 돌려줌 (하루 끝, T05)</summary>

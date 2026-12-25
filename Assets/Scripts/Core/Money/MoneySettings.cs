@@ -11,6 +11,8 @@ namespace BungeoppangSim.Core
         public float dropZ = 0.95f;
         [Tooltip("같은 자리에 돈이 여러 개면 옆으로 벌리는 간격")]
         public float stackSpacing = 0.45f;
+        [Tooltip("옆으로 벌릴 때 가운데에서 이보다 멀리는 안 놓음 (보온통·재료 통 뒤에 가려서 못 누름)")]
+        public float maxDropX = 3f;
 
         [Header("동전 더미 (금액 표시)")]
         [Tooltip("동전 1개당 금액")]
