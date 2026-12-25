@@ -54,8 +54,6 @@ namespace BungeoppangSim.Core.EditorTools
         public static readonly Color Pole = new Color(0.3f, 0.3f, 0.33f);
         public static readonly Color Asphalt = new Color(0.22f, 0.23f, 0.26f);
         public static readonly Color Sidewalk = new Color(0.58f, 0.57f, 0.55f);
-        public static readonly Color Building = new Color(0.42f, 0.44f, 0.52f);
-        public static readonly Color BuildingAlt = new Color(0.55f, 0.48f, 0.45f);
         public static readonly Color Window = new Color(1f, 0.84f, 0.5f);
 
         public static void BeginBuild()
@@ -511,13 +509,6 @@ namespace BungeoppangSim.Core.EditorTools
         /// <summary>가로등 불빛 (발광)</summary>
         public static Mesh StreetLampGlow => Save("StreetLampGlow", m => m.Box(new Vector3(0f, 2.75f, -0.75f), new Vector3(0.22f, 0.04f, 0.22f)));
 
-        /// <summary>건물 1층 문 (건물마다 하나)</summary>
-        public static Mesh BuildingDoors => Save("BuildingDoors", m =>
-        {
-            foreach (Vector4 s in BuildingSpecs)
-                m.Box(new Vector3(s.x + s.z * 0.45f, -1f + 0.6f, s.y - 0.03f), new Vector3(0.8f, 1.2f, 0.04f));
-        });
-
         // ---- 포장마차·거리 ----
         /// <summary>천막 지붕: 가판대 위를 덮는 박공 지붕 (양면). 처마 앞 y 2.45</summary>
         public static Mesh TentRoof => Save("TentRoof", m =>
@@ -546,46 +537,6 @@ namespace BungeoppangSim.Core.EditorTools
                 m.Tri(p0, p3, p4, Vector3.back); m.Tri(p0, p3, p4, Vector3.forward);
             }
         });
-
-        /// <summary>건너편 건물들 (창문은 따로)</summary>
-        public static Mesh Buildings(bool alt) => Save(alt ? "BuildingsB" : "BuildingsA", m =>
-        {
-            for (int i = 0; i < BuildingSpecs.Length; i++)
-            {
-                if ((i % 2 == 1) != alt) continue;
-                Vector4 s = BuildingSpecs[i];
-                m.Box(new Vector3(s.x, -1f + s.w * 0.5f, s.y + s.z * 0.5f), new Vector3(s.z * 1.6f, s.w, s.z));
-                // 옥상 난간 · 층 띠
-                m.Box(new Vector3(s.x, -1f + s.w + 0.1f, s.y + s.z * 0.5f), new Vector3(s.z * 1.6f + 0.2f, 0.2f, s.z + 0.2f));
-                m.Box(new Vector3(s.x, -1f + 1.25f, s.y - 0.03f), new Vector3(s.z * 1.6f, 0.08f, 0.06f));
-            }
-        });
-
-        public static Mesh BuildingWindows => Save("BuildingWindows", m =>
-        {
-            foreach (Vector4 s in BuildingSpecs)
-            {
-                float width = s.z * 1.6f, frontZ = s.y - 0.02f;
-                int cols = Mathf.Max(2, Mathf.FloorToInt(width / 1.3f)), rows = Mathf.FloorToInt((s.w - 1.2f) / 1.4f);
-                for (int r = 0; r < rows; r++)
-                for (int c = 0; c < cols; c++)
-                {
-                    if (IsWindowOff(s, r, c)) continue; // 불 꺼진 창 몇 개 (LowPolyStreet.DarkWindows)
-                    float x = s.x - width * 0.5f + (c + 0.5f) * width / cols;
-                    float y = -1f + 1.6f + r * 1.4f;
-                    m.Box(new Vector3(x, y, frontZ), new Vector3(0.55f, 0.7f, 0.04f));
-                }
-            }
-        });
-
-        internal static bool IsWindowOff(Vector4 s, int r, int c) => (r * 7 + c * 3 + (int)s.x) % 5 == 0;
-
-        // (가운데 x, 앞면 z, 깊이, 높이)
-        internal static readonly Vector4[] BuildingSpecs =
-        {
-            new Vector4(-14f, 12f, 4f, 9f), new Vector4(-7.5f, 12.5f, 3.5f, 6f), new Vector4(-1.5f, 12f, 4f, 11f),
-            new Vector4(5f, 12.5f, 3.6f, 7f), new Vector4(11.5f, 12f, 4.2f, 10f), new Vector4(18f, 12.5f, 3.5f, 6.5f),
-        };
 
         private static void EnsureFolder(string parent, string name)
         {

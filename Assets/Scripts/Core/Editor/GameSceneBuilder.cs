@@ -231,23 +231,15 @@ namespace BungeoppangSim.Core.EditorTools
             Material lane = L.Mat("LaneMark", L.TarpLight, outline: 0f);
             for (int i = -6; i <= 6; i++)
                 L.Part("LaneMark", env, L.Cube, lane, new Vector3(i * 4f, -1.095f, 7.5f), scale: new Vector3(2f, 0.01f, 0.15f));
-            L.Part("BuildingsA", env, L.Buildings(false), L.Mat("Building", L.Building));
-            L.Part("BuildingsB", env, L.Buildings(true), L.Mat("BuildingAlt", L.BuildingAlt));
-            L.Part("Windows", env, L.BuildingWindows, L.Mat("Window", L.Window, emissive: true));
-            L.Part("Doors", env, L.BuildingDoors, L.Mat("Door", L.Door));
-            // 가판대 뒤쪽 건물: 같은 모델을 돌려서 (앞면 z -8.5)
+            StreetBuilder.BuildAcross(Empty("BuildingsAcross", env, Vector3.zero));
+            // 가판대 뒤쪽 줄: 돌려서 이쪽을 보게 (앞면 z -8.5)
             Transform behind = Empty("BuildingsBehind", env, new Vector3(0f, 0f, 3.5f));
             behind.localEulerAngles = new Vector3(0f, 180f, 0f);
-            L.Part("BuildingsA", behind, L.Buildings(false), L.Mat("Building", L.Building));
-            L.Part("BuildingsB", behind, L.Buildings(true), L.Mat("BuildingAlt", L.BuildingAlt));
-            L.Part("Windows", behind, L.BuildingWindows, L.Mat("Window", L.Window, emissive: true));
-            L.Part("Doors", behind, L.BuildingDoors, L.Mat("Door", L.Door));
-            StreetBuilder.DressBuildings(env);
-            StreetBuilder.DressBuildings(behind);
+            StreetBuilder.BuildBehind(behind);
             StreetBuilder.DressStreet(env);
             // 가로등: 길 건너편 인도, 팔이 차도 쪽(-Z)으로 나옴. 천막 처마 밑으로 보이는 높이
             var streetLights = new System.Collections.Generic.List<Light>();
-            foreach (float x in new[] { -4.2f, 4.2f })
+            foreach (float x in new[] { -4.6f, 7.9f }) // 건물 사이 (간판을 안 가리게)
             {
                 GameObject lamp = L.Part("StreetLamp", env, L.StreetLamp, PoleMat(), new Vector3(x, 0f, 11.4f));
                 L.Part("Glow", lamp.transform, L.StreetLampGlow, BulbMat());
