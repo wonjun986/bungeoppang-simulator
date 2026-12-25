@@ -117,7 +117,7 @@ namespace BungeoppangSim.Core
                 Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}은 사라졌어요", 26, s.bad);
             ReputationToday();
             if (ui.Shop != null && ui.Shop.Enabled && ui.DayManager.HasHome)
-                Line($"저금 <b>{UIKit.Won(ui.Shop.Savings)}</b>  ·  {(ui.Shop.OwnedCount < ui.Shop.Items.Count ? "집을 꾸밀 수 있어요" : "집 꾸미기 완성")}", 26, s.cardText);
+                Line($"저금 <b>{UIKit.Won(ui.Shop.Savings)}</b>{SavingsUse()}", 26, s.cardText);
 
             int next = last.day + 1;
             bool snowNext = ui.Weather != null && ui.Weather.IsSnowDay(next);
@@ -139,6 +139,15 @@ namespace BungeoppangSim.Core
             }
         }
 
+        // 저금으로 할 수 있는 것 (하루 결과)
+        private string SavingsUse()
+        {
+            bool upgrade = ui.Workshop != null && ui.Workshop.Enabled && ui.Workshop.TotalLevel < ui.Workshop.TotalMaxLevel;
+            bool decorate = ui.Shop.OwnedCount < ui.Shop.Items.Count;
+            if (upgrade && decorate) return "  ·  방에서 포장마차를 강화하거나 집을 꾸밀 수 있어요";
+            return upgrade ? "  ·  방에서 포장마차를 강화할 수 있어요" : decorate ? "  ·  집을 꾸밀 수 있어요" : "";
+        }
+
         private void BuildCleared()
         {
             card.sizeDelta = new Vector2(1100f, card.sizeDelta.y);
@@ -149,6 +158,8 @@ namespace BungeoppangSim.Core
             Line($"만족한 손님 {totalHappy}명  ·  화나서 간 손님 {totalAngry}명", 28, s.cardText);
             if (ui.Shop != null && ui.Shop.OwnedCount > 0)
                 Line($"집 꾸미기 {ui.Shop.OwnedCount} / {ui.Shop.Items.Count}  ·  저금 {UIKit.Won(ui.Shop.Savings)}", 28, s.cardText);
+            if (ui.Workshop != null && ui.Workshop.TotalLevel > 0)
+                Line($"포장마차 강화 {ui.Workshop.TotalLevel} / {ui.Workshop.TotalMaxLevel}단계", 28, s.cardText);
             ReputationRating();
             Spacer(10f);
             ButtonRow(("처음부터 다시", s.accent, () => ui.DayManager.RestartGame()));

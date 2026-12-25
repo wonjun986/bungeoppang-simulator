@@ -145,7 +145,7 @@ namespace BungeoppangSim.Core
             if (State != CustomerState.Waiting || Order == null) return;
 
             float scale = IsPicky ? settings.pickyPatienceScale : 1f;
-            float seconds = Mathf.Max(0.01f, settings.patienceSeconds * GameModifiers.Patience * scale);
+            float seconds = Mathf.Max(0.01f, settings.patienceSeconds * GameModifiers.Patience * GameModifiers.StallPatience * scale);
             Patience = Mathf.Max(0f, Patience - Time.deltaTime / seconds);
             if (Patience <= 0f)
             {
@@ -178,7 +178,7 @@ namespace BungeoppangSim.Core
 
             bool met = Request != SpecialRequest.None && settings.MeetsRequest(Request, b, moldSettings);
             LastServedQuality = settings.QualityOf(b, moldSettings, Request);
-            int price = settings.Round(settings.PriceFor(b, moldSettings, Request) * GameModifiers.RushPrice); // 러시 타임 보너스
+            int price = settings.Round(settings.PriceFor(b, moldSettings, Request) * GameModifiers.RushPrice * GameModifiers.StallPrice); // 러시 타임 보너스, 간판 강화
             BungeoppangData data = b.Data;
             Order.MarkServed(b.Filling);
             Paid += price;

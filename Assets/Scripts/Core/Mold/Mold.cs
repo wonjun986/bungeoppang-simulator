@@ -116,18 +116,9 @@ namespace BungeoppangSim.Core
             float speed = GameModifiers.BakeSpeed; // 업그레이드 배율
             float down = settings.bakeRateDown * speed * dt;
             float up = settings.bakeRateUp * speed * dt;
-            float max = settings.maxDoneness;
 
-            if (FrontIsDown)
-            {
-                FrontDoneness = Mathf.Min(FrontDoneness + down, max);
-                BackDoneness = Mathf.Min(BackDoneness + up, max);
-            }
-            else
-            {
-                FrontDoneness = Mathf.Min(FrontDoneness + up, max);
-                BackDoneness = Mathf.Min(BackDoneness + down, max);
-            }
+            FrontDoneness = Cook(FrontDoneness, FrontIsDown ? down : up);
+            BackDoneness = Cook(BackDoneness, FrontIsDown ? up : down);
 
             if (!frontBurntNotified && FrontDoneness > settings.burntThreshold)
             {
@@ -145,6 +136,13 @@ namespace BungeoppangSim.Core
             {
                 SetState(MoldState.Done);
             }
+        }
+
+        // 한 면을 amount만큼 익힘. 다 익은 뒤(cookedMin부터)는 틀 강화(BakeHold)만큼 천천히. BakeTimer도 같은 규칙으로 계산
+        private float Cook(float doneness, float amount)
+        {
+            float fast = Mathf.Clamp(settings.cookedMin - doneness, 0f, amount);
+            return Mathf.Min(doneness + fast + (amount - fast) / Mathf.Max(1f, GameModifiers.BakeHold), settings.maxDoneness);
         }
 
         public bool Flip()

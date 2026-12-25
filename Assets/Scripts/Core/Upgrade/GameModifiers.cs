@@ -19,6 +19,14 @@ namespace BungeoppangSim.Core
         /// <summary>손님 등장 간격 배율 (작을수록 자주)</summary>
         public static float CustomerInterval { get; internal set; } = 1f;
 
+        // ---- 방에서 저금으로 강화 (StallWorkshop) ----
+        /// <summary>다 익은 뒤(딱 좋음부터) 익는 시간 배율 (클수록 딱 좋은 시간이 길고 늦게 탐)</summary>
+        public static float BakeHold { get; internal set; } = 1f;
+        /// <summary>온열등 손님 인내심 시간 배율</summary>
+        public static float StallPatience { get; internal set; } = 1f;
+        /// <summary>간판 붕어빵 값 배율</summary>
+        public static float StallPrice { get; internal set; } = 1f;
+
         // ---- 이벤트 (잠깐만 바뀜) ----
         /// <summary>러시 타임 손님 등장 간격 배율 (작을수록 자주)</summary>
         public static float RushInterval { get; internal set; } = 1f;
@@ -42,6 +50,9 @@ namespace BungeoppangSim.Core
             PourSpeed = 1f;
             Patience = 1f;
             CustomerInterval = 1f;
+            BakeHold = 1f;
+            StallPatience = 1f;
+            StallPrice = 1f;
             RushInterval = 1f;
             RushPrice = 1f;
             WeatherCooling = 1f;

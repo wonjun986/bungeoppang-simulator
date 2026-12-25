@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 236e84f2d2ff5d94887c2006e1c4f568, type: 3}
+  m_Name: StallUpgradeSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.StallUpgradeSettings
+  workshopEnabled: 1
+  parts:
+  - part: 0
+    label: "\uBCF4\uC628\uD1B5"
+    effect: "\uBCF4\uC628\uD1B5 \uCE78 +{0}"
+    perLevel: 2
+    prices: d0070000a00f0000581b0000i
+  - part: 1
+    label: "\uBD95\uC5B4\uBE75 \uD2C0"
+    effect: "\uB531 \uC88B\uC740 \uC2DC\uAC04 +{0}%"
+    perLevel: 20
+    prices: b80b00007017000010270000i
+  - part: 2
+    label: "\uC628\uC5F4\uB4F1"
+    effect: "\uC190\uB2D8 \uC778\uB0B4\uC2EC +{0}%"
+    perLevel: 10
+    prices: b80b00007017000010270000i
+  - part: 3
+    label: "\uBD95\uC5B4\uBE75 \uAC04\uD310"
+    effect: "\uBD95\uC5B4\uBE75 \uAC12 +{0}%"
+    perLevel: 10
+    prices: a00f0000401f0000e02e0000i
