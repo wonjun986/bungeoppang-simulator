@@ -308,7 +308,10 @@ namespace BungeoppangSim.Core
         }
 
         // 월드 위치 → 화면 위치. 카메라 뒤면 숨기고, 멀면 조금 작게
-        private void Follow(Camera cam, RectTransform rt, Vector3 world, bool keepBelowHud = false, float extraTop = 0f)
+        private void Follow(Camera cam, RectTransform rt, Vector3 world, bool keepBelowHud = false, float extraTop = 0f) =>
+            Follow(layer, cam, rt, world, keepBelowHud, extraTop);
+
+        internal static void Follow(RectTransform layer, Camera cam, RectTransform rt, Vector3 world, bool keepBelowHud = false, float extraTop = 0f)
         {
             if (cam == null) return;
             Vector3 sp = cam.WorldToScreenPoint(world);

@@ -5,7 +5,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 조준점 아래 안내 (GameUI가 만들고 매 프레임 Tick). 지금 누르면 무엇이 되는지 + 상태를 한두 줄로 보여줌.
-    /// 예) 틀: "꾹: 반죽 붓기", 붓는 중 "반죽 85% · 적당", 굽는 중 "클릭: 뒤집기 · 끌기: 꺼내기 / 아래 면 딱 좋음 · 위 면 덜 익음"
+    /// 예) 틀: "꾹: 반죽 붓기", 붓는 중 "반죽 85% · 적당", 굽는 중 "클릭: 뒤집기 · 끌기: 꺼내기" (굽기 정도는 틀 위 타이머 BakeTimerView)
     ///     통: "팥 들기", 붕어빵: "집기 / 팥 · 딱 좋음 · 따뜻함", 돈: "돈 걷기 1,200원", 들고 있을 때: "보온통에 넣기" / "건네기"
     ///     집 문·이불: "문 열고 들어가기" (멀면 "더 가까이 가요")
     /// 틀에서 지금 도구로 할 게 없으면 다음에 할 일을 알려줌 ("팥·슈크림 통을 눌러 속을 들어요").
@@ -118,14 +118,7 @@ namespace BungeoppangSim.Core
                 }
             }
             if (tool.ToFilling() != FillingType.None && m.CanAddFilling) return $"클릭: {Name(tool)} 넣기";
-            if (m.CanFlip)
-            {
-                float down = m.FrontIsDown ? m.FrontDoneness : m.BackDoneness;
-                float up = m.FrontIsDown ? m.BackDoneness : m.FrontDoneness;
-                string title = m.State == MoldState.Done ? "클릭: 뒤집기  ·  끌기: 꺼내기" : "클릭: 뒤집기  ·  끌기: 꺼내기 (아직 덜 익음)";
-                return $"{title}\n아래 면 {CookLabel(down, ms)}  ·  위 면 {CookLabel(up, ms)}";
-            }
-            return null;
+            return m.CanFlip ? "클릭: 뒤집기  ·  끌기: 꺼내기" : null;
         }
 
         private static string NextStep(Mold m, HandTool tool)
@@ -171,13 +164,6 @@ namespace BungeoppangSim.Core
             if (amount > ms.goodBatterMax) return Colored("많음", s.accent);
             if (amount >= ms.goodBatterMin) return Colored("적당", s.good);
             return "조금 더";
-        }
-
-        private string CookLabel(float doneness, MoldSettings ms)
-        {
-            CookLevel level = ms.GetCookLevel(doneness);
-            Color c = level == CookLevel.Perfect ? s.good : level == CookLevel.Overcooked ? s.accent : level == CookLevel.Burnt ? s.bad : Color.white;
-            return Colored(CookName(level), c);
         }
 
         private static CookLevel Worse(CookLevel a, CookLevel b)

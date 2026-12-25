@@ -16,8 +16,11 @@ namespace BungeoppangSim.Core
 
         [Header("등장")]
         public float firstSpawnDelay = 1f;
-        public float spawnIntervalMin = 4f;
-        public float spawnIntervalMax = 9f;
+        [Tooltip("다음 손님이 오기까지 걸리는 초 (이 사이에서 무작위). 평판·러시·눈·업그레이드 배율이 곱해짐")]
+        public float spawnIntervalMin = 6f;
+        public float spawnIntervalMax = 12f;
+        [Tooltip("자리가 꽉 찼다가 한 자리가 났을 때, 새 손님이 오기까지 걸리는 초 (같은 배율이 곱해짐)")]
+        public float seatRefillDelay = 4f;
         [Tooltip("떠날 때 자리에서 사라지기까지 걸리는 초 (반응 표시용)")]
         public float leaveDelay = 1.2f;
 

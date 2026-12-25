@@ -19,6 +19,7 @@ namespace BungeoppangSim.Core
         private Customer[] occupants;
         private float[] freeAt; // 떠나는 손님이 사라질 때까지 그 자리에 새 손님을 앉히지 않음 (겹쳐 보이지 않게)
         private float timer;
+        private bool wasFull; // 자리가 꽉 차서 손님이 못 들어온 적이 있음 (자리가 나면 잠깐 쉬었다가)
         private int day; // 진상 손님이 나오는 날인지 보려고
         /// <summary>오늘 (StartSpawning(day)로 받은 날, 1일차부터)</summary>
         public int CurrentDay => day;
@@ -70,6 +71,7 @@ namespace BungeoppangSim.Core
             day = today;
             IsSpawning = true;
             timer = settings.firstSpawnDelay;
+            wasFull = false;
         }
 
         public void StopSpawning()
@@ -83,7 +85,7 @@ namespace BungeoppangSim.Core
             if (!enabled) return false;
             bool ok = TrySpawn(picky ? true : (bool?)null);
             if (ok && IsSpawning) timer = NextInterval();
-            else if (!ok && IsSpawning) timer = Mathf.Min(timer, 0.5f); // 자리가 나면 바로 오게
+            else if (!ok && IsSpawning) timer = Mathf.Min(timer, 0.5f); // 자리가 나면 곧 오게
             return ok;
         }
 
@@ -106,15 +108,38 @@ namespace BungeoppangSim.Core
             timer -= Time.deltaTime;
             if (timer > 0f) return;
 
-            // 자리가 꽉 찼으면 잠깐 뒤 다시 확인
-            timer = TrySpawn()
-                ? NextInterval()
-                : 0.5f;
+            if (!HasFreeSeat())
+            {
+                // 자리가 꽉 찼으면 잠깐 뒤 다시 확인
+                wasFull = true;
+                timer = 0.5f;
+                return;
+            }
+            if (wasFull)
+            {
+                // 방금 자리가 남: 바로 채우지 않고 숨 돌릴 시간
+                wasFull = false;
+                timer = settings.seatRefillDelay * IntervalScale;
+                if (timer > 0f) return;
+            }
+            timer = TrySpawn() ? NextInterval() : 0.5f;
         }
 
-        private float NextInterval() =>
-            UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * GameModifiers.CustomerInterval * GameModifiers.RushInterval * GameModifiers.WeatherInterval *
-            GameModifiers.ReputationInterval;
+        private bool IsFree(int seat) => occupants[seat] == null && seats[seat] != null && Time.time >= freeAt[seat];
+
+        private bool HasFreeSeat()
+        {
+            for (int i = 0; i < occupants.Length; i++)
+            {
+                if (IsFree(i)) return true;
+            }
+            return false;
+        }
+
+        private float NextInterval() => UnityEngine.Random.Range(settings.spawnIntervalMin, settings.spawnIntervalMax) * IntervalScale;
+
+        private static float IntervalScale =>
+            GameModifiers.CustomerInterval * GameModifiers.RushInterval * GameModifiers.WeatherInterval * GameModifiers.ReputationInterval;
 
         /// <summary>자리에 진상 손님이 있음</summary>
         public bool HasPickyCustomer
@@ -155,7 +180,7 @@ namespace BungeoppangSim.Core
             var free = new List<int>();
             for (int i = 0; i < occupants.Length; i++)
             {
-                if (occupants[i] == null && seats[i] != null && Time.time >= freeAt[i]) free.Add(i);
+                if (IsFree(i)) free.Add(i);
             }
             if (free.Count == 0) return false;
 
