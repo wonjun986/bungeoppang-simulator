@@ -28,8 +28,9 @@ MonoBehaviour:
   qualityOkay: 0.6
   qualityCold: 0.3
   qualityBad: 0
-  intervalAtBest: 0.8
-  intervalAtWorst: 1.25
+  firstDayCustomers: 0.6
+  customersAtWorst: 0.4
+  customersAtBest: 1.6
   tipAtBest: 1.5
   tipAtWorst: 0.5
   titles:

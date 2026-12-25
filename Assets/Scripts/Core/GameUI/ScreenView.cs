@@ -200,10 +200,11 @@ namespace BungeoppangSim.Core
             string changeText = change > 0 ? $"<color=#{Hex(s.good)}>+{change}</color>" : change < 0 ? $"<color=#{Hex(s.bad)}>{change}</color>" : "±0";
             Line($"평판 {UIKit.Stars(rep.Stars, s.accent, s.cardText * 0.3f)}  <b>{Mathf.RoundToInt(rep.Value)}</b>점 ({changeText})  ·  {rep.Title}", 30, s.cardText);
 
-            int customers = Mathf.RoundToInt((1f / Mathf.Max(0.05f, rep.NextIntervalScale) - 1f) * 100f);
+            // 오늘과 견줌 (첫날은 손님이 적어서, 다음 날은 평판이 그대로여도 손님이 늘어남)
+            int customers = Mathf.RoundToInt((rep.NextCustomerScale / Mathf.Max(0.05f, rep.TodayCustomerScale) - 1f) * 100f);
             float tip = rep.NextTipScale;
             if (customers == 0 && Mathf.Abs(tip - 1f) < 0.01f) return;
-            string effect = customers > 0 ? $"내일은 소문이 나서 손님 +{customers}%" : customers < 0 ? $"내일은 손님 {customers}%" : "내일 손님은 그대로";
+            string effect = customers > 0 ? $"내일은 소문이 나서 손님이 오늘보다 +{customers}%" : customers < 0 ? $"내일은 손님이 오늘보다 {customers}%" : "내일 손님은 오늘과 비슷";
             effect += $"  ·  팁 ×{tip:0.0#}";
             Line(effect, 26, customers >= 0 ? s.good : s.bad);
         }
