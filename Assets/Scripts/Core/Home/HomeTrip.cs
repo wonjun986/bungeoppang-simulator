@@ -117,7 +117,15 @@ namespace BungeoppangSim.Core
 
         private void OnBedClicked(ClickSpot spot)
         {
-            if (!changing && dayManager.Phase == GamePhase.AtHome) StartCoroutine(Sleep());
+            GoToSleep();
+        }
+
+        /// <summary>자고 다음 날로 (이불을 눌렀거나 발표자 단축키 F7). 집에서 쉬는 중이 아니거나 이미 자는 중이면 false</summary>
+        public bool GoToSleep()
+        {
+            if (!isActiveAndEnabled || changing || dayManager.Phase != GamePhase.AtHome) return false;
+            StartCoroutine(Sleep());
+            return true;
         }
 
         private IEnumerator EnterHome()

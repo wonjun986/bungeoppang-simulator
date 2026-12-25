@@ -744,7 +744,7 @@ namespace BungeoppangSim.Core.EditorTools
             return rush;
         }
 
-        /// <summary>발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4~F6 손님 부르기, F7 집까지 바로 가기): 하루 진행(Game)에 붙임</summary>
+        /// <summary>발표자 단축키 (F1 장사 끝내기, F2 목표 채우기, F4~F6 손님 부르기, F7 집까지 바로 가기·바로 자기): 하루 진행(Game)에 붙임</summary>
         private static PresenterKeys AddPresenterKeys(DayManager day, CustomerSpawner spawner, MoneyBox moneyBox, GamePause pause, HomeTrip home)
         {
             var keys = day.gameObject.AddComponent<PresenterKeys>();

@@ -5,13 +5,13 @@ using UnityEngine.InputSystem;
 namespace BungeoppangSim.Core
 {
     /// <summary>
-    /// 발표자 단축키 (시연을 3~5분 안에 보여주려고). F7만 집에 가는 길에, 나머지는 장사 중에만. 일시정지 중에는 안 됨.
+    /// 발표자 단축키 (시연을 3~5분 안에 보여주려고). F7만 집에 가는 길·집 안에서, 나머지는 장사 중에만. 일시정지 중에는 안 됨.
     /// - F1: 오늘 장사 바로 끝내기 (영업 시간 0 + 남은 손님 보내기 → 돈 챙길 시간 뒤 결과 화면)
     /// - F2: 오늘 목표 매출 채우기 (모자란 만큼 돈통에 바로 넣음)
     /// - F4: 빈자리에 손님 바로 부르기
     /// - F5: 빈자리에 진상 손님 바로 부르기
     /// - F6: 빈자리에 특이 주문 손님 바로 부르기 (바삭하게 / 날개 붙은 걸로 번갈아)
-    /// - F7: 집까지 걷지 않고 바로 집 안으로 (문을 누른 것과 같음)
+    /// - F7: 걷기 건너뛰기. 집에 가는 길이면 바로 집 안으로 (문을 누른 것과 같음), 집 안이면 바로 자고 다음 날 (이불을 누른 것과 같음)
     /// 게임 조작은 마우스만이라 키보드 단축키는 화면에 크게 안내하지 않음 (일시정지 화면에 작게).
     /// DaySettings.presenterKeys로 끔.
     /// </summary>
@@ -22,7 +22,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private MoneyBox moneyBox;
         [Tooltip("일시정지 중에는 단축키를 안 받음 (없어도 됨)")]
         [SerializeField] private GamePause pause;
-        [Tooltip("집에 가는 길 건너뛰기 F7 (없어도 됨)")]
+        [Tooltip("집에 가는 길·집 안 걷기 건너뛰기 F7 (없어도 됨)")]
         [SerializeField] private HomeTrip home;
 
         /// <summary>단축키를 썼음 (화면 알림용 문구)</summary>
@@ -91,8 +91,8 @@ namespace BungeoppangSim.Core
             Used?.Invoke(ok ? "발표자: 까다로운 손님 부르기" : "발표자: 빈자리가 없어요");
         }
 
-        /// <summary>F7: 집까지 걷지 않고 바로 집 안으로. 집에 가는 길이 아니면 false (화면이 바로 어두워져서 알림은 없음)</summary>
-        public bool SkipWalkHome() => home != null && home.GoInside();
+        /// <summary>F7: 집에 가는 길이면 바로 집 안으로, 집에서 쉬는 중이면 바로 자고 다음 날로. 그 밖에는 false (화면이 바로 어두워져서 알림은 없음)</summary>
+        public bool SkipWalkHome() => home != null && (home.GoInside() || home.GoToSleep());
 
         private bool nextCrispy = true;
 
