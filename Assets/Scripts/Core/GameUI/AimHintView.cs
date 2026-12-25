@@ -7,7 +7,7 @@ namespace BungeoppangSim.Core
     /// 조준점 아래 안내 (GameUI가 만들고 매 프레임 Tick). 지금 누르면 무엇이 되는지 + 상태를 한두 줄로 보여줌.
     /// 예) 틀: "꾹: 반죽 붓기", 붓는 중 "반죽 85% · 적당", 굽는 중 "클릭: 뒤집기 · 끌기: 꺼내기" (굽기 정도는 틀 위 타이머 BakeTimerView)
     ///     통: "팥 들기", 붕어빵: "집기 / 팥 · 딱 좋음 · 따뜻함", 돈: "돈 걷기 1,200원", 들고 있을 때: "보온통에 넣기" / "건네기"
-    ///     집 문·이불: "문 열고 들어가기" (멀면 "더 가까이 가요")
+    ///     집 문·이불: "문 열고 들어가기" (멀면 "더 가까이 가요"), 집 꾸미기: "TV 사서 놓기 15,000원" / "3,000원 모자라요"
     /// 틀에서 지금 도구로 할 게 없으면 다음에 할 일을 알려줌 ("팥·슈크림 통을 눌러 속을 들어요").
     /// </summary>
     internal class AimHintView
@@ -72,7 +72,7 @@ namespace BungeoppangSim.Core
 
             if (input.SpotsOnly)
             {
-                if (target is ClickSpot spot) return $"클릭: {spot.ActionText}";
+                if (target is ClickSpot spot) return DecorHint(spot) ?? $"클릭: {spot.ActionText}";
                 ClickSpot far = Raycast<ClickSpot>();
                 return far != null && far.Available ? $"{far.Label}: 더 가까이 가요" : null;
             }
@@ -110,6 +110,17 @@ namespace BungeoppangSim.Core
             // 조준한 틀에서 지금 도구로 할 게 없으면 다음 할 일
             Mold aimed = Raycast<Mold>();
             return aimed != null ? NextStep(aimed, input.CurrentTool) : null;
+        }
+
+        // 집 꾸미기 물건이면 이름·값, 아니면 null
+        private string DecorHint(ClickSpot spot)
+        {
+            HomeShop shop = ui.Shop;
+            HomeDecor item = shop != null ? spot.GetComponent<HomeDecor>() : null;
+            if (item == null) return null;
+            int missing = shop.MissingFor(item);
+            string price = UIKit.Won(shop.PriceOf(item));
+            return missing == 0 ? $"클릭: {item.Label} {spot.ActionText}  {price}" : $"{item.Label}  {price}\n" + Bad($"{UIKit.Won(missing)} 모자라요");
         }
 
         private string MoldHint(Mold m, HandTool tool)

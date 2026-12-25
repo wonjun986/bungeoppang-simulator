@@ -32,8 +32,8 @@ MonoBehaviour:
     maxPitch: 70
     enterPitch: 4
     areas:
-    - min: {x: -2.6, y: -2}
-      max: {x: 2.6, y: -0.45}
+    - min: {x: -2, y: -2}
+      max: {x: 2.1, y: -0.45}
     - min: {x: 0.1, y: -0.6}
       max: {x: 0.75, y: 2.1}
     - min: {x: -2, y: -0.6}
@@ -42,6 +42,29 @@ MonoBehaviour:
       max: {x: 0.75, y: 2.1}
   enterPosition: {x: 0.3, y: -1.75}
   enterLook: {x: 0, y: 14}
+  decorEnabled: 1
+  decorItems:
+  - id: bear
+    label: "\uACF0\uC778\uD615"
+    price: 3000
+  - id: lights
+    label: "\uAF2C\uB9C8\uC804\uAD6C"
+    price: 4000
+  - id: aquarium
+    label: "\uAE08\uBD95\uC5B4 \uC5B4\uD56D"
+    price: 6000
+  - id: neon
+    label: "\uBD95\uC5B4\uBE75 \uB124\uC628"
+    price: 8000
+  - id: tree
+    label: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
+    price: 10000
+  - id: tv
+    label: TV
+    price: 15000
+  demoPriceScale: 0.25
+  priceUnit: 100
+  decorClickDistance: 5.5
   fadeSeconds: 0.45
   resultDelay: 1
   sleepSeconds: 1.3

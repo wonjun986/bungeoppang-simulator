@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace BungeoppangSim.Core
@@ -35,7 +36,7 @@ namespace BungeoppangSim.Core
             speedScale = 0.85f,
             areas = new[]
             {
-                new WalkArea(-2.6f, -2.0f, 2.6f, -0.45f), // 현관 쪽
+                new WalkArea(-2.0f, -2.0f, 2.1f, -0.45f), // 현관 쪽 (트리·TV 자리 비움)
                 new WalkArea(0.1f, -0.6f, 0.75f, 2.1f),   // 밥상과 이불 사이
                 new WalkArea(-2.0f, -0.6f, -1.65f, 2.1f), // 서랍장과 밥상 사이
                 new WalkArea(-2.0f, 1.6f, 0.75f, 2.1f),   // 창문 앞
@@ -46,6 +47,24 @@ namespace BungeoppangSim.Core
         [Tooltip("들어왔을 때 보는 방향 (좌우, 아래 각도)")]
         public Vector2 enterLook = new Vector2(0f, 14f);
 
+        [Header("집 꾸미기 (저금 = 목표를 채운 날 매출 합계)")]
+        public bool decorEnabled = true;
+        public DecorItem[] decorItems =
+        {
+            new DecorItem("bear", "곰인형", 3000),
+            new DecorItem("lights", "꼬마전구", 4000),
+            new DecorItem("aquarium", "금붕어 어항", 6000),
+            new DecorItem("neon", "붕어빵 네온", 8000),
+            new DecorItem("tree", "크리스마스 트리", 10000),
+            new DecorItem("tv", "TV", 15000),
+        };
+        [Tooltip("시연 모드 값 배율 (시연은 목표 매출이 낮아서)")]
+        [Range(0.05f, 1f)] public float demoPriceScale = 0.25f;
+        [Tooltip("값은 이 단위로 반올림 (원)")]
+        [Min(1)] public int priceUnit = 100;
+        [Tooltip("살 물건을 누를 수 있는 거리 (m). 방 안 어디서나 눌리게 이불보다 멂")]
+        public float decorClickDistance = 5.5f;
+
         [Header("화면 전환")]
         [Tooltip("어두워지고 밝아지는 시간 (초)")]
         public float fadeSeconds = 0.45f;
@@ -54,5 +73,34 @@ namespace BungeoppangSim.Core
         [Tooltip("자는 동안 깜깜한 시간 (초)")]
         public float sleepSeconds = 1.3f;
         public string sleepText = "쿨쿨…";
+
+        /// <summary>물건 정보. 없으면 null</summary>
+        public DecorItem FindDecor(string id) => Array.Find(decorItems, d => d.id == id);
+
+        /// <summary>물건 값 (시연 모드 반영)</summary>
+        public int DecorPrice(string id, bool demo)
+        {
+            DecorItem item = FindDecor(id);
+            if (item == null) return 0;
+            float price = item.price * (demo ? demoPriceScale : 1f);
+            return Mathf.Max(priceUnit, Mathf.RoundToInt(price / priceUnit) * priceUnit);
+        }
+    }
+
+    /// <summary>집 꾸미기 물건 하나 (id는 HomeDecorBuilder가 만드는 자리와 같게)</summary>
+    [Serializable]
+    public class DecorItem
+    {
+        public string id;
+        public string label;
+        [Tooltip("일반 모드 값 (원)")]
+        public int price;
+
+        public DecorItem(string id, string label, int price)
+        {
+            this.id = id;
+            this.label = label;
+            this.price = price;
+        }
     }
 }
