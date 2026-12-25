@@ -76,6 +76,7 @@ MonoBehaviour:
     overflowed: 0
     frontDoneness: 0
     backDoneness: 0
+    golden: 0
 --- !u!114 &5348150125305834534
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -124,6 +125,8 @@ MonoBehaviour:
     m_NumAlphaKeys: 2
   coldTint: {r: 0.55, g: 0.6, b: 0.65, a: 1}
   maxColdBlend: 0.5
+  goldenColor: {r: 1, g: 0.8, b: 0.18, a: 1}
+  goldenGlow: {r: 0.55, g: 0.36, b: 0.04, a: 1}
 --- !u!1 &7340423748376620107
 GameObject:
   m_ObjectHideFlags: 0

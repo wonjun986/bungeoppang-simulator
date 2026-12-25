@@ -48,10 +48,14 @@ namespace BungeoppangSim.Core
         [SerializeField] private Reputation reputation;
         [Tooltip("집에 갔다 오기 (안내·문 위치 표시·화면 어두워짐, 없어도 됨)")]
         [SerializeField] private HomeTrip home;
+        [Tooltip("길고양이 (말풍선·먹었을 때 글자, 없어도 됨)")]
+        [SerializeField] private StreetCat cat;
 
         private HudView hud;
         private ScreenView screens;
         private BakeTimerView bakeTimers;
+        private CatMarkerView catMarker;
+        private bool catIntroShown; // 처음 왔을 때만 가운데 알림
         private WorldMarkersView markers;
         private AimHintView aimHint;
         private MoldDebugView moldDebug;
@@ -73,6 +77,7 @@ namespace BungeoppangSim.Core
         public NewMenu NewMenu => newMenu;
         public Reputation Reputation => reputation;
         public HomeTrip Home => home;
+        public StreetCat Cat => cat;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -95,6 +100,7 @@ namespace BungeoppangSim.Core
             var root = (RectTransform)Canvas.transform;
             // 그리는 순서 = 만드는 순서: 3D 위치 표시가 맨 아래, 화면(타이틀·결과)이 맨 위
             bakeTimers = new BakeTimerView(this, root);
+            catMarker = new CatMarkerView(this, root);
             markers = new WorldMarkersView(this, root);
             aimHint = new AimHintView(this, root);
             hud = new HudView(this, root);
@@ -124,6 +130,12 @@ namespace BungeoppangSim.Core
             }
             if (reputation != null) reputation.Changed += OnReputationChanged;
             foreach (Mold m in molds) m.TakenOut += OnTakenOut;
+            if (cat != null)
+            {
+                cat.Arrived += OnCatArrived;
+                cat.Fed += OnCatFed;
+                cat.Left += OnCatLeft;
+            }
         }
 
         private void OnDisable()
@@ -149,12 +161,19 @@ namespace BungeoppangSim.Core
             {
                 if (m != null) m.TakenOut -= OnTakenOut;
             }
+            if (cat != null)
+            {
+                cat.Arrived -= OnCatArrived;
+                cat.Fed -= OnCatFed;
+                cat.Left -= OnCatLeft;
+            }
         }
 
         private void Update()
         {
             bool inDay = dayManager.Phase == GamePhase.Open || dayManager.Phase == GamePhase.Closing;
             bakeTimers.Tick(inDay);
+            catMarker.Tick(inDay);
             markers.Tick(inDay);
             aimHint.Tick(inDay || (home != null && home.IsWalking));
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
@@ -219,6 +238,21 @@ namespace BungeoppangSim.Core
             string text = count >= 2 ? $"딱! 콤보 ×{count}" : "딱 좋아요!";
             if (bonus > 0) text += $"\n<size=26>+{UIKit.Won(bonus)}</size>";
             markers.AddFloater(m.transform.position + Vector3.up * 0.35f, text, count >= 2 ? settings.accent : settings.good);
+        }
+
+        private void OnCatArrived(StreetCat c)
+        {
+            if (catIntroShown) return;
+            catIntroShown = true;
+            hud.ShowBanner("길고양이가 왔어요!\n<size=30>식거나 탄 붕어빵을 주면 평판이 올라요</size>", settings.accent);
+        }
+
+        private void OnCatFed(StreetCat c, BungeoppangData data) =>
+            markers.AddFloater(c.transform.position + Vector3.up * 0.7f, "냠냠! 고맙다냥 ♥", settings.good, 34);
+
+        private void OnCatLeft(StreetCat c)
+        {
+            if (c.Snack == null) markers.AddFloater(c.transform.position + Vector3.up * 0.7f, "야옹… 다음에 올게요", settings.text, 28);
         }
 
         private void OnTakenOut(Mold m, BungeoppangData data, Bungeoppang b)

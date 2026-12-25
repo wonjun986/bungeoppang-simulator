@@ -56,6 +56,12 @@ namespace BungeoppangSim.Core
             {
                 string info = Describe(held);
                 if (target is Warmer w) return (w.IsFull ? Bad("보온통이 꽉 찼어요") : "보온통에 넣기") + "\n" + info;
+                if (target is StreetCat cat)
+                {
+                    if (held.IsGolden) return Bad("황금 붕어빵은 손님에게 팔아요") + "\n" + info;
+                    if (!cat.Accepts(held)) return info;
+                    return (IsSellable(held) ? "고양이에게 주기  ·  아직 팔 수 있는 붕어빵이에요" : "고양이에게 주기") + "\n" + info;
+                }
                 if (target is Customer c)
                 {
                     if (c.Order != null && c.Order.Remaining(held.Filling) > 0) return "건네기\n" + info;
@@ -98,6 +104,8 @@ namespace BungeoppangSim.Core
                 case Mold mold:
                     return MoldHint(mold, input.CurrentTool);
             }
+
+            if (Raycast<StreetCat>() != null) return "길고양이: 식거나 탄 붕어빵을 끌어다 주세요";
 
             // 조준한 틀에서 지금 도구로 할 게 없으면 다음 할 일
             Mold aimed = Raycast<Mold>();
@@ -157,6 +165,15 @@ namespace BungeoppangSim.Core
             string overflow = b.Overflowed ? "  ·  " + Colored("넘침", s.accent) : "";
             string golden = b.IsGolden ? Colored("황금 붕어빵", s.golden) + "  ·  " : "";
             return $"{golden}{Name(b.Filling)}{cook}  ·  {temp}{overflow}";
+        }
+
+        // 안 식고, 덜 익거나 탄 면이 없음
+        private bool IsSellable(Bungeoppang b)
+        {
+            MoldSettings ms = ui.MoldSettings;
+            if (b.IsCold || ms == null) return !b.IsCold;
+            CookLevel worse = Worse(ms.GetCookLevel(b.FrontDoneness), ms.GetCookLevel(b.BackDoneness));
+            return worse == CookLevel.Perfect || worse == CookLevel.Overcooked;
         }
 
         private string BatterLabel(float amount, MoldSettings ms)

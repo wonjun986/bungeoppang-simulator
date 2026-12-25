@@ -1,0 +1,97 @@
+using System;
+using UnityEngine;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 길고양이 모습. StreetCat의 getter만 읽음.
+    /// 뛰어오르기·내려가기, 꼬리 살랑, 고개 갸웃, 먹을 때 고개 끄덕 + 앞발에 든 붕어빵이 점점 작아짐, 먹고 나면 기분 좋게 들썩. 올 때마다 털 색이 무작위.
+    /// </summary>
+    public class StreetCatView : MonoBehaviour
+    {
+        [Serializable]
+        public class Coat
+        {
+            public Color fur = Color.white;
+            public Color mark = Color.black;
+        }
+
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+        [SerializeField] private StreetCat cat;
+        [Tooltip("움직이는 모델 전체 (없을 때는 꺼짐)")]
+        [SerializeField] private Transform model;
+        [SerializeField] private Transform head;
+        [SerializeField] private Transform tail;
+        [Tooltip("먹는 붕어빵 (먹을 때만 보임)")]
+        [SerializeField] private Transform snack;
+        [SerializeField] private Renderer[] furRenderers;
+        [SerializeField] private Renderer[] markRenderers;
+        [SerializeField] private Coat[] coats;
+        [Tooltip("뛰어오르기 시작하는 곳 (앉는 자리 기준)")]
+        [SerializeField] private Vector3 groundOffset = new Vector3(0f, -1f, 0.95f);
+        [SerializeField] private float hopArc = 0.45f;
+
+        private readonly Gradient bakedColor = DonenessColors.CreateDefault();
+        private const float MaxDoneness = 1.5f;
+        private CatState lastState = CatState.Away;
+        private float stateTime;
+        private Vector3 snackScale;
+        private MaterialPropertyBlock block;
+
+        private void Awake()
+        {
+            block = new MaterialPropertyBlock();
+            snackScale = snack.localScale;
+            snack.gameObject.SetActive(false);
+            model.gameObject.SetActive(false);
+        }
+
+        private void LateUpdate()
+        {
+            if (cat.State != lastState)
+            {
+                if (cat.State == CatState.Arriving) PickCoat();
+                if (cat.State == CatState.Eating) SetColor(snack.GetComponentInChildren<Renderer>(), bakedColor.Evaluate(cat.Snack.frontDoneness / MaxDoneness));
+                lastState = cat.State;
+                stateTime = 0f;
+            }
+            stateTime += Time.deltaTime;
+
+            bool shown = cat.State != CatState.Away;
+            if (model.gameObject.activeSelf != shown) model.gameObject.SetActive(shown);
+            if (!shown) return;
+
+            bool eating = cat.State == CatState.Eating;
+            float k = cat.OnCounter01;
+            Vector3 p = Vector3.Lerp(groundOffset, Vector3.zero, k) + Vector3.up * (hopArc * Mathf.Sin(k * Mathf.PI));
+            if (eating) p.y += 0.02f * Mathf.Abs(Mathf.Sin(stateTime * 9f)); // 신나서 들썩
+            model.localPosition = p;
+
+            float t = Time.time;
+            tail.localEulerAngles = new Vector3(0f, 14f * Mathf.Sin(t * (eating ? 9f : 2.6f)), 6f * Mathf.Sin(t * 1.7f));
+            head.localEulerAngles = eating
+                ? new Vector3(-22f - 12f * Mathf.Sin(stateTime * 14f), 0f, 0f) // 앞(-Z)으로 숙임
+                : new Vector3(0f, 10f * Mathf.Sin(t * 0.9f), 9f * Mathf.Sin(t * 1.3f));
+
+            if (snack.gameObject.activeSelf != eating) snack.gameObject.SetActive(eating);
+            if (eating) snack.localScale = snackScale * Mathf.Clamp01(1f - stateTime / Mathf.Max(0.01f, cat.Settings.eatSeconds) * 0.9f);
+        }
+
+        private void PickCoat()
+        {
+            if (coats == null || coats.Length == 0) return;
+            Coat c = coats[UnityEngine.Random.Range(0, coats.Length)];
+            foreach (Renderer r in furRenderers) SetColor(r, c.fur);
+            foreach (Renderer r in markRenderers) SetColor(r, c.mark);
+        }
+
+        private void SetColor(Renderer r, Color c)
+        {
+            if (r == null) return;
+            r.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, c);
+            r.SetPropertyBlock(block);
+        }
+    }
+}

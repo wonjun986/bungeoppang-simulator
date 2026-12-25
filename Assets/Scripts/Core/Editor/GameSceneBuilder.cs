@@ -30,7 +30,7 @@ namespace BungeoppangSim.Core.EditorTools
 
         /// <summary>이 스크립트가 관리하는 최상위 오브젝트 이름. 다시 적용하면 이것만 지우고 새로 만듦</summary>
         // "CustomerSeats"는 예전 이름 (도형만 있던 손님 자리). 다시 적용할 때 지우려고 남겨둠
-        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game", "Audio", "Effects", "GameUI", "Home" };
+        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game", "Audio", "Effects", "GameUI", "Home", "Cat" };
 
         // 가판대 윗면 = y 0
         private const float MoldSpacing = 1.4f;
@@ -73,6 +73,7 @@ namespace BungeoppangSim.Core.EditorTools
             var effectSettings = LoadOrCreate<EffectSettings>($"{DataFolder}/EffectSettings.asset");
             var reputationSettings = LoadOrCreate<ReputationSettings>($"{DataFolder}/ReputationSettings.asset");
             var homeSettings = LoadOrCreate<HomeSettings>($"{DataFolder}/HomeSettings.asset");
+            var catSettings = LoadOrCreate<CatSettings>($"{DataFolder}/CatSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
@@ -100,7 +101,8 @@ namespace BungeoppangSim.Core.EditorTools
             FlipCombo combo = AddFlipCombo(day, moneyBox);
             Weather weather = AddWeather(day);
             NewMenu newMenu = AddNewMenu(day, spawner);
-            Reputation reputation = AddReputation(reputationSettings, day, spawner);
+            StreetCat cat = CatBuilder.Build(catSettings, day);
+            Reputation reputation = AddReputation(reputationSettings, day, spawner, cat);
             SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo, weather, newMenu,
                 cam.GetComponent<FirstPersonCamera>());
             BuildEffects(effectSettings, moneyBox, dropper, weather);
@@ -108,7 +110,7 @@ namespace BungeoppangSim.Core.EditorTools
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>());
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause, home);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -651,7 +653,7 @@ namespace BungeoppangSim.Core.EditorTools
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
             CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu,
-            Reputation reputation, HomeTrip home)
+            Reputation reputation, HomeTrip home, StreetCat cat)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -673,18 +675,20 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "weather").objectReferenceValue = weather;
             Prop(so, "newMenu").objectReferenceValue = newMenu;
             Prop(so, "reputation").objectReferenceValue = reputation;
+            Prop(so, "cat").objectReferenceValue = cat;
             Prop(so, "home").objectReferenceValue = home;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>평판: 하루 진행(Game)에 붙임</summary>
-        private static Reputation AddReputation(ReputationSettings settings, DayManager day, CustomerSpawner spawner)
+        private static Reputation AddReputation(ReputationSettings settings, DayManager day, CustomerSpawner spawner, StreetCat cat)
         {
             var reputation = day.gameObject.AddComponent<Reputation>();
             var so = new SerializedObject(reputation);
             Prop(so, "settings").objectReferenceValue = settings;
             Prop(so, "dayManager").objectReferenceValue = day;
             Prop(so, "spawner").objectReferenceValue = spawner;
+            Prop(so, "cat").objectReferenceValue = cat;
             so.ApplyModifiedPropertiesWithoutUndo();
             return reputation;
         }
