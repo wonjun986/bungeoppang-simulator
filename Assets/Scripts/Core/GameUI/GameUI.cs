@@ -10,7 +10,7 @@ namespace BungeoppangSim.Core
     /// <summary>
     /// 게임 화면 UI. Play를 누르면 Canvas를 코드로 만들고 다른 시스템의 getter·이벤트만 읽어서 표시함.
     /// - 영업 중 HUD (HudView): 날짜, 남은 시간, 오늘 매출/목표, 손에 든 도구, 조작법, 가운데 알림, 매출 +금액
-    /// - 화면 (ScreenView): 타이틀 → 하루 결과 + 업그레이드 카드 → 엔딩(클리어/폐업), 일시정지(Esc)
+    /// - 화면 (ScreenView): 타이틀 → 하루 결과 + 업그레이드 카드 → 엔딩(클리어 = 신문 → 성적 / 폐업), 일시정지(Esc)
     /// - 3D 위치 표시 (WorldMarkersView): 손님 주문 말풍선·인내심, 가판대 위 돈 금액
     /// - 틀 위 굽기 타이머 (BakeTimerView): 뒤집기·꺼내기까지 남은 초
     /// - 조준 안내 (AimHintView): 조준점 아래 "지금 누르면 무엇이 되는지"
@@ -62,6 +62,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private StallWorkshop workshop;
         [Tooltip("손님 후기를 읽는 휴대폰 (후기 창, 없어도 됨)")]
         [SerializeField] private ReviewPhone phone;
+        [Tooltip("신문 엔딩 (없으면 클리어했을 때 바로 성적)")]
+        [SerializeField] private NewsReporter news;
         [Tooltip("자동 기계 (틀 위 \"속 넣기\"·\"자동\" 표시, 없어도 됨)")]
         [SerializeField] private AutoMachine machine;
         [Tooltip("조수 (말풍선, 없어도 됨)")]
@@ -105,6 +107,7 @@ namespace BungeoppangSim.Core
         public StallWorkshop Workshop => workshop;
         public AutoMachine Machine => machine;
         public ReviewPhone Phone => phone;
+        public NewsReporter News => news;
         /// <summary>포장마차 강화 창이 열려 있음</summary>
         public bool WorkshopOpen => workshop != null && workshop.IsOpen;
         /// <summary>방에서 연 창(강화, 후기)이 있음 (집 안내·이름표는 숨김)</summary>

@@ -8,12 +8,13 @@ namespace BungeoppangSim.Core
     /// 영업 시간이 아닐 때 화면 (GameUI가 만들고 매 프레임 Tick). 게임 단계(DayManager.Phase)를 보고 바꿈.
     /// - 시작 전: 타이틀 (게임 이름, 하는 법, 장사 시작 → StartNextDay / 시연 모드 → StartDemo). 꾸미기는 TitleScreen
     /// - 하루 결과 (집이 있으면 집 안에서): 매출·목표·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 버튼
-    /// - 클리어 / 폐업: 엔딩 (처음부터 → RestartGame)
+    /// - 클리어: 신문 (NewspaperView) → "가게 성적 보기"를 누르면 성적 (신문이 꺼져 있으면 바로 성적)
+    /// - 폐업: 엔딩 (처음부터 → RestartGame)
     /// - 장사 중·집에 가는 길·집 안 일시정지(GamePause.IsPaused): 계속하기 / 처음부터 다시
     /// </summary>
     internal class ScreenView
     {
-        private enum Kind { None, Title, Result, Cleared, Bankrupt, Paused }
+        private enum Kind { None, Title, Result, News, Cleared, Bankrupt, Paused }
 
         private readonly GameUI ui;
         private readonly GameUISettings s;
@@ -21,9 +22,11 @@ namespace BungeoppangSim.Core
         private readonly Image dim;
         private readonly RectTransform card;
         private readonly TitleScreen title;
+        private readonly NewspaperView news;
 
         private Kind shown = Kind.None;
         private bool dirty = true;
+        private bool scoreShown; // 클리어: 신문을 넘기고 가게 성적을 보는 중
         private DayResult last;
         private int totalSales;
         private int totalHappy;
@@ -46,6 +49,7 @@ namespace BungeoppangSim.Core
             UIKit.Column(c.gameObject, 22f, new RectOffset(70, 70, 56, 56));
             var fit = c.gameObject.AddComponent<ContentSizeFitter>();
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            news = new NewspaperView(ui, dim.transform, () => scoreShown = true);
             overlay.SetActive(false);
         }
 
@@ -68,12 +72,13 @@ namespace BungeoppangSim.Core
             {
                 case GamePhase.NotStarted: want = Kind.Title; break;
                 case GamePhase.DayResult: want = Kind.Result; break;
-                case GamePhase.Cleared: want = Kind.Cleared; break;
+                case GamePhase.Cleared: want = news.HasPage && !scoreShown ? Kind.News : Kind.Cleared; break;
                 case GamePhase.Bankrupt: want = Kind.Bankrupt; break;
                 default: want = Kind.None; break;
             }
             if (ui.Pause != null && ui.Pause.IsPaused) want = Kind.Paused;
             if (shown == Kind.Title && want == Kind.Title) title.Animate(Time.unscaledTime, Time.unscaledDeltaTime);
+            if (shown == Kind.News && want == Kind.News) news.Animate(Time.unscaledDeltaTime);
             if (want == shown && !dirty) return;
 
             shown = want;
@@ -86,6 +91,8 @@ namespace BungeoppangSim.Core
             }
             overlay.SetActive(want != Kind.None);
             title.SetShown(want == Kind.Title);
+            card.gameObject.SetActive(want != Kind.News);
+            news.SetShown(want == Kind.News);
             dim.color = want == Kind.Title ? s.titleDim : s.dim;
             card.anchoredPosition = Vector2.zero;
 
@@ -164,7 +171,10 @@ namespace BungeoppangSim.Core
                 Line("길고양이와 가족이 됐어요 ♥", 28, s.cardText);
             ReputationRating();
             Spacer(10f);
-            ButtonRow(("처음부터 다시", s.accent, () => ui.DayManager.RestartGame()));
+            if (news.HasPage)
+                ButtonRow(("신문 보기", s.accent, () => scoreShown = false), ("처음부터 다시", s.good, () => ui.DayManager.RestartGame()));
+            else
+                ButtonRow(("처음부터 다시", s.accent, () => ui.DayManager.RestartGame()));
         }
 
         private void BuildBankrupt()
