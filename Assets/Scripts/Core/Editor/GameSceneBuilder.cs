@@ -30,7 +30,7 @@ namespace BungeoppangSim.Core.EditorTools
 
         /// <summary>이 스크립트가 관리하는 최상위 오브젝트 이름. 다시 적용하면 이것만 지우고 새로 만듦</summary>
         // "CustomerSeats"는 예전 이름 (도형만 있던 손님 자리). 다시 적용할 때 지우려고 남겨둠
-        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game", "Audio", "Effects", "GameUI" };
+        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game", "Audio", "Effects", "GameUI", "Home" };
 
         // 가판대 윗면 = y 0
         private const float MoldSpacing = 1.4f;
@@ -72,6 +72,7 @@ namespace BungeoppangSim.Core.EditorTools
             var lightingSettings = LoadOrCreate<StallLightingSettings>($"{DataFolder}/StallLightingSettings.asset");
             var effectSettings = LoadOrCreate<EffectSettings>($"{DataFolder}/EffectSettings.asset");
             var reputationSettings = LoadOrCreate<ReputationSettings>($"{DataFolder}/ReputationSettings.asset");
+            var homeSettings = LoadOrCreate<HomeSettings>($"{DataFolder}/HomeSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
@@ -103,10 +104,11 @@ namespace BungeoppangSim.Core.EditorTools
             SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo, weather, newMenu,
                 cam.GetComponent<FirstPersonCamera>());
             BuildEffects(effectSettings, moneyBox, dropper, weather);
+            HomeTrip home = HomeBuilder.Build(homeSettings, day, input, cam.GetComponent<FirstPersonCamera>());
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>());
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -153,7 +155,8 @@ namespace BungeoppangSim.Core.EditorTools
             toonSo.ApplyModifiedPropertiesWithoutUndo();
             toon.Apply();
             Material sidewalk = L.Mat("Sidewalk", L.Sidewalk, outline: 0f);
-            L.Part("Sidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, -2f), scale: new Vector3(60f, 0.1f, 12f));
+            // 가판대 뒤쪽까지 넓게 (집에 가는 길에는 뒤를 돌아볼 수 있음)
+            L.Part("Sidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, -5f), scale: new Vector3(60f, 0.1f, 18f));
             L.Part("Curb", env, L.Cube, L.Mat("Curb", L.TarpLight * 0.85f), new Vector3(0f, -1.06f, 4.1f), scale: new Vector3(60f, 0.12f, 0.25f));
             L.Part("Street", env, L.Cube, L.Mat("Asphalt", L.Asphalt, outline: 0f), new Vector3(0f, -1.15f, 7.5f), scale: new Vector3(60f, 0.1f, 7f));
             L.Part("FarSidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, 16f), scale: new Vector3(60f, 0.1f, 10f));
@@ -164,6 +167,13 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("BuildingsB", env, L.Buildings(true), L.Mat("BuildingAlt", L.BuildingAlt));
             L.Part("Windows", env, L.BuildingWindows, L.Mat("Window", L.Window, emissive: true));
             L.Part("Doors", env, L.BuildingDoors, L.Mat("Door", L.Door));
+            // 가판대 뒤쪽 건물: 같은 모델을 돌려서 (앞면 z -8.5)
+            Transform behind = Empty("BuildingsBehind", env, new Vector3(0f, 0f, 3.5f));
+            behind.localEulerAngles = new Vector3(0f, 180f, 0f);
+            L.Part("BuildingsA", behind, L.Buildings(false), L.Mat("Building", L.Building));
+            L.Part("BuildingsB", behind, L.Buildings(true), L.Mat("BuildingAlt", L.BuildingAlt));
+            L.Part("Windows", behind, L.BuildingWindows, L.Mat("Window", L.Window, emissive: true));
+            L.Part("Doors", behind, L.BuildingDoors, L.Mat("Door", L.Door));
             // 가로등: 길 건너편 인도, 팔이 차도 쪽(-Z)으로 나옴. 천막 처마 밑으로 보이는 높이
             var streetLights = new System.Collections.Generic.List<Light>();
             foreach (float x in new[] { -4.2f, 4.2f })
@@ -641,7 +651,7 @@ namespace BungeoppangSim.Core.EditorTools
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
             CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu,
-            Reputation reputation)
+            Reputation reputation, HomeTrip home)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -663,6 +673,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "weather").objectReferenceValue = weather;
             Prop(so, "newMenu").objectReferenceValue = newMenu;
             Prop(so, "reputation").objectReferenceValue = reputation;
+            Prop(so, "home").objectReferenceValue = home;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -786,9 +797,9 @@ namespace BungeoppangSim.Core.EditorTools
 
         // ---- 도우미 ----
         private static Material PoleMat() => L.Mat("Pole", L.Pole, 0.4f);
-        private static Material BulbMat() => L.Mat("Bulb", L.Window, emissive: true, emission: 2.6f);
+        internal static Material BulbMat() => L.Mat("Bulb", L.Window, emissive: true, emission: 2.6f);
 
-        private static Light PointLight(string name, Transform parent, Vector3 localPos)
+        internal static Light PointLight(string name, Transform parent, Vector3 localPos)
         {
             Transform t = Empty(name, parent, localPos);
             var l = t.gameObject.AddComponent<Light>();
@@ -829,7 +840,7 @@ namespace BungeoppangSim.Core.EditorTools
             }
         }
 
-        private static Transform Empty(string name, Transform parent, Vector3 localPos)
+        internal static Transform Empty(string name, Transform parent, Vector3 localPos)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -852,7 +863,7 @@ namespace BungeoppangSim.Core.EditorTools
             if (!AssetDatabase.IsValidFolder($"{parent}/{name}")) AssetDatabase.CreateFolder(parent, name);
         }
 
-        private static SerializedProperty Prop(SerializedObject so, string name)
+        internal static SerializedProperty Prop(SerializedObject so, string name)
         {
             SerializedProperty p = so.FindProperty(name);
             if (p == null)

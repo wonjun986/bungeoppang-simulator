@@ -6,7 +6,9 @@ namespace BungeoppangSim.Core
         NotStarted, // 1일차 시작 전 (타이틀)
         Open,       // 영업 중: 시간이 흐르고 손님이 옴
         Closing,    // 마감: 새 손님 없음, 남은 손님·돈 정리 중
-        DayResult,  // 하루 결과 (목표 달성). 다음 날 시작 대기 (T06 업그레이드 선택 자리)
+        GoingHome,  // 목표를 채운 날 장사 뒤: 걸어서 집에 가는 중 (HomeTrip, 문을 누르면 DayResult)
+        DayResult,  // 하루 결과 (목표 달성, 집이 있으면 집 안에서). 업그레이드 고르기
+        AtHome,     // 결과를 보고 집에서 쉬는 중: 집 안을 걸어 다님 (이불을 누르면 다음 날)
         Cleared,    // 마지막 날까지 목표 달성 → 클리어 엔딩
         Bankrupt    // 목표 매출 실패 → 폐업 엔딩
     }

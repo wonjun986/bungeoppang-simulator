@@ -44,6 +44,8 @@ namespace BungeoppangSim.Core
         [Tooltip("화면 아래 조작법 한 줄")]
         public bool showControlsHint = true;
         public string controlsHint = "마우스: 둘러보기  ·  WASD: 걷기  ·  왼쪽 꾹: 반죽 붓기  ·  클릭: 통·속 넣기·뒤집기·돈  ·  끌기: 꺼내기·보관·서빙  ·  휠: 가까이  ·  Esc: 일시정지";
+        [Tooltip("집에 가는 길·집 안에서 화면 아래 조작법 한 줄")]
+        public string homeControlsHint = "마우스: 둘러보기  ·  WASD: 걷기  ·  클릭: 문·이불 누르기  ·  Esc: 일시정지";
         [Tooltip("하루 시작·마감 등 가운데 알림이 떠 있는 시간 (초)")]
         public float bannerSeconds = 2.5f;
         [Tooltip("남은 시간이 이 초 이하면 시계가 빨갛게")]

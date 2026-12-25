@@ -5,10 +5,11 @@ using UnityEngine.SceneManagement;
 namespace BungeoppangSim.Core
 {
     /// <summary>
-    /// 하루 진행: 영업(3분) → 마감(새 손님 없음, 남은 손님 대기, 돈 챙길 시간) → 결과 → 다음 날 / 엔딩.
+    /// 하루 진행: 영업(3분) → 마감(새 손님 없음, 남은 손님 대기, 돈 챙길 시간) → 집에 가기 → 결과 → 집에서 쉬기 → 다음 날 / 엔딩.
     /// 날마다 목표 매출을 못 채우면 폐업(Bankrupt), 마지막 날까지 채우면 클리어(Cleared).
-    /// 결과 화면·엔딩 화면은 Codex UI가 이벤트를 받아 표시. 하루 결과 뒤에는 업그레이드를 고르면(UpgradeManager.Choose)
-    /// 다음 날이 시작됨. 다시 하기는 RestartGame.
+    /// 결과 화면·엔딩 화면은 UI가 이벤트를 받아 표시. 하루 결과 뒤에 업그레이드를 고르면(UpgradeManager.Choose → FinishResult)
+    /// 집에서 쉬다가(AtHome) 이불을 누르면 다음 날. 다시 하기는 RestartGame.
+    /// 집(HomeTrip)이 없으면(HasHome = false) 마감 → 결과 → 바로 다음 날 (T06 때와 같음). 엔딩은 집에 안 가고 바로 나옴.
     /// </summary>
     public class DayManager : MonoBehaviour
     {
@@ -41,6 +42,8 @@ namespace BungeoppangSim.Core
         public int TargetFor(int day) => settings != null ? settings.TargetFor(day, IsDemo) : 0;
         /// <summary>true면 업그레이드를 고를 때까지 다음 날을 시작하지 않음 (UpgradeManager가 켜고 끔)</summary>
         public bool WaitingForUpgrade { get; set; }
+        /// <summary>true면 장사 뒤 집에 가서 결과를 보고, 이불을 눌러야 다음 날 (HomeTrip이 켜고 끔)</summary>
+        public bool HasHome { get; set; }
         /// <summary>가장 최근에 끝난 날의 결과 (없으면 null)</summary>
         public DayResult LastResult { get; private set; }
 
@@ -50,7 +53,7 @@ namespace BungeoppangSim.Core
         public event Action<int, int> DayStarted;
         /// <summary>영업 시간이 끝나 마감 시작 (새 손님 안 옴)</summary>
         public event Action<int> ClosingStarted;
-        /// <summary>하루가 끝남 (통과·실패 모두). 그다음 GameCleared나 GameOver가 올 수 있음</summary>
+        /// <summary>하루 결과가 나옴 (통과·실패 모두). 집이 있고 통과한 날은 집에 도착했을 때. 그다음 GameCleared나 GameOver가 올 수 있음</summary>
         public event Action<DayResult> DayEnded;
         public event Action<DayResult> GameCleared;
         public event Action<DayResult> GameOver;
@@ -101,12 +104,12 @@ namespace BungeoppangSim.Core
         }
 
         // ---- UI가 부르는 것 ----
-        /// <summary>다음 날 시작 (1일차 시작 포함). 시작 전이거나 하루 결과 화면일 때만 가능</summary>
+        /// <summary>다음 날 시작 (1일차 시작 포함). 시작 전, 하루 결과 화면, 집에서 쉬는 중일 때만 가능</summary>
         [ContextMenu("다음 날 시작")]
         public bool StartNextDay()
         {
-            if (!enabled || (Phase != GamePhase.NotStarted && Phase != GamePhase.DayResult)) return false;
-            if (WaitingForUpgrade) return false; // 업그레이드를 먼저 고르기 (UpgradeManager.Choose가 다음 날을 시작)
+            if (!enabled || (Phase != GamePhase.NotStarted && Phase != GamePhase.DayResult && Phase != GamePhase.AtHome)) return false;
+            if (WaitingForUpgrade) return false; // 업그레이드를 먼저 고르기 (UpgradeManager.Choose)
 
             Day++;
             happyToday = 0;
@@ -117,6 +120,23 @@ namespace BungeoppangSim.Core
             spawner.StartSpawning(Day);
             SetPhase(GamePhase.Open);
             DayStarted?.Invoke(Day, TodayTarget);
+            return true;
+        }
+
+        /// <summary>집에 도착함 → 하루 결과 (HomeTrip이 부름)</summary>
+        public bool ArriveHome()
+        {
+            if (!enabled || Phase != GamePhase.GoingHome) return false;
+            ShowDayResult();
+            return true;
+        }
+
+        /// <summary>하루 결과를 다 봄 (업그레이드를 골랐거나 고를 게 없음) → 집에서 쉬기. 집이 없으면 바로 다음 날</summary>
+        public bool FinishResult()
+        {
+            if (!enabled || Phase != GamePhase.DayResult || WaitingForUpgrade) return false;
+            if (!HasHome) return StartNextDay();
+            SetPhase(GamePhase.AtHome);
             return true;
         }
 
@@ -186,11 +206,14 @@ namespace BungeoppangSim.Core
                 DayEnded?.Invoke(result);
                 GameCleared?.Invoke(result);
             }
-            else
-            {
-                SetPhase(GamePhase.DayResult);
-                DayEnded?.Invoke(result);
-            }
+            else if (HasHome) SetPhase(GamePhase.GoingHome); // 결과는 집에 도착하면 (ArriveHome)
+            else ShowDayResult();
+        }
+
+        private void ShowDayResult()
+        {
+            SetPhase(GamePhase.DayResult);
+            DayEnded?.Invoke(LastResult);
         }
 
         /// <summary>틀은 빈 틀로, 보온통·가판대의 붕어빵은 모두 없앰</summary>

@@ -13,6 +13,7 @@ namespace BungeoppangSim.Core
     /// - 화면 (ScreenView): 타이틀 → 하루 결과 + 업그레이드 카드 → 엔딩(클리어/폐업), 일시정지(Esc)
     /// - 3D 위치 표시 (WorldMarkersView): 손님 주문 말풍선·인내심, 가판대 위 돈 금액
     /// - 조준 안내 (AimHintView): 조준점 아래 "지금 누르면 무엇이 되는지"
+    /// - 집 (HomeView): 집에 가는 길·집 안 안내, 문·이불 위치 표시, 화면 어두워짐
     /// - 틀 디버그 표시 (MoldDebugView): F3으로 켜고 끔. 틀 상태·반죽량·굽기 수치
     /// 원준 요청으로 Claude가 Core에 만듦 (원래 Codex UI 담당). 씬에 하나 (GameSceneBuilder가 GameUI에 배치).
     /// </summary>
@@ -44,12 +45,15 @@ namespace BungeoppangSim.Core
         [SerializeField] private PresenterKeys presenter;
         [Tooltip("평판 (왼쪽 위 별·결과 화면·엔딩 별점, 없어도 됨)")]
         [SerializeField] private Reputation reputation;
+        [Tooltip("집에 갔다 오기 (안내·문 위치 표시·화면 어두워짐, 없어도 됨)")]
+        [SerializeField] private HomeTrip home;
 
         private HudView hud;
         private ScreenView screens;
         private WorldMarkersView markers;
         private AimHintView aimHint;
         private MoldDebugView moldDebug;
+        private HomeView homeView;
         private Camera cam;
 
         public GameUISettings Settings => settings;
@@ -65,6 +69,7 @@ namespace BungeoppangSim.Core
         public Weather Weather => weather;
         public NewMenu NewMenu => newMenu;
         public Reputation Reputation => reputation;
+        public HomeTrip Home => home;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -91,6 +96,7 @@ namespace BungeoppangSim.Core
             moldDebug = new MoldDebugView(this, root);
             moldDebug.SetShown(settings.allowMoldDebug && settings.moldDebugOnAtStart);
             screens = new ScreenView(this, root);
+            homeView = new HomeView(this, root); // 화면 어두워짐이 맨 위
         }
 
         private void OnEnable()
@@ -139,11 +145,12 @@ namespace BungeoppangSim.Core
         {
             bool inDay = dayManager.Phase == GamePhase.Open || dayManager.Phase == GamePhase.Closing;
             markers.Tick(inDay);
-            aimHint.Tick(inDay);
+            aimHint.Tick(inDay || (home != null && home.IsWalking));
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
             if (settings.allowMoldDebug && Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) moldDebug.Toggle();
             moldDebug.Tick();
             screens.Tick();
+            homeView.Tick();
         }
 
         /// <summary>틀 디버그 표시 켜고 끄기 (F3과 같음)</summary>

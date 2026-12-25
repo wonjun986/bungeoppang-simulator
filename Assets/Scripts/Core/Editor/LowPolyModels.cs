@@ -145,7 +145,8 @@ namespace BungeoppangSim.Core.EditorTools
             return mat;
         }
 
-        private static Mesh Save(string name, System.Action<LowPolyMesh> build)
+        /// <summary>메시를 만들어 저장 (같은 이름이면 덮어써서 참조 유지). LowPolyHome도 씀</summary>
+        internal static Mesh Save(string name, System.Action<LowPolyMesh> build)
         {
             if (cache.TryGetValue(name, out Mesh cached)) return cached;
             var b = new LowPolyMesh();
