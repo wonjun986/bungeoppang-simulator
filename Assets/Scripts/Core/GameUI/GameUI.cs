@@ -62,6 +62,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private StallWorkshop workshop;
         [Tooltip("손님 후기를 읽는 휴대폰 (후기 창, 없어도 됨)")]
         [SerializeField] private ReviewPhone phone;
+        [SerializeField] private BreadBoard breadBoard;
         [Tooltip("단골손님 (하는 말, ♥)")]
         [SerializeField] private Regulars regulars;
         [Tooltip("신문 엔딩 (없으면 클리어했을 때 바로 성적)")]
@@ -86,6 +87,7 @@ namespace BungeoppangSim.Core
         private HomeView homeView;
         private HomeShopView shopView;
         private WorkshopView workshopView;
+        private BreadBookView breadBookView;
         private ReviewView reviewView;
         private MachineLabelView machineLabel;
         private Camera cam;
@@ -111,12 +113,13 @@ namespace BungeoppangSim.Core
         public StallWorkshop Workshop => workshop;
         public AutoMachine Machine => machine;
         public ReviewPhone Phone => phone;
+        public BreadBoard BreadBoard => breadBoard;
         public NewsReporter News => news;
         public Regulars Regulars => regulars;
         /// <summary>포장마차 강화 창이 열려 있음</summary>
         public bool WorkshopOpen => workshop != null && workshop.IsOpen;
         /// <summary>방에서 연 창(강화, 후기)이 있음 (집 안내·이름표는 숨김)</summary>
-        public bool RoomWindowOpen => WorkshopOpen || (phone != null && phone.IsOpen);
+        public bool RoomWindowOpen => WorkshopOpen || (phone != null && phone.IsOpen) || (breadBoard != null && breadBoard.IsOpen);
         public StallHelper Helper => helper;
         public HelperAdvice HelperAdvice => helperAdvice;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
@@ -153,6 +156,7 @@ namespace BungeoppangSim.Core
             shopView = new HomeShopView(this, root);
             workshopView = new WorkshopView(this, root);
             reviewView = new ReviewView(this, root);
+            breadBookView = new BreadBookView(this, root);
             screens = new ScreenView(this, root);
             homeView = new HomeView(this, root); // 화면 어두워짐이 맨 위
         }
@@ -195,6 +199,11 @@ namespace BungeoppangSim.Core
                 workshop.NotEnough += workshopView.OnNotEnough;
             }
             if (phone != null) phone.OpenChanged += reviewView.OnOpenChanged;
+            if (breadBoard != null)
+            {
+                breadBoard.OpenChanged += breadBookView.OnOpenChanged;
+                breadBoard.Book.Added += breadBookView.OnAdded;
+            }
             if (regulars != null)
             {
                 regulars.Came += OnRegularCame;
@@ -244,6 +253,11 @@ namespace BungeoppangSim.Core
                 workshop.NotEnough -= workshopView.OnNotEnough;
             }
             if (phone != null) phone.OpenChanged -= reviewView.OnOpenChanged;
+            if (breadBoard != null)
+            {
+                breadBoard.OpenChanged -= breadBookView.OnOpenChanged;
+                breadBoard.Book.Added -= breadBookView.OnAdded;
+            }
             if (regulars != null)
             {
                 regulars.Came -= OnRegularCame;
@@ -268,6 +282,7 @@ namespace BungeoppangSim.Core
             shopView.Tick(Time.unscaledDeltaTime);
             workshopView.Tick();
             reviewView.Tick();
+            breadBookView.Tick(inDay);
             screens.Tick();
             homeView.Tick();
         }

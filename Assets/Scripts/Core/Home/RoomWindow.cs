@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BungeoppangSim.Core
 {
     /// <summary>
-    /// 방에서 물건을 누르면 열리는 창 (포장마차 강화 = StallWorkshop, 손님 후기 = ReviewPhone).
+    /// 방에서 물건을 누르면 열리는 창 (포장마차 강화 = StallWorkshop, 손님 후기 = ReviewPhone, 붕어빵 도감 = BreadBoard).
     /// 열려 있는 동안은 조작을 꺼서 커서가 보이고, 닫으면 다시 걸어 다님. Esc로 닫기는 GamePause, 화면은 UI가 그림.
     /// </summary>
     public abstract class RoomWindow : MonoBehaviour
