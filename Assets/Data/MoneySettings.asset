@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.MoneySettings
   dropZ: 0.95
   stackSpacing: 0.45
+  maxDropX: 3
   amountPerCoin: 1000
   maxCoins: 6
   flyDuration: 0.4
