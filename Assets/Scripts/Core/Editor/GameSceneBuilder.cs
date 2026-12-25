@@ -299,12 +299,6 @@ namespace BungeoppangSim.Core.EditorTools
             var counterCol = counter.gameObject.AddComponent<BoxCollider>();
             counterCol.center = new Vector3(0f, -0.5f, 0f);
             counterCol.size = new Vector3(9f, 1f, 2.4f);
-            Material counterTop = L.Mat("CounterTop", L.CounterTop);
-            L.Part("Body", counter, L.Cube, L.Mat("CounterWood", L.CounterWood), new Vector3(0f, -0.55f, 0f), scale: new Vector3(8.9f, 0.9f, 2.3f));
-            L.Part("Top", counter, L.CounterPlanks, counterTop);
-            L.Part("Posts", counter, L.CounterPosts, counterTop);
-            foreach (float y in new[] { -0.38f, -0.72f })
-                L.Part("Plank", counter, L.Cube, counterTop, new Vector3(0f, y, -1.155f), scale: new Vector3(8.9f, 0.03f, 0.02f));
 
             BuildWarmer(stall, new Vector3(-3.7f, 0f, 0f), cooling);
 
@@ -321,6 +315,7 @@ namespace BungeoppangSim.Core.EditorTools
             BuildStation(stations, "RedBeanStation", HandTool.RedBean, new Vector3(3.25f, 0f, -0.28f), L.RedBean);
             BuildStation(stations, "CustardStation", HandTool.Custard, new Vector3(3.25f, 0f, 0.28f), L.Custard);
             BuildStation(stations, "SweetPotatoStation", HandTool.SweetPotato, new Vector3(3.25f, 0f, 0.84f), L.SweetPotato);
+            CounterBuilder.Build(counter, stations.Find("SweetPotatoStation"));
 
             return BuildMoneyBox(stall, new Vector3(4.05f, 0f, 0f));
         }

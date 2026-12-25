@@ -31,7 +31,6 @@ namespace BungeoppangSim.Core.EditorTools
         public static readonly Color Door = new Color(0.3f, 0.22f, 0.18f);
         public static readonly Color Cavity = new Color(0.08f, 0.08f, 0.09f);
         public static readonly Color Wood = new Color(0.55f, 0.36f, 0.2f);
-        public static readonly Color CounterWood = new Color(0.66f, 0.47f, 0.3f);
         public static readonly Color CounterTop = new Color(0.5f, 0.34f, 0.21f);
         public static readonly Color Steel = new Color(0.72f, 0.74f, 0.77f);
         public static readonly Color WarmerInside = new Color(0.24f, 0.19f, 0.17f);
@@ -539,13 +538,6 @@ namespace BungeoppangSim.Core.EditorTools
                 float z = -depth * 0.5f + (i + 0.5f) * depth / count;
                 m.TaperBox(new Vector3(0f, -0.1f, z), new Vector2(9.1f, plank), new Vector2(9.08f, plank - 0.01f), 0.1f);
             }
-        });
-
-        /// <summary>가판대 앞판 세로 기둥 (끝·가운데)</summary>
-        public static Mesh CounterPosts => Save("CounterPosts", m =>
-        {
-            foreach (float x in new[] { -4.4f, -1.5f, 1.5f, 4.4f })
-                m.Box(new Vector3(x, -0.55f, -1.165f), new Vector3(0.12f, 0.9f, 0.04f));
         });
 
         /// <summary>가로등 기둥 + 팔 (바닥 y -1)</summary>
