@@ -95,6 +95,9 @@ namespace BungeoppangSim.Core
             ApplyRandomTints();
         }
 
+        /// <summary>이 손님의 외투 색 (후기 프로필)</summary>
+        public Color CoatColor => calmColor;
+
         private static int lastCoat = -1, lastOutfit = -1;
 
         private void PickOutfit()

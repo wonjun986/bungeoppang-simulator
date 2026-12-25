@@ -67,7 +67,7 @@ namespace BungeoppangSim.Core
 
             ClickSpot target = home.Target;
             bool paused = ui.Pause != null && ui.Pause.IsPaused;
-            bool show = target != null && !paused && !ui.WorkshopOpen;
+            bool show = target != null && !paused && !ui.RoomWindowOpen;
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) return;
 

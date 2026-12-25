@@ -8,7 +8,7 @@ namespace BungeoppangSim.Core
     /// 집 꾸미기 화면 (GameUI가 만들고 매 프레임 Tick). 집에서 쉬는 동안만 보임.
     /// - 오른쪽 위: 저금과 산 개수
     /// - 물건 자리마다 이름·값 (살 수 있으면 주황, 모자라면 회색). 조준한 자리는 조준 안내가 대신해서 숨김
-    /// - 벽의 포장마차 설계도에도 이름표 (누르면 WorkshopView)
+    /// - 벽의 포장마차 설계도(누르면 WorkshopView)와 밥상 위 휴대폰(누르면 ReviewView)에도 이름표
     /// - 위쪽 안내 칸 아래: 샀을 때·돈이 모자랄 때 한 줄
     /// </summary>
     internal class HomeShopView
@@ -20,8 +20,8 @@ namespace BungeoppangSim.Core
         private readonly RectTransform root;
         private readonly Text savingsText;
         private readonly List<(HomeDecor item, RectTransform tag, Image back, Text text)> tags = new List<(HomeDecor, RectTransform, Image, Text)>();
-        private readonly Image workshopTag;
-        private readonly Text workshopText;
+        private readonly Image workshopTag, phoneTag;
+        private readonly Text workshopText, phoneText;
         private readonly Image messagePanel;
         private readonly Text messageText;
         private float messageTimer;
@@ -43,13 +43,8 @@ namespace BungeoppangSim.Core
                 }
             }
 
-            if (ui.Workshop != null)
-            {
-                workshopTag = UIKit.Panel(root, "Tag_Workshop", s.accent);
-                workshopTag.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230f, 72f));
-                workshopText = UIKit.Label(workshopTag.transform, "Text", "", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-                workshopText.rectTransform.Stretch(4f);
-            }
+            if (ui.Workshop != null) (workshopTag, workshopText) = WindowTag("Tag_Workshop");
+            if (ui.Phone != null) (phoneTag, phoneText) = WindowTag("Tag_Phone");
 
             Image savings = UIKit.Panel(root, "Savings", s.panel);
             savings.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -30f), new Vector2(380f, 116f));
@@ -62,6 +57,15 @@ namespace BungeoppangSim.Core
             messageText.rectTransform.Stretch(6f);
             messagePanel.gameObject.SetActive(false);
             root.gameObject.SetActive(false);
+        }
+
+        private (Image, Text) WindowTag(string name)
+        {
+            Image tag = UIKit.Panel(root, name, s.accent);
+            tag.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230f, 72f));
+            Text text = UIKit.Label(tag.transform, "Text", "", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            text.rectTransform.Stretch(4f);
+            return (tag, text);
         }
 
         public void OnBought(HomeDecor item, int price)
@@ -82,7 +86,7 @@ namespace BungeoppangSim.Core
         public void Tick(float dt)
         {
             HomeShop shop = ui.Shop;
-            bool show = shop != null && shop.IsOpen && !ui.WorkshopOpen && !(ui.Pause != null && ui.Pause.IsPaused);
+            bool show = shop != null && shop.IsOpen && !ui.RoomWindowOpen && !(ui.Pause != null && ui.Pause.IsPaused);
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) return;
 
@@ -93,6 +97,7 @@ namespace BungeoppangSim.Core
 
             Component aim = ui.Input.AimTarget;
             TickWorkshopTag(aim);
+            TickPhoneTag(aim);
             foreach (var (item, tag, back, text) in tags)
             {
                 if (item.Owned || aim == item.Spot)
@@ -104,6 +109,20 @@ namespace BungeoppangSim.Core
                 back.color = shop.MissingFor(item) == 0 ? s.accent : new Color(0.35f, 0.32f, 0.3f, 0.85f);
                 WorldMarkersView.Follow(root, ui.Camera, tag, item.Spot.MarkerPosition, keepBelowHud: true);
             }
+        }
+
+        private void TickPhoneTag(Component aim)
+        {
+            ReviewPhone p = ui.Phone;
+            if (p == null) return;
+            if (!p.CanOpen || aim == p.Spot)
+            {
+                if (phoneTag.gameObject.activeSelf) phoneTag.gameObject.SetActive(false);
+                return;
+            }
+            phoneText.text = p.Unread > 0 ? $"{p.Spot.Label}\n새 후기 {p.Unread}개" : $"{p.Spot.Label}\n손님 후기";
+            phoneTag.color = p.Unread > 0 ? s.accent : new Color(0.35f, 0.32f, 0.3f, 0.85f);
+            WorldMarkersView.Follow(root, ui.Camera, phoneTag.rectTransform, p.Spot.MarkerPosition, keepBelowHud: true);
         }
 
         private void TickWorkshopTag(Component aim)
