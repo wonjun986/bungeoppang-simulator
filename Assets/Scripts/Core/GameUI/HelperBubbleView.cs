@@ -24,6 +24,9 @@ namespace BungeoppangSim.Core
         private string shown;
         private float age;
 
+        /// <summary>조수 말풍선 (손님 말풍선이 피함)</summary>
+        public RectTransform Bubble => bubble;
+
         public HelperBubbleView(GameUI ui, RectTransform canvas)
         {
             this.ui = ui;

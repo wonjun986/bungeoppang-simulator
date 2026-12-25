@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -146,8 +147,10 @@ namespace BungeoppangSim.Core
             bakeTimers = new BakeTimerView(this, root);
             machineLabel = new MachineLabelView(this, root);
             catMarker = new CatMarkerView(this, root);
-            markers = new WorldMarkersView(this, root);
+            var otherBubbles = new List<RectTransform> { catMarker.Bubble }; // 손님 말풍선이 피할 것
+            markers = new WorldMarkersView(this, root, otherBubbles);
             helperBubble = new HelperBubbleView(this, root);
+            otherBubbles.Add(helperBubble.Bubble);
             aimHint = new AimHintView(this, root);
             regularTalk = new RegularTalkView(this, root);
             hud = new HudView(this, root);

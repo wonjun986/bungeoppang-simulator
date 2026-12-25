@@ -68,6 +68,10 @@ namespace BungeoppangSim.Core
         public float Arrive01 => State != CustomerState.Arriving || WalkSeconds <= 0f ? 1f : Mathf.Clamp01(walkTimer / WalkSeconds);
         /// <summary>몸 모델이 지금 있는 곳 (걸어 다니는 동안은 자리와 다름)</summary>
         public Vector3 BodyPosition => body != null ? body.position : transform.position;
+        /// <summary>얼굴 가운데 (키 반영, 걸음 흔들림·폴짝은 뺀 높이). 말풍선 자리</summary>
+        public Vector3 FacePosition => body != null
+            ? new Vector3(body.position.x, transform.position.y - 1f + 1.6f * body.localScale.y, body.position.z)
+            : transform.position + Vector3.up * 0.6f;
 
         public event Action<Customer> OrderPlaced;
         /// <summary>자리에 도착해서 기다리기 시작함 (걸어온 손님만)</summary>
