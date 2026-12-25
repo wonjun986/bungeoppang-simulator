@@ -71,12 +71,15 @@ namespace BungeoppangSim.Core
 
         public StallPartInfo[] parts =
         {
-            new StallPartInfo(StallPart.Warmer, "보온통", new[] { "양철 보온통", "2단 구리 보온통", "은빛 열선 보온통", "황금 보온통" }, "보온통 칸 +{0}", 2f, 2000, 4000, 7000),
-            new StallPartInfo(StallPart.Mold, "붕어빵 틀", new[] { "무쇠 틀", "구리 틀", "은빛 틀", "황금 틀" }, "딱 좋은 시간 +{0}%", 20f, 3000, 6000, 10000)
+            new StallPartInfo(StallPart.Warmer, "보온통", new[] { "양철 보온통", "2단 구리 보온통", "은빛 열선 보온통", "황금 보온통" }, "보온통 칸 +{0}", 2f, 2000, 5000, 10000)
+                { demoPrices = new[] { 500, 1000, 1800 } },
+            new StallPartInfo(StallPart.Mold, "붕어빵 틀", new[] { "무쇠 틀", "구리 틀", "은빛 틀", "황금 틀" }, "딱 좋은 시간 +{0}%", 20f, 3000, 10000, 25000)
                 { demoPrices = new[] { 500, 1000, 1500 } },
-            new StallPartInfo(StallPart.Heater, "온열등", new[] { "", "작은 온열등", "두 줄 온열등", "황금 온열등" }, "손님 인내심 +{0}%", 10f, 3000, 6000, 10000),
-            new StallPartInfo(StallPart.Sign, "붕어빵 간판", new[] { "", "나무 간판", "네온 간판", "황금 간판" }, "붕어빵 값 +{0}%", 10f, 4000, 8000, 12000),
-            new StallPartInfo(StallPart.Machine, "자동 기계", new[] { "", "자동 반죽기", "반죽·뒤집기 기계", "전자동 기계" }, "", 0f, 5000, 7000, 9000)
+            new StallPartInfo(StallPart.Heater, "온열등", new[] { "", "작은 온열등", "두 줄 온열등", "황금 온열등" }, "손님 인내심 +{0}%", 10f, 3000, 9000, 20000)
+                { demoPrices = new[] { 800, 1500, 2500 } },
+            new StallPartInfo(StallPart.Sign, "붕어빵 간판", new[] { "", "나무 간판", "네온 간판", "황금 간판" }, "붕어빵 값 +{0}%", 10f, 4000, 12000, 28000)
+                { demoPrices = new[] { 1000, 2000, 3000 } },
+            new StallPartInfo(StallPart.Machine, "자동 기계", new[] { "", "자동 반죽기", "반죽·뒤집기 기계", "전자동 기계" }, "", 0f, 15000, 20000, 25000)
             {
                 effects = new[] { "반죽을 알아서 부어요", "뒤집기도 알아서 해요", "꺼내서 보온통에 넣어요" },
                 demoPrices = new[] { 500, 700, 800 },

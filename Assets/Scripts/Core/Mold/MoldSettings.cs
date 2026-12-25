@@ -37,7 +37,7 @@ namespace BungeoppangSim.Core
         [Tooltip("콤보 하나당 보너스 (원). 2콤보 = 1배, 3콤보 = 2배 …")]
         public int comboBonusPerStep = 100;
         [Tooltip("한 번에 받는 보너스 최대 (원)")]
-        public int comboMaxBonus = 500;
+        public int comboMaxBonus = 300;
 
         [Header("황금 붕어빵 (안 넘치고 양면 다 딱 좋을 때 꺼내면 가끔)")]
         public bool goldenEnabled = true;

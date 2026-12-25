@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.DaySettings
   dayLengthSeconds: 180
   moneyGraceSeconds: 5
-  dailyTargets: 7017000028230000e02e0000983a000050460000i
+  dailyTargets: 70170000401f000010270000e02e0000b0360000i
   autoStartFirstDay: 0
   demoDayLengthSeconds: 60
   demoDailyTargets: d0070000b80b0000a00f0000i

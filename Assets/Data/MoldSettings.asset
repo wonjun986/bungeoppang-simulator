@@ -25,6 +25,6 @@ MonoBehaviour:
   maxDoneness: 1.5
   comboEnabled: 1
   comboBonusPerStep: 100
-  comboMaxBonus: 500
+  comboMaxBonus: 300
   goldenEnabled: 1
   goldenChance: 0.15
