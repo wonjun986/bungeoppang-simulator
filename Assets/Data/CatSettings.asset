@@ -19,3 +19,27 @@ MonoBehaviour:
   staySeconds: 22
   eatSeconds: 2.4
   hopSeconds: 0.6
+  adoptEnabled: 1
+  feedsToAdopt: 3
+  demoFeedsToAdopt: 1
+  homePath:
+  - {x: -5.3, y: 0.8}
+  - {x: -5.2, y: -2.6}
+  - {x: 0, y: -3.1}
+  - {x: 3.4, y: -3.6}
+  - {x: 5, y: -4.2}
+  - {x: 7.05, y: -4.35}
+  leadDistance: 1.9
+  walkSpeed: 3.6
+  followText: "\uC57C\uC639! \uAC19\uC774 \uAC00\uC694"
+  followTalkSeconds: 5
+  petDistance: 4
+  awakeSeconds: 3.5
+  firstNightText: "\uC5EC\uAE30\uC11C \uAC19\uC774 \uC0B4\uB798\uC694!"
+  firstNightSeconds: 6
+  petTexts:
+  - "\uC57C\uC639~ \u2665"
+  - "\uACE8\uACE8\uACE8\u2026"
+  - "\uB0D0\uC544\uC559~"
+  - "\uB354 \uC4F0\uB2E4\uB4EC\uC5B4 \uB2EC\uB77C\uB0E5"
+  sleepText: "\uCFE8\uCFE8\u2026"

@@ -22,5 +22,34 @@ namespace BungeoppangSim.Core
         public float eatSeconds = 2.4f;
         [Tooltip("가판대로 뛰어오르고 내려가는 시간")]
         public float hopSeconds = 0.6f;
+
+        [Header("데려오기 (붕어빵을 몇 번 주면 친구가 되어 집에 따라옴)")]
+        public bool adoptEnabled = true;
+        [Min(1)] public int feedsToAdopt = 3;
+        [Tooltip("시연 모드 (하루가 짧아서 한 번쯤 옴)")]
+        [Min(1)] public int demoFeedsToAdopt = 1;
+
+        [Header("집에 같이 가기")]
+        [Tooltip("월드 (x, z): 가판대 왼쪽 → 가판대 뒤 → 골목 → 집 문 옆")]
+        public Vector2[] homePath =
+        {
+            new Vector2(-5.3f, 0.8f), new Vector2(-5.2f, -2.6f), new Vector2(0f, -3.1f), new Vector2(3.4f, -3.6f), new Vector2(5f, -4.2f), new Vector2(7.05f, -4.35f)
+        };
+        [Tooltip("플레이어보다 이만큼 앞장섬 (m)")]
+        public float leadDistance = 1.9f;
+        public float walkSpeed = 3.6f;
+        public string followText = "야옹! 같이 가요";
+        public float followTalkSeconds = 5f;
+
+        [Header("집에서")]
+        [Tooltip("쓰다듬을 수 있는 거리 (m)")]
+        public float petDistance = 4f;
+        [Tooltip("쓰다듬으면 일어나 있는 시간 (초). 그다음 다시 잠")]
+        public float awakeSeconds = 3.5f;
+        public string firstNightText = "여기서 같이 살래요!";
+        public float firstNightSeconds = 6f;
+        [Tooltip("쓰다듬을 때마다 돌아가며")]
+        public string[] petTexts = { "야옹~ ♥", "골골골…", "냐아앙~", "더 쓰다듬어 달라냥" };
+        public string sleepText = "쿨쿨…";
     }
 }

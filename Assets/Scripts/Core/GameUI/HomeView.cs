@@ -73,7 +73,7 @@ namespace BungeoppangSim.Core
 
             DayManager d = ui.DayManager;
             goalText.text = d.Phase == GamePhase.GoingHome
-                ? $"{d.Day}일차 장사 끝! 집에 가요\n<size=26>오른쪽 골목으로 걸어가서 집 문을 눌러요</size>"
+                ? $"{d.Day}일차 장사 끝! {(ui.CatFriend != null && ui.CatFriend.IsFriend ? "고양이랑 같이 " : "")}집에 가요\n<size=26>오른쪽 골목으로 걸어가서 집 문을 눌러요</size>"
                 : $"집에서 쉬는 중\n<size=26>{Shopping}{d.Day + 1}일차 장사 시작</size>";
             bool aiming = ui.Input.AimTarget == target;
             if (marker.gameObject.activeSelf == aiming) marker.gameObject.SetActive(!aiming);
