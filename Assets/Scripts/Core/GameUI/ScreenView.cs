@@ -179,6 +179,7 @@ namespace BungeoppangSim.Core
             var done = new List<string>();
             if (ui.Shop != null && ui.Shop.OwnedCount > 0) done.Add($"집 꾸미기 {ui.Shop.OwnedCount} / {ui.Shop.Items.Count}");
             if (ui.Workshop != null && ui.Workshop.TotalLevel > 0) done.Add($"포장마차 강화 {ui.Workshop.TotalLevel} / {ui.Workshop.TotalMaxLevel}단계");
+            if (ui.BreadBoard != null && ui.BreadBoard.Book.Enabled) done.Add($"붕어빵 도감 {ui.BreadBoard.Book.Found} / {ui.BreadBoard.Book.Total}");
             if (ui.Regulars != null && ui.Regulars.GiftCount > 0) done.Add($"단골손님 선물 {ui.Regulars.GiftCount} / {ui.Regulars.All.Count}");
             if (ui.CatFriend != null && ui.CatFriend.IsFriend) done.Add("길고양이와 가족이 됐어요 ♥");
             for (int i = 0; i < done.Count; i += 2)

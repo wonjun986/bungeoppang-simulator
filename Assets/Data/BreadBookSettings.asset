@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2cab65ba5995f04ebcffec4ecf3c78e, type: 3}
+  m_Name: BreadBookSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.BreadBookSettings
+  bookEnabled: 1
+  toastSeconds: 3.2
+  popGap: 0.3
+  popSeconds: 0.35
+  entries:
+  - kind: 0
+    name: "\uD325 \uBD95\uC5B4\uBE75"
+    text: "\uAF2C\uB9AC \uB05D\uAE4C\uC9C0 \uD325\uC774 \uAC00\uB4DD!"
+    hint: "\uD325\uC744 \uB123\uC5B4\uC11C \uAD6C\uC6CC \uBD10\uC694"
+    body: {r: 0.95, g: 0.65, b: 0.2, a: 1}
+    plate: {r: 0.62, g: 0.27, b: 0.22, a: 1}
+  - kind: 1
+    name: "\uC288\uD06C\uB9BC \uBD95\uC5B4\uBE75"
+    text: "\uD55C \uC785\uC5D0 \uB178\uB780 \uD06C\uB9BC\uC774 \uC8FC\uB974\uB975"
+    hint: "\uC288\uD06C\uB9BC\uC744 \uB123\uC5B4\uC11C \uAD6C\uC6CC \uBD10\uC694"
+    body: {r: 0.95, g: 0.65, b: 0.2, a: 1}
+    plate: {r: 1, g: 0.86, b: 0.42, a: 1}
+  - kind: 2
+    name: "\uACE0\uAD6C\uB9C8 \uBD95\uC5B4\uBE75"
+    text: "\uBCF4\uB78F\uBE5B \uC18D\uC5D0 \uB178\uB780 \uACE0\uAD6C\uB9C8\uAC00 \uCF55\uCF55"
+    hint: "\uC0C8 \uBA54\uB274\uAC00 \uB098\uC624\uB294 \uB0A0\uC744 \uAE30\uB2E4\uB824\uC694"
+    body: {r: 0.95, g: 0.65, b: 0.2, a: 1}
+    plate: {r: 0.62, g: 0.4, b: 0.68, a: 1}
+  - kind: 3
+    name: "\uB531 \uC88B\uC740 \uBD95\uC5B4\uBE75"
+    text: "\uC55E\uB3C4 \uB4A4\uB3C4 \uB178\uB987\uB178\uB987. \uC774 \uB9DB\uC5D0 \uAD7D\uC9C0!"
+    hint: "\uCD08\uB85D \uBD88\uC77C \uB54C \uB4A4\uC9D1\uACE0 \uAEBC\uB0B4\uC694"
+    body: {r: 0.93, g: 0.6, b: 0.18, a: 1}
+    plate: {r: 0.55, g: 0.76, b: 0.45, a: 1}
+  - kind: 4
+    name: "\uBC14\uC0AD\uD55C \uBD95\uC5B4\uBE75"
+    text: "\uC870\uAE08 \uB354 \uAD6C\uC6CC\uC11C \uAC89\uC774 \uBC14\uC0AC\uC0AD"
+    hint: "\uCD08\uB85D \uBD88\uBCF4\uB2E4 \uC870\uAE08 \uB354 \uAE30\uB2E4\uB824\uC694"
+    body: {r: 0.62, g: 0.36, b: 0.14, a: 1}
+    plate: {r: 0.93, g: 0.62, b: 0.32, a: 1}
+  - kind: 5
+    name: "\uB35C \uC775\uC740 \uBD95\uC5B4\uBE75"
+    text: "\uB9D0\uB791\uB9D0\uB791\u2026 \uC544\uC9C1 \uBC18\uC8FD \uB9DB\uC774 \uB098\uC694"
+    hint: "\uC131\uACA9\uC774 \uAE09\uD558\uBA74 \uB9CC\uB4E4 \uC218 \uC788\uC5B4\uC694"
+    body: {r: 1, g: 0.91, b: 0.64, a: 1}
+    plate: {r: 0.5, g: 0.68, b: 0.82, a: 1}
+  - kind: 6
+    name: "\uD0C4 \uBD95\uC5B4\uBE75"
+    text: "\uC0C8\uAE4C\uB9E3\uC9C0\uB9CC \uAE38\uACE0\uC591\uC774\uB294 \uC88B\uC544\uD574\uC694"
+    hint: "\uAE5C\uBE61 \uC78A\uACE0 \uB194\uB450\uBA74\u2026?"
+    body: {r: 0.17, g: 0.13, b: 0.12, a: 1}
+    plate: {r: 0.76, g: 0.72, b: 0.68, a: 1}
+  - kind: 7
+    name: "\uB0A0\uAC1C \uBD95\uC5B4\uBE75"
+    text: "\uB118\uCE5C \uBC18\uC8FD\uC774 \uBC14\uC0AD\uD55C \uB0A0\uAC1C\uAC00 \uB410\uC5B4\uC694"
+    hint: "\uBC18\uC8FD\uC744 \uB118\uCE58\uAC8C \uBD80\uC73C\uBA74\u2026?"
+    body: {r: 0.95, g: 0.65, b: 0.2, a: 1}
+    plate: {r: 0.46, g: 0.62, b: 0.7, a: 1}
+  - kind: 8
+    name: "\uD669\uAE08 \uBD95\uC5B4\uBE75"
+    text: "\uB9CC\uB098\uBA74 \uBCF5\uC774 \uC628\uB2E4\uB294 \uC804\uC124\uC758 \uB9DB"
+    hint: "\uB531 \uC88B\uAC8C \uAD6C\uC6B0\uBA74 \uAC00\uB054 \uB098\uC640\uC694"
+    body: {r: 1, g: 0.72, b: 0.12, a: 1}
+    plate: {r: 0.72, g: 0.25, b: 0.28, a: 1}

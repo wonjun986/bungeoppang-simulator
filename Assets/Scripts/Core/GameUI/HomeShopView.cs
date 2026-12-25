@@ -20,8 +20,8 @@ namespace BungeoppangSim.Core
         private readonly RectTransform root;
         private readonly Text savingsText;
         private readonly List<(HomeDecor item, RectTransform tag, Image back, Text text)> tags = new List<(HomeDecor, RectTransform, Image, Text)>();
-        private readonly Image workshopTag, phoneTag;
-        private readonly Text workshopText, phoneText;
+        private readonly Image workshopTag, phoneTag, boardTag;
+        private readonly Text workshopText, phoneText, boardText;
         private readonly Image messagePanel;
         private readonly Text messageText;
         private float messageTimer;
@@ -45,6 +45,7 @@ namespace BungeoppangSim.Core
 
             if (ui.Workshop != null) (workshopTag, workshopText) = WindowTag("Tag_Workshop");
             if (ui.Phone != null) (phoneTag, phoneText) = WindowTag("Tag_Phone");
+            if (ui.BreadBoard != null) (boardTag, boardText) = WindowTag("Tag_BreadBoard");
 
             Image savings = UIKit.Panel(root, "Savings", s.panel);
             savings.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -30f), new Vector2(380f, 116f));
@@ -98,6 +99,7 @@ namespace BungeoppangSim.Core
             Component aim = ui.Input.AimTarget;
             TickWorkshopTag(aim);
             TickPhoneTag(aim);
+            TickBoardTag(aim);
             foreach (var (item, tag, back, text) in tags)
             {
                 if (item.Owned || aim == item.Spot)
@@ -123,6 +125,21 @@ namespace BungeoppangSim.Core
             phoneText.text = p.Unread > 0 ? $"{p.Spot.Label}\n새 후기 {p.Unread}개" : $"{p.Spot.Label}\n손님 후기";
             phoneTag.color = p.Unread > 0 ? s.accent : new Color(0.35f, 0.32f, 0.3f, 0.85f);
             WorldMarkersView.Follow(root, ui.Camera, phoneTag.rectTransform, p.Spot.MarkerPosition, keepBelowHud: true);
+        }
+
+        private void TickBoardTag(Component aim)
+        {
+            BreadBoard b = ui.BreadBoard;
+            if (b == null) return;
+            if (!b.CanOpen || aim == b.Spot)
+            {
+                if (boardTag.gameObject.activeSelf) boardTag.gameObject.SetActive(false);
+                return;
+            }
+            bool all = b.Book.Found == b.Book.Total;
+            boardText.text = b.New > 0 ? $"{b.Spot.Label}\n새로 {b.New}칸" : $"{b.Spot.Label}\n{b.Book.Found} / {b.Book.Total}";
+            boardTag.color = b.New > 0 ? s.accent : all ? s.good : new Color(0.35f, 0.32f, 0.3f, 0.85f);
+            WorldMarkersView.Follow(root, ui.Camera, boardTag.rectTransform, b.Spot.MarkerPosition, keepBelowHud: true);
         }
 
         private void TickWorkshopTag(Component aim)

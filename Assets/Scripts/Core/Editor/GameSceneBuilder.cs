@@ -81,6 +81,7 @@ namespace BungeoppangSim.Core.EditorTools
             var reviewSettings = LoadOrCreate<ReviewSettings>($"{DataFolder}/ReviewSettings.asset");
             var regularSettings = LoadOrCreate<RegularSettings>($"{DataFolder}/RegularSettings.asset");
             var newsSettings = LoadOrCreate<NewspaperSettings>($"{DataFolder}/NewspaperSettings.asset");
+            var bookSettings = LoadOrCreate<BreadBookSettings>($"{DataFolder}/BreadBookSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
@@ -120,11 +121,12 @@ namespace BungeoppangSim.Core.EditorTools
             CatFriend friend = CatBuilder.BuildFriend(catSettings, cat, day, home, cam.transform);
             ReviewBook reviews = ReviewPhoneBuilder.AddBook(reviewSettings, moldSettings, day, spawner, reputation, cat, weather, workshop);
             ReviewPhone phone = ReviewPhoneBuilder.Build(home, reviews, input);
+            BreadBoard breadBoard = BreadBoardBuilder.Build(bookSettings, moldSettings, day, home, input);
             NewsReporter news = NewspaperBuilder.Build(newsSettings, moldSettings, stallUpgradeSettings, day, spawner, reputation, combo, friend, cat, helper, workshop, shop, reviews, regulars);
-            GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>(), workshop, phone);
+            GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>(), workshop, phone, breadBoard);
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause, home);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, friend, shop, workshop, phone, news, regulars, machine, helper, helperAdvice);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, friend, shop, workshop, phone, breadBoard, news, regulars, machine, helper, helperAdvice);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -787,7 +789,7 @@ namespace BungeoppangSim.Core.EditorTools
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
             CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu,
-            Reputation reputation, HomeTrip home, StreetCat cat, CatFriend friend, HomeShop shop, StallWorkshop workshop, ReviewPhone phone, NewsReporter news, Regulars regulars, AutoMachine machine, StallHelper helper, HelperAdvice helperAdvice)
+            Reputation reputation, HomeTrip home, StreetCat cat, CatFriend friend, HomeShop shop, StallWorkshop workshop, ReviewPhone phone, BreadBoard breadBoard, NewsReporter news, Regulars regulars, AutoMachine machine, StallHelper helper, HelperAdvice helperAdvice)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -815,6 +817,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "shop").objectReferenceValue = shop;
             Prop(so, "workshop").objectReferenceValue = workshop;
             Prop(so, "phone").objectReferenceValue = phone;
+            Prop(so, "breadBoard").objectReferenceValue = breadBoard;
             Prop(so, "news").objectReferenceValue = news;
             Prop(so, "regulars").objectReferenceValue = regulars;
             Prop(so, "machine").objectReferenceValue = machine;

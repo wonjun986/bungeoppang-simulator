@@ -78,6 +78,27 @@ namespace BungeoppangSim.Core
             return fish;
         }
 
+        private static readonly Dictionary<Color, Sprite> tinted = new Dictionary<Color, Sprite>();
+
+        /// <summary>몸 색을 바꾼 붕어빵 (도감: 탄 것, 황금 등). 밝고 어두운 무늬는 그대로</summary>
+        public static Sprite Fish(Color body)
+        {
+            if (tinted.TryGetValue(body, out Sprite made) && made != null) return made;
+            Sprite src = Fish();
+            Color[] pixels = src.texture.GetPixels();
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float k = pixels[i].grayscale / 0.68f; // 0.68 = 원래 몸 가운데 밝기
+                pixels[i] = new Color(Mathf.Min(1f, body.r * k), Mathf.Min(1f, body.g * k), Mathf.Min(1f, body.b * k), pixels[i].a);
+            }
+            var tex = new Texture2D(FishW, FishH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels(pixels);
+            tex.Apply();
+            made = Sprite.Create(tex, new Rect(0, 0, FishW, FishH), new Vector2(0.5f, 0.5f), 100f);
+            tinted[body] = made;
+            return made;
+        }
+
         private static bool InFish(float x, float y)
         {
             // 몸통 (통통한 타원)
