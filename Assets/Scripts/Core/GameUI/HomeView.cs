@@ -30,7 +30,7 @@ namespace BungeoppangSim.Core
             root = UIKit.Rect("Home", canvas).Stretch();
 
             Image goal = UIKit.Panel(root, "Goal", s.panel);
-            goal.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(880f, 116f));
+            goal.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(940f, 116f));
             goalText = UIKit.Label(goal.transform, "Text", "", 38, s.text, TextAnchor.MiddleCenter, FontStyle.Bold);
             goalText.rectTransform.Stretch(8f);
 
@@ -67,20 +67,30 @@ namespace BungeoppangSim.Core
 
             ClickSpot target = home.Target;
             bool paused = ui.Pause != null && ui.Pause.IsPaused;
-            bool show = target != null && !paused;
+            bool show = target != null && !paused && !ui.WorkshopOpen;
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) return;
 
             DayManager d = ui.DayManager;
             goalText.text = d.Phase == GamePhase.GoingHome
                 ? $"{d.Day}일차 장사 끝! 집에 가요\n<size=26>오른쪽 골목으로 걸어가서 집 문을 눌러요</size>"
-                : $"집에서 쉬는 중\n<size=26>{(CanDecorate ? "이름표를 눌러 집 꾸미기  ·  이불을 누르면 " : "이불을 누르면 자고 ")}{d.Day + 1}일차 장사 시작</size>";
+                : $"집에서 쉬는 중\n<size=26>{Shopping}{d.Day + 1}일차 장사 시작</size>";
             bool aiming = ui.Input.AimTarget == target;
             if (marker.gameObject.activeSelf == aiming) marker.gameObject.SetActive(!aiming);
             if (!aiming) PlaceMarker(target);
         }
 
-        private bool CanDecorate => ui.Shop != null && ui.Shop.IsOpen && ui.Shop.OwnedCount < ui.Shop.Items.Count;
+        private string Shopping
+        {
+            get
+            {
+                bool decorate = ui.Shop != null && ui.Shop.IsOpen && ui.Shop.OwnedCount < ui.Shop.Items.Count;
+                bool upgrade = ui.Workshop != null && ui.Workshop.CanOpen && ui.Workshop.TotalLevel < ui.Workshop.TotalMaxLevel;
+                if (!decorate && !upgrade) return "이불을 누르면 자고 ";
+                string what = decorate && upgrade ? "집 꾸미기·포장마차 강화" : decorate ? "집 꾸미기" : "포장마차 강화";
+                return $"이름표를 눌러 {what}  ·  이불을 누르면 ";
+            }
+        }
 
         // 보이면 그 위에, 화면 밖이면 가까운 쪽 끝에 화살표
         private void PlaceMarker(ClickSpot target)

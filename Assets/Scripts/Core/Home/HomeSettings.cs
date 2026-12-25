@@ -81,9 +81,14 @@ namespace BungeoppangSim.Core
         public int DecorPrice(string id, bool demo)
         {
             DecorItem item = FindDecor(id);
-            if (item == null) return 0;
-            float price = item.price * (demo ? demoPriceScale : 1f);
-            return Mathf.Max(priceUnit, Mathf.RoundToInt(price / priceUnit) * priceUnit);
+            return item == null ? 0 : ScalePrice(item.price, demo);
+        }
+
+        /// <summary>저금으로 사는 것의 값: 시연 모드 배율 + priceUnit 단위로 반올림 (집 꾸미기, 포장마차 강화)</summary>
+        public int ScalePrice(int price, bool demo)
+        {
+            float scaled = price * (demo ? demoPriceScale : 1f);
+            return Mathf.Max(priceUnit, Mathf.RoundToInt(scaled / priceUnit) * priceUnit);
         }
     }
 

@@ -75,6 +75,7 @@ namespace BungeoppangSim.Core.EditorTools
             var effectSettings = LoadOrCreate<EffectSettings>($"{DataFolder}/EffectSettings.asset");
             var reputationSettings = LoadOrCreate<ReputationSettings>($"{DataFolder}/ReputationSettings.asset");
             var homeSettings = LoadOrCreate<HomeSettings>($"{DataFolder}/HomeSettings.asset");
+            var stallUpgradeSettings = LoadOrCreate<StallUpgradeSettings>($"{DataFolder}/StallUpgradeSettings.asset");
             var catSettings = LoadOrCreate<CatSettings>($"{DataFolder}/CatSettings.asset");
             var helperSettings = LoadOrCreate<HelperSettings>($"{DataFolder}/HelperSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
@@ -111,10 +112,11 @@ namespace BungeoppangSim.Core.EditorTools
                 cam.GetComponent<FirstPersonCamera>());
             BuildEffects(effectSettings, moneyBox, dropper, weather);
             HomeTrip home = HomeBuilder.Build(homeSettings, day, input, cam.GetComponent<FirstPersonCamera>(), out HomeShop shop);
-            GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>());
+            StallWorkshop workshop = WorkshopBuilder.Build(home.transform, stallUpgradeSettings, shop, input);
+            GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>(), workshop);
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause, home);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, shop, helper, helperAdvice);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, shop, workshop, helper, helperAdvice);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -789,7 +791,7 @@ namespace BungeoppangSim.Core.EditorTools
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
             CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu,
-            Reputation reputation, HomeTrip home, StreetCat cat, HomeShop shop, StallHelper helper, HelperAdvice helperAdvice)
+            Reputation reputation, HomeTrip home, StreetCat cat, HomeShop shop, StallWorkshop workshop, StallHelper helper, HelperAdvice helperAdvice)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -814,6 +816,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "cat").objectReferenceValue = cat;
             Prop(so, "home").objectReferenceValue = home;
             Prop(so, "shop").objectReferenceValue = shop;
+            Prop(so, "workshop").objectReferenceValue = workshop;
             Prop(so, "helper").objectReferenceValue = helper;
             Prop(so, "helperAdvice").objectReferenceValue = helperAdvice;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -902,12 +905,13 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         /// <summary>일시정지: 하루 진행(Game)에 붙임. 장사 중 Esc → 시간·소리 멈춤</summary>
-        private static GamePause AddPause(DayManager day, FirstPersonCamera look)
+        private static GamePause AddPause(DayManager day, FirstPersonCamera look, StallWorkshop workshop)
         {
             var pause = day.gameObject.AddComponent<GamePause>();
             var so = new SerializedObject(pause);
             Prop(so, "dayManager").objectReferenceValue = day;
             Prop(so, "look").objectReferenceValue = look;
+            Prop(so, "workshop").objectReferenceValue = workshop;
             so.ApplyModifiedPropertiesWithoutUndo();
             return pause;
         }

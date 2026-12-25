@@ -17,6 +17,7 @@ namespace BungeoppangSim.Core
     /// - 조수 말풍선 (HelperBubbleView)
     /// - 집 (HomeView): 집에 가는 길·집 안 안내, 문·이불 위치 표시, 화면 어두워짐
     /// - 집 꾸미기 (HomeShopView): 저금, 물건 이름·값
+    /// - 포장마차 강화 창 (WorkshopView): 부분별 단계·효과·값
     /// - 틀 디버그 표시 (MoldDebugView): F3으로 켜고 끔. 틀 상태·반죽량·굽기 수치
     /// 원준 요청으로 Claude가 Core에 만듦 (원래 Codex UI 담당). 씬에 하나 (GameSceneBuilder가 GameUI에 배치).
     /// </summary>
@@ -54,7 +55,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private StreetCat cat;
         [Tooltip("집 꾸미기 (저금·값 표시, 없어도 됨)")]
         [SerializeField] private HomeShop shop;
-
+        [Tooltip("방에서 포장마차 강화 (강화 창, 없어도 됨)")]
+        [SerializeField] private StallWorkshop workshop;
         [Tooltip("조수 (말풍선, 없어도 됨)")]
         [SerializeField] private StallHelper helper;
         [SerializeField] private HelperAdvice helperAdvice;
@@ -70,6 +72,7 @@ namespace BungeoppangSim.Core
         private MoldDebugView moldDebug;
         private HomeView homeView;
         private HomeShopView shopView;
+        private WorkshopView workshopView;
         private Camera cam;
         private Mold[] molds;
 
@@ -89,6 +92,9 @@ namespace BungeoppangSim.Core
         public HomeTrip Home => home;
         public StreetCat Cat => cat;
         public HomeShop Shop => shop;
+        public StallWorkshop Workshop => workshop;
+        /// <summary>포장마차 강화 창이 열려 있음 (집 안내·이름표는 숨김)</summary>
+        public bool WorkshopOpen => workshop != null && workshop.IsOpen;
         public StallHelper Helper => helper;
         public HelperAdvice HelperAdvice => helperAdvice;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
@@ -121,6 +127,7 @@ namespace BungeoppangSim.Core
             moldDebug = new MoldDebugView(this, root);
             moldDebug.SetShown(settings.allowMoldDebug && settings.moldDebugOnAtStart);
             shopView = new HomeShopView(this, root);
+            workshopView = new WorkshopView(this, root);
             screens = new ScreenView(this, root);
             homeView = new HomeView(this, root); // 화면 어두워짐이 맨 위
         }
@@ -155,6 +162,12 @@ namespace BungeoppangSim.Core
             {
                 shop.Bought += OnBought;
                 shop.NotEnough += shopView.OnNotEnough;
+            }
+            if (workshop != null)
+            {
+                workshop.OpenChanged += workshopView.OnOpenChanged;
+                workshop.Upgraded += OnStallUpgraded;
+                workshop.NotEnough += workshopView.OnNotEnough;
             }
         }
 
@@ -192,6 +205,12 @@ namespace BungeoppangSim.Core
                 shop.Bought -= OnBought;
                 shop.NotEnough -= shopView.OnNotEnough;
             }
+            if (workshop != null)
+            {
+                workshop.OpenChanged -= workshopView.OnOpenChanged;
+                workshop.Upgraded -= OnStallUpgraded;
+                workshop.NotEnough -= workshopView.OnNotEnough;
+            }
         }
 
         private void Update()
@@ -206,6 +225,7 @@ namespace BungeoppangSim.Core
             if (settings.allowMoldDebug && Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) moldDebug.Toggle();
             moldDebug.Tick();
             shopView.Tick(Time.unscaledDeltaTime);
+            workshopView.Tick();
             screens.Tick();
             homeView.Tick();
         }
@@ -249,7 +269,7 @@ namespace BungeoppangSim.Core
         internal int SweetPotatoPrice()
         {
             CustomerSettings cs = spawner != null ? spawner.Settings : null;
-            return cs != null ? cs.Round(cs.basePrice * cs.perfectMultiplier * cs.sweetPotatoPriceScale) : 0;
+            return cs != null ? cs.Round(cs.basePrice * cs.perfectMultiplier * cs.sweetPotatoPriceScale * GameModifiers.StallPrice) : 0;
         }
 
         private void OnClosingStarted(int day) =>
@@ -271,6 +291,12 @@ namespace BungeoppangSim.Core
         {
             if (sound != null && sound.Settings != null) sound.Play(sound.Settings.moneyCollect);
             shopView.OnBought(item, price);
+        }
+
+        private void OnStallUpgraded(StallPart part, int level, int price)
+        {
+            if (sound != null && sound.Settings != null) sound.Play(sound.Settings.moneyCollect);
+            workshopView.OnUpgraded(part, level, price);
         }
 
         private void OnCatArrived(StreetCat c)

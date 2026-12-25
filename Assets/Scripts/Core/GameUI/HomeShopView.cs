@@ -8,6 +8,7 @@ namespace BungeoppangSim.Core
     /// 집 꾸미기 화면 (GameUI가 만들고 매 프레임 Tick). 집에서 쉬는 동안만 보임.
     /// - 오른쪽 위: 저금과 산 개수
     /// - 물건 자리마다 이름·값 (살 수 있으면 주황, 모자라면 회색). 조준한 자리는 조준 안내가 대신해서 숨김
+    /// - 벽의 포장마차 설계도에도 이름표 (누르면 WorkshopView)
     /// - 위쪽 안내 칸 아래: 샀을 때·돈이 모자랄 때 한 줄
     /// </summary>
     internal class HomeShopView
@@ -19,6 +20,8 @@ namespace BungeoppangSim.Core
         private readonly RectTransform root;
         private readonly Text savingsText;
         private readonly List<(HomeDecor item, RectTransform tag, Image back, Text text)> tags = new List<(HomeDecor, RectTransform, Image, Text)>();
+        private readonly Image workshopTag;
+        private readonly Text workshopText;
         private readonly Image messagePanel;
         private readonly Text messageText;
         private float messageTimer;
@@ -38,6 +41,14 @@ namespace BungeoppangSim.Core
                     t.rectTransform.Stretch(4f);
                     tags.Add((item, tag.rectTransform, tag, t));
                 }
+            }
+
+            if (ui.Workshop != null)
+            {
+                workshopTag = UIKit.Panel(root, "Tag_Workshop", s.accent);
+                workshopTag.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230f, 72f));
+                workshopText = UIKit.Label(workshopTag.transform, "Text", "", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+                workshopText.rectTransform.Stretch(4f);
             }
 
             Image savings = UIKit.Panel(root, "Savings", s.panel);
@@ -71,7 +82,7 @@ namespace BungeoppangSim.Core
         public void Tick(float dt)
         {
             HomeShop shop = ui.Shop;
-            bool show = shop != null && shop.IsOpen && !(ui.Pause != null && ui.Pause.IsPaused);
+            bool show = shop != null && shop.IsOpen && !ui.WorkshopOpen && !(ui.Pause != null && ui.Pause.IsPaused);
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) return;
 
@@ -81,6 +92,7 @@ namespace BungeoppangSim.Core
             if (messagePanel.gameObject.activeSelf != message) messagePanel.gameObject.SetActive(message);
 
             Component aim = ui.Input.AimTarget;
+            TickWorkshopTag(aim);
             foreach (var (item, tag, back, text) in tags)
             {
                 if (item.Owned || aim == item.Spot)
@@ -92,6 +104,20 @@ namespace BungeoppangSim.Core
                 back.color = shop.MissingFor(item) == 0 ? s.accent : new Color(0.35f, 0.32f, 0.3f, 0.85f);
                 WorldMarkersView.Follow(root, ui.Camera, tag, item.Spot.MarkerPosition, keepBelowHud: true);
             }
+        }
+
+        private void TickWorkshopTag(Component aim)
+        {
+            StallWorkshop w = ui.Workshop;
+            if (w == null) return;
+            if (!w.CanOpen || aim == w.Spot)
+            {
+                if (workshopTag.gameObject.activeSelf) workshopTag.gameObject.SetActive(false);
+                return;
+            }
+            workshopText.text = $"{w.Spot.Label}\n{w.TotalLevel} / {w.TotalMaxLevel}단계";
+            workshopTag.color = w.TotalLevel == w.TotalMaxLevel ? s.good : w.AnyAffordable ? s.accent : new Color(0.35f, 0.32f, 0.3f, 0.85f);
+            WorldMarkersView.Follow(root, ui.Camera, workshopTag.rectTransform, w.Spot.MarkerPosition, keepBelowHud: true);
         }
     }
 }

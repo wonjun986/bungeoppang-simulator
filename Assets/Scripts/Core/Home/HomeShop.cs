@@ -6,6 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 집 꾸미기: 목표를 채운 날의 매출이 저금으로 쌓이고, 집에서 쉬는 동안(AtHome) 물건을 눌러서 삼.
+    /// 저금은 포장마차 강화(StallWorkshop)에도 씀.
     /// 저금을 써도 하루 매출·목표·엔딩 총매출은 그대로. 처음부터 다시 하면 씬을 다시 불러와서 전부 처음으로.
     /// 값은 HomeSettings.decorItems, 화면은 UI(HomeShopView)가 읽어서 그림.
     /// </summary>
@@ -35,6 +36,8 @@ namespace BungeoppangSim.Core
         public event Action<HomeDecor, int> NotEnough;
 
         public int PriceOf(HomeDecor item) => settings.DecorPrice(item.Id, dayManager.IsDemo);
+        /// <summary>일반 모드 값을 지금 모드 값으로 (시연 모드는 HomeSettings.demoPriceScale)</summary>
+        public int ScalePrice(int price) => settings.ScalePrice(price, dayManager.IsDemo);
         /// <summary>더 필요한 돈. 살 수 있으면 0</summary>
         public int MissingFor(HomeDecor item) => Mathf.Max(0, PriceOf(item) - Savings);
 
@@ -104,6 +107,14 @@ namespace BungeoppangSim.Core
             OwnedCount++;
             item.Place();
             Bought?.Invoke(item, price);
+            return true;
+        }
+
+        /// <summary>저금을 씀 (포장마차 강화). 모자라면 안 쓰고 false</summary>
+        internal bool TrySpend(int amount)
+        {
+            if (amount < 0 || amount > Savings) return false;
+            ChangeSavings(-amount);
             return true;
         }
 

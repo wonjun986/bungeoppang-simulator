@@ -6,7 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 보온통. 칸 수만큼 붕어빵을 넣을 수 있고, 안에서는 천천히 식음 (CoolingSettings).
-    /// 칸 위치는 slotOrigin 기준 격자로 자동 배치. 드롭 판정용 Collider 필요.
+    /// 칸 위치는 slotOrigin 기준 격자로 자동 배치, 한 층(slotsPerLayer)이 차면 위로 쌓음. 드롭 판정용 Collider 필요.
     /// </summary>
     public class Warmer : MonoBehaviour, IBungeoppangReceiver
     {
@@ -16,6 +16,9 @@ namespace BungeoppangSim.Core
         [SerializeField] private int columns = 2;
         [Tooltip("칸 간격 (x = 가로, y = 세로/깊이)")]
         [SerializeField] private Vector2 slotSpacing = new Vector2(0.5f, 0.8f);
+        [Tooltip("한 층에 놓는 개수. 칸이 늘어나면 통 밖으로 안 나가게 위로 쌓음")]
+        [SerializeField] private int slotsPerLayer = 4;
+        [SerializeField] private float layerHeight = 0.17f;
 
         private readonly List<Bungeoppang> items = new List<Bungeoppang>();
 
@@ -90,11 +93,12 @@ namespace BungeoppangSim.Core
         private void LayoutSlots()
         {
             Transform origin = slotOrigin != null ? slotOrigin : transform;
-            int cols = Mathf.Max(1, columns);
+            int cols = Mathf.Max(1, columns), perLayer = Mathf.Max(1, slotsPerLayer);
             for (int i = 0; i < items.Count; i++)
             {
                 if (items[i] == null) continue;
-                var local = new Vector3((i % cols) * slotSpacing.x, 0f, (i / cols) * slotSpacing.y);
+                int k = i % perLayer;
+                var local = new Vector3((k % cols) * slotSpacing.x, (i / perLayer) * layerHeight, (k / cols) * slotSpacing.y);
                 items[i].transform.position = origin.TransformPoint(local);
             }
         }
