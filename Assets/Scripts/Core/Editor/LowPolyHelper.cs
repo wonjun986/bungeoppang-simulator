@@ -9,13 +9,18 @@ namespace BungeoppangSim.Core.EditorTools
         /// <summary>앞치마: 몸 앞을 감싸는 치마 + 가슴판 + 어깨끈 + 허리끈</summary>
         public static Mesh Apron => L.Save("HelperApron", m =>
         {
-            // (높이, 가로 반지름, 앞뒤 반지름). CustomerBody보다 조금 바깥
-            Wrap(m, 78f, new Vector3(-0.56f, 0.35f, 0.27f), new Vector3(-0.42f, 0.335f, 0.255f), new Vector3(-0.2f, 0.315f, 0.24f), new Vector3(-0.02f, 0.305f, 0.235f));
-            Wrap(m, 42f, new Vector3(-0.02f, 0.305f, 0.235f), new Vector3(0.22f, 0.295f, 0.226f), new Vector3(0.27f, 0.275f, 0.215f));
+            // 셔츠(LowPolyCoats.CoatBody) 겉면보다 조금 바깥
+            Vector3 Row(float y) => LowPolyCoats.At(y, 0.022f);
+            Vector3 hem = Row(-0.435f);
+            Wrap(m, 78f, new Vector3(-0.57f, hem.y + 0.012f, hem.z + 0.012f), hem, Row(-0.2f), Row(-0.02f));
+            Wrap(m, 42f, Row(-0.02f), Row(0.12f), Row(0.22f), Row(0.27f));
             foreach (float s in new[] { -1f, 1f })
-                m.Bar(new Vector3(s * 0.16f, 0.26f, -0.2f), new Vector3(s * 0.13f, 0.4f, -0.09f), 0.045f, 0.02f, Vector3.back);
+                {
+                m.Bar(new Vector3(s * 0.15f, 0.26f, LowPolyCoats.Front(s * 0.15f, 0.26f, 0.022f)), new Vector3(s * 0.15f, 0.33f, LowPolyCoats.Front(s * 0.15f, 0.33f, 0.022f)), 0.045f, 0.02f, Vector3.back);
+                m.Bar(new Vector3(s * 0.15f, 0.33f, LowPolyCoats.Front(s * 0.15f, 0.33f, 0.022f)), new Vector3(s * 0.14f, 0.385f, -0.02f), 0.045f, 0.02f, Vector3.up);
+            }
             // 허리끈 (몸을 한 바퀴)
-            m.Loft(new[] { new Vector3(-0.05f, 0.312f, 0.242f), new Vector3(0f, 0.31f, 0.24f) }, 14, Vector3.zero, capBottom: false, capTop: false);
+            LowPolyCoats.Layer(m, 0.03f, -0.05f, 0f);
         });
 
         /// <summary>머리띠: 앞머리 위를 두르는 띠</summary>

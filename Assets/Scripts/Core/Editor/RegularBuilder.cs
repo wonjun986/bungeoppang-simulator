@@ -10,7 +10,7 @@ namespace BungeoppangSim.Core.EditorTools
     internal static class RegularBuilder
     {
         /// <summary>손님 프리팹에 단골 전용 머리·안경·옷을 꺼 둔 채로 붙이고 CustomerView에 연결 (RegularLook 순서)</summary>
-        public static void AddLooks(SerializedObject view, Transform torso, Transform head, GameObject shortHair, GameObject bangs, GameObject scarf, GameObject buttons)
+        public static void AddLooks(SerializedObject view, Transform torso, Transform head, GameObject shortHair, GameObject bangs, GameObject scarf, CoatParts coat)
         {
             Material hair = L.Mat("Hair", new Color(0.24f, 0.17f, 0.14f));
             Material glasses = L.Mat("RegularGlasses", new Color(0.2f, 0.17f, 0.2f), outline: 0f);
@@ -39,11 +39,11 @@ namespace BungeoppangSim.Core.EditorTools
             SerializedProperty looks = GameSceneBuilder.Prop(view, "regularLooks");
             looks.arraySize = 3;
             // 색 순서: 모자·장갑, 목도리, 머리, 바지
-            Set(looks.GetArrayElementAtIndex((int)RegularLook.Grandma), new[] { perm, round, vest, trim, flowers }, new[] { buttons },
+            Set(looks.GetArrayElementAtIndex((int)RegularLook.Grandma), new[] { perm, round, vest, trim, flowers }, new[] { coat.buttons, coat.placket, coat.pockets },
                 new Color(0.93f, 0.91f, 0.86f), new Color(0.95f, 0.8f, 0.45f), new Color(0.74f, 0.72f, 0.74f), new Color(0.45f, 0.34f, 0.42f));
             Set(looks.GetArrayElementAtIndex((int)RegularLook.Student), new[] { shortHair, bangs, bag, tag }, new[] { scarf },
                 new Color(0.98f, 0.74f, 0.2f), Color.white, black, new Color(0.38f, 0.4f, 0.45f));
-            Set(looks.GetArrayElementAtIndex((int)RegularLook.Worker), new[] { shortHair, swept, square, shirt, tie, lapels }, new[] { scarf, buttons },
+            Set(looks.GetArrayElementAtIndex((int)RegularLook.Worker), new[] { shortHair, swept, square, shirt, tie, lapels }, new[] { scarf, coat.buttons, coat.placket, coat.collar },
                 new Color(0.22f, 0.2f, 0.22f), Color.white, black, new Color(0.24f, 0.26f, 0.32f));
         }
 

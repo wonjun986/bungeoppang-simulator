@@ -6,7 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 손님의 시각 표현 (색·표정). Customer의 getter만 읽음. 걷기·몸짓은 CustomerMotion.
-    /// - 손님마다 머리 모양·모자와 외투 색을 무작위로 고름
+    /// - 손님마다 머리 모양·모자, 외투(코트·패딩·떡볶이 코트)와 외투 색, 몸 폭을 무작위로 고름
     /// - 외투 색이 인내심에 따라 원래 색 → 빨강, 떠날 때 다 받았으면 초록, 못 받았으면 빨강
     /// - 단골손님: 정해진 모습 (regularLooks)
     /// - 진상 손님: 웃는 입 대신 뾰로통한 입, 머리 옆에 화남 표시(두근두근 커졌다 작아짐)
@@ -27,7 +27,7 @@ namespace BungeoppangSim.Core
 
         [SerializeField] private Customer customer;
         [SerializeField] private Renderer bodyRenderer;
-        [Tooltip("몸통과 같은 색으로 칠할 것 (소매)")]
+        [Tooltip("몸통과 같은 색으로 칠할 것 (소매, 다른 외투)")]
         [SerializeField] private Renderer[] coatRenderers = new Renderer[0];
         [SerializeField] private Transform orderAnchor;
         [SerializeField] private Transform patienceBar;
@@ -46,6 +46,23 @@ namespace BungeoppangSim.Core
             public GameObject[] parts;
         }
 
+        /// <summary>외투 한 벌</summary>
+        [Serializable]
+        public class Coat
+        {
+            public GameObject[] parts;
+            [Tooltip("어깨 자리 (가운데에서 옆으로). 두꺼운 옷은 더 바깥")]
+            public float shoulderX = 0.28f;
+        }
+
+        [Header("외투와 체형")]
+        [Tooltip("외투 종류. 손님마다 하나를 무작위로 입음")]
+        [SerializeField] private Coat[] coats = new Coat[0];
+        [Tooltip("몸 폭만큼 늘일 것 (몸통과 몸에 붙은 것)")]
+        [SerializeField] private Transform figure;
+        [SerializeField] private Transform armL;
+        [SerializeField] private Transform armR;
+
         [Header("옷차림")]
         [SerializeField] private Outfit[] outfits = new Outfit[0];
         [Tooltip("외투 색 (인내심이 가득일 때). 손님마다 하나. 비우면 calmColor")]
@@ -55,6 +72,8 @@ namespace BungeoppangSim.Core
         [Serializable]
         public class RegularOutfit
         {
+            [Tooltip("입을 외투 (coats 순서)")]
+            public int coat;
             [Tooltip("켤 것 (머리, 안경, 가방 등)")]
             public GameObject[] parts;
             [Tooltip("끌 것 (목도리, 단추 등)")]
@@ -126,6 +145,7 @@ namespace BungeoppangSim.Core
             {
                 foreach (GameObject part in o.parts) part.SetActive(false);
             }
+            WearCoat(look.coat, who.width);
             foreach (GameObject part in look.hide) part.SetActive(false);
             foreach (GameObject part in look.parts) part.SetActive(true);
             for (int i = 0; i < look.tints.Length && i < randomTints.Length; i++)
@@ -137,11 +157,16 @@ namespace BungeoppangSim.Core
         /// <summary>이 손님의 외투 색 (후기 프로필)</summary>
         public Color CoatColor => calmColor;
 
-        private static int lastCoat = -1, lastOutfit = -1;
+        private static int lastCoat = -1, lastOutfit = -1, lastKind = -1;
 
         private void PickOutfit()
         {
             if (coatColors.Length > 0) calmColor = coatColors[lastCoat = PickOther(lastCoat, coatColors.Length)];
+            if (coats.Length > 0)
+            {
+                Vector2 width = customer != null && customer.Settings != null ? customer.Settings.bodyWidth : Vector2.one;
+                WearCoat(lastKind = PickOther(lastKind, coats.Length), UnityEngine.Random.Range(width.x, width.y));
+            }
             int pick = outfits.Length > 0 ? lastOutfit = PickOther(lastOutfit, outfits.Length) : -1;
             for (int i = 0; i < outfits.Length; i++)
             {
@@ -150,6 +175,24 @@ namespace BungeoppangSim.Core
             }
             if (pick < 0) return;
             foreach (GameObject part in outfits[pick].parts) part.SetActive(true); // 두 벌에 같이 쓰는 것
+        }
+
+        // 외투를 입고 몸 폭을 맞춤. 관절은 CustomerMotion이 돌리기만 하므로 어깨 자리는 여기서 옮겨도 됨
+        private void WearCoat(int kind, float width)
+        {
+            if (kind < 0 || kind >= coats.Length) return;
+            for (int i = 0; i < coats.Length; i++)
+            {
+                if (i == kind) continue;
+                foreach (GameObject part in coats[i].parts) part.SetActive(false);
+            }
+            foreach (GameObject part in coats[kind].parts) part.SetActive(true);
+            if (figure == null || armL == null || armR == null) return;
+            figure.localScale = new Vector3(width, 1f, 1f + (width - 1f) * 1.2f); // 통통하면 배가 조금 더 나옴
+            float x = coats[kind].shoulderX * width, thick = 1f + (width - 1f) * 0.6f;
+            armL.localPosition = new Vector3(-x, armL.localPosition.y, 0f);
+            armR.localPosition = new Vector3(x, armR.localPosition.y, 0f);
+            armL.localScale = armR.localScale = new Vector3(thick, 1f, thick);
         }
 
         // 바로 앞 손님과 안 겹치게 고름
