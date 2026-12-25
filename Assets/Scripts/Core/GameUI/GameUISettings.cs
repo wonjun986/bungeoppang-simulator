@@ -75,6 +75,9 @@ namespace BungeoppangSim.Core
         [Tooltip("황금 붕어빵 글자")]
         public Color golden = new Color(1f, 0.82f, 0.25f);
 
+        [Tooltip("단골손님 이름표와 ♥")]
+        public Color regular = new Color(0.86f, 0.36f, 0.5f);
+
         [Header("도구 색 (손에 든 것 표시)")]
         public Color batterColor = new Color(1f, 0.93f, 0.72f);
         public Color redBeanColor = new Color(0.45f, 0.16f, 0.12f);

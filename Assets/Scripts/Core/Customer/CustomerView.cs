@@ -8,6 +8,7 @@ namespace BungeoppangSim.Core
     /// 손님의 시각 표현 (색·표정). Customer의 getter만 읽음. 걷기·몸짓은 CustomerMotion.
     /// - 손님마다 머리 모양·모자와 외투 색을 무작위로 고름
     /// - 외투 색이 인내심에 따라 원래 색 → 빨강, 떠날 때 다 받았으면 초록, 못 받았으면 빨강
+    /// - 단골손님: 정해진 모습 (regularLooks)
     /// - 진상 손님: 웃는 입 대신 뾰로통한 입, 머리 옆에 화남 표시(두근두근 커졌다 작아짐)
     /// - (선택) orderAnchor·patienceBar를 연결하면 3D 주문 아이콘·인내심 막대도 그림 (예전 임시 표시).
     ///   지금 프리팹은 연결 안 함: 주문 말풍선·인내심은 GameUI(WorldMarkersView)가 화면에 그림 (T19)
@@ -49,6 +50,21 @@ namespace BungeoppangSim.Core
         [SerializeField] private Outfit[] outfits = new Outfit[0];
         [Tooltip("외투 색 (인내심이 가득일 때). 손님마다 하나. 비우면 calmColor")]
         [SerializeField] private Color[] coatColors = new Color[0];
+
+        /// <summary>단골손님 한 명의 모습</summary>
+        [Serializable]
+        public class RegularOutfit
+        {
+            [Tooltip("켤 것 (머리, 안경, 가방 등)")]
+            public GameObject[] parts;
+            [Tooltip("끌 것 (목도리, 단추 등)")]
+            public GameObject[] hide;
+            [Tooltip("randomTints와 같은 순서 (모자·장갑, 목도리, 머리, 바지)")]
+            public Color[] tints;
+        }
+
+        [Tooltip("단골손님 모습 (RegularLook 순서). 외투 색은 RegularProfile.color")]
+        [SerializeField] private RegularOutfit[] regularLooks = new RegularOutfit[0];
 
         [Header("색")]
         [SerializeField] private Color calmColor = new Color(0.6f, 0.75f, 0.95f);
@@ -93,6 +109,29 @@ namespace BungeoppangSim.Core
             block = new MaterialPropertyBlock();
             PickOutfit();
             ApplyRandomTints();
+        }
+
+        private void Start()
+        {
+            if (customer != null && customer.Regular != null) DressRegular(customer.Regular);
+        }
+
+        // 무작위로 고른 옷차림을 벗기고 단골의 모습으로
+        private void DressRegular(RegularProfile who)
+        {
+            calmColor = who.color;
+            if ((int)who.look >= regularLooks.Length) return;
+            RegularOutfit look = regularLooks[(int)who.look];
+            foreach (Outfit o in outfits)
+            {
+                foreach (GameObject part in o.parts) part.SetActive(false);
+            }
+            foreach (GameObject part in look.hide) part.SetActive(false);
+            foreach (GameObject part in look.parts) part.SetActive(true);
+            for (int i = 0; i < look.tints.Length && i < randomTints.Length; i++)
+            {
+                foreach (Renderer r in randomTints[i].renderers) SetColor(r, look.tints[i]);
+            }
         }
 
         /// <summary>이 손님의 외투 색 (후기 프로필)</summary>

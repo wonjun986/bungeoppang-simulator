@@ -62,6 +62,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private StallWorkshop workshop;
         [Tooltip("손님 후기를 읽는 휴대폰 (후기 창, 없어도 됨)")]
         [SerializeField] private ReviewPhone phone;
+        [Tooltip("단골손님 (하는 말, ♥)")]
+        [SerializeField] private Regulars regulars;
         [Tooltip("신문 엔딩 (없으면 클리어했을 때 바로 성적)")]
         [SerializeField] private NewsReporter news;
         [Tooltip("자동 기계 (틀 위 \"속 넣기\"·\"자동\" 표시, 없어도 됨)")]
@@ -76,8 +78,10 @@ namespace BungeoppangSim.Core
         private CatMarkerView catMarker;
         private HelperBubbleView helperBubble;
         private bool catIntroShown; // 처음 왔을 때만 가운데 알림
+        private bool regularIntroShown; // 단골 안내는 처음 한 번만
         private WorldMarkersView markers;
         private AimHintView aimHint;
+        private RegularTalkView regularTalk;
         private MoldDebugView moldDebug;
         private HomeView homeView;
         private HomeShopView shopView;
@@ -108,6 +112,7 @@ namespace BungeoppangSim.Core
         public AutoMachine Machine => machine;
         public ReviewPhone Phone => phone;
         public NewsReporter News => news;
+        public Regulars Regulars => regulars;
         /// <summary>포장마차 강화 창이 열려 있음</summary>
         public bool WorkshopOpen => workshop != null && workshop.IsOpen;
         /// <summary>방에서 연 창(강화, 후기)이 있음 (집 안내·이름표는 숨김)</summary>
@@ -141,6 +146,7 @@ namespace BungeoppangSim.Core
             markers = new WorldMarkersView(this, root);
             helperBubble = new HelperBubbleView(this, root);
             aimHint = new AimHintView(this, root);
+            regularTalk = new RegularTalkView(this, root);
             hud = new HudView(this, root);
             moldDebug = new MoldDebugView(this, root);
             moldDebug.SetShown(settings.allowMoldDebug && settings.moldDebugOnAtStart);
@@ -189,6 +195,12 @@ namespace BungeoppangSim.Core
                 workshop.NotEnough += workshopView.OnNotEnough;
             }
             if (phone != null) phone.OpenChanged += reviewView.OnOpenChanged;
+            if (regulars != null)
+            {
+                regulars.Came += OnRegularCame;
+                regulars.Talked += regularTalk.Say;
+                regulars.GiftGiven += OnGiftGiven;
+            }
         }
 
         private void OnDisable()
@@ -232,6 +244,12 @@ namespace BungeoppangSim.Core
                 workshop.NotEnough -= workshopView.OnNotEnough;
             }
             if (phone != null) phone.OpenChanged -= reviewView.OnOpenChanged;
+            if (regulars != null)
+            {
+                regulars.Came -= OnRegularCame;
+                regulars.Talked -= regularTalk.Say;
+                regulars.GiftGiven -= OnGiftGiven;
+            }
         }
 
         private void Update()
@@ -242,6 +260,7 @@ namespace BungeoppangSim.Core
             catMarker.Tick(inDay);
             markers.Tick(inDay);
             helperBubble.Tick(inDay || dayManager.Phase == GamePhase.GoingHome);
+            regularTalk.Tick(inDay);
             aimHint.Tick(inDay || (home != null && home.IsWalking));
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
             if (settings.allowMoldDebug && Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) moldDebug.Toggle();
@@ -327,6 +346,19 @@ namespace BungeoppangSim.Core
             if (catIntroShown) return;
             catIntroShown = true;
             hud.ShowBanner("길고양이가 왔어요!\n<size=30>식거나 탄 붕어빵을 주면 평판이 오르고 친해져요</size>", settings.accent);
+        }
+
+        private void OnRegularCame(RegularState r)
+        {
+            if (regularIntroShown) return;
+            regularIntroShown = true;
+            hud.ShowBanner("단골손님이 왔어요!\n<size=30>날마다 와요. 잘해 주면 ♥가 모이고 마지막 날 선물을 줘요</size>", settings.regular);
+        }
+
+        private void OnGiftGiven(RegularState r)
+        {
+            if (sound != null && sound.Settings != null) sound.Play(sound.Settings.moneyCollect);
+            hud.ShowBanner($"{r.Profile.name}의 선물!\n<size=30>{r.Profile.giftName}</size>", settings.regular);
         }
 
         private void OnCatFed(CatFriend f)

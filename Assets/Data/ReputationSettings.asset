@@ -25,6 +25,7 @@ MonoBehaviour:
   pickyHappyBonus: 1
   pickyReject: -1
   catFed: 2
+  regularGift: 3
   qualityPerfect: 1
   qualityOkay: 0.6
   qualityCold: 0.3

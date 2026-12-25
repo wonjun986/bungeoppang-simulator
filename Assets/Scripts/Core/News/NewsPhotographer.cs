@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,6 +16,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private GameObject poses;
         [Tooltip("그중 고양이 (친구가 됐을 때만)")]
         [SerializeField] private GameObject catPose;
+        [Tooltip("단골 선물 (RegularSettings.regulars 순서, 받은 것만)")]
+        [SerializeField] private GameObject[] giftPoses = new GameObject[0];
         [SerializeField] private Renderer[] catFur;
         [SerializeField] private Renderer[] catMark;
         [SerializeField] private StreetCatView streetCat;
@@ -24,8 +27,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private Color ink = new Color(0.12f, 0.1f, 0.09f);
         [SerializeField] private Color paper = new Color(0.93f, 0.9f, 0.82f);
 
-        /// <summary>한 장 찍기. 돌려준 그림은 받은 쪽이 지움</summary>
-        public Texture2D Shoot(bool withCat)
+        /// <summary>한 장 찍기. gotGift: 몇 번째 단골의 선물을 받았는지. 돌려준 그림은 받은 쪽이 지움</summary>
+        public Texture2D Shoot(bool withCat, Func<int, bool> gotGift = null)
         {
             if (photoCamera == null) return null;
 
@@ -42,6 +45,7 @@ namespace BungeoppangSim.Core
                 if (withCat) streetCat.Paint(catFur, catMark);
             }
             if (catPose != null) catPose.SetActive(withCat);
+            for (int i = 0; i < giftPoses.Length; i++) giftPoses[i].SetActive(gotGift != null && gotGift(i));
             if (poses != null) poses.SetActive(true);
 
             RenderTexture target = RenderTexture.GetTemporary(size.x, size.y, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4);
