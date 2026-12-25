@@ -569,29 +569,26 @@ namespace BungeoppangSim.Core.EditorTools
             Transform eyes = Empty("Eyes", headParts, new Vector3(0f, eyeLine, 0f));
 
             Material coat = L.Mat("Coat", L.Coat), knit = L.Mat("Beanie", L.Beanie), dark = L.Mat("Dark", L.Dark, outline: 0f);
-            GameObject body = L.Part("Body", torsoParts, L.CustomerBody, coat);
-            GameObject scarf = L.Part("Scarf", torsoParts, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
-            GameObject buttons = L.Part("Buttons", torsoParts, L.CustomerButtons, dark);
+            Transform figure = Empty("Figure", torsoParts, Vector3.zero); // 체형만큼 늘임 (머리·팔은 밖)
+            GameObject scarf = L.Part("Scarf", figure, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
             var arms = new Transform[2];
             var legs = new Transform[2];
-            var sleeves = new GameObject[2];
             var mittens = new GameObject[2];
             var pants = new GameObject[2];
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? -1f : 1f;
                 string lr = i == 0 ? "L" : "R";
-                arms[i] = Empty($"Arm{lr}", torsoParts, new Vector3(side * 0.33f, 0.3f, 0f));
+                arms[i] = Empty($"Arm{lr}", torsoParts, new Vector3(side * LowPolyCoats.ShoulderX, LowPolyCoats.ShoulderY, 0f));
                 arms[i].localEulerAngles = new Vector3(0f, 0f, side * 10f);
-                sleeves[i] = L.Part("Sleeve", arms[i], L.CustomerArm, coat);
-                mittens[i] = L.Part("Mitten", arms[i], L.CustomerMitten, knit);
+                mittens[i] = L.Part("Mitten", arms[i], LowPolyCoats.Mitten(side), knit);
                 legs[i] = Empty($"Leg{lr}", model, new Vector3(side * 0.12f, -0.4f, 0f));
                 pants[i] = L.Part("Pants", legs[i], L.CustomerLeg, L.Mat("Pants", L.Pants));
                 L.Part("Shoe", legs[i], L.CustomerShoe, L.Mat("Door", L.Door));
             }
             // 받은 붕어빵: 손끝에 머리를 위로 해서 듦
             GameObject bread = L.Part("HeldBread", arms[1], L.Fish, L.Mat("Bungeoppang", L.Baked, 0.3f),
-                new Vector3(0f, -0.7f, -0.05f), new Vector3(0f, 0f, 90f), Vector3.one * 0.36f);
+                new Vector3(0f, -0.71f, -0.17f), new Vector3(0f, 0f, 90f), Vector3.one * 0.36f);
             bread.SetActive(false);
 
             L.Part("Face", headParts, L.CustomerHead, L.Mat("Skin", L.Skin));
@@ -603,6 +600,7 @@ namespace BungeoppangSim.Core.EditorTools
             GameObject shortHair = L.Part("ShortHair", headParts, LowPolyOutfits.ShortHair, hairMat);
             GameObject longHair = L.Part("LongHair", headParts, LowPolyOutfits.LongHair, hairMat);
             GameObject bangs = L.Part("Bangs", headParts, LowPolyOutfits.Bangs, hairMat);
+            GameObject nape = L.Part("NapeHair", headParts, LowPolyOutfits.NapeHair, hairMat);
             GameObject muffs = L.Part("EarMuffs", headParts, LowPolyOutfits.EarMuffs, knit);
             GameObject trapper = L.Part("TrapperHat", headParts, LowPolyOutfits.TrapperHat, L.Mat("TrapperHat", new Color(0.42f, 0.3f, 0.22f)));
             GameObject trapperFur = L.Part("TrapperFur", headParts, LowPolyOutfits.TrapperFur, L.Mat("TrapperFur", new Color(0.9f, 0.82f, 0.68f)));
@@ -638,10 +636,7 @@ namespace BungeoppangSim.Core.EditorTools
 
             var viewSo = new SerializedObject(view);
             Prop(viewSo, "customer").objectReferenceValue = customer;
-            Prop(viewSo, "bodyRenderer").objectReferenceValue = body.GetComponent<Renderer>();
-            SerializedProperty coats = Prop(viewSo, "coatRenderers");
-            coats.arraySize = 2;
-            for (int i = 0; i < 2; i++) coats.GetArrayElementAtIndex(i).objectReferenceValue = sleeves[i].GetComponent<Renderer>();
+            CoatParts coatParts = CoatBuilder.AddCoats(viewSo, figure, arms, coat, dark, scarf);
             Prop(viewSo, "smile").objectReferenceValue = smile;
             Prop(viewSo, "frown").objectReferenceValue = frown;
             Prop(viewSo, "angerMark").objectReferenceValue = anger.transform;
@@ -650,12 +645,12 @@ namespace BungeoppangSim.Core.EditorTools
             {
                 (new[] { beanie, muffs, mittens[0], mittens[1] }, new[] { L.Beanie, new Color(0.3f, 0.6f, 0.4f), new Color(0.35f, 0.45f, 0.8f), new Color(0.6f, 0.35f, 0.7f), new Color(0.93f, 0.91f, 0.86f) }),
                 (new[] { scarf }, new[] { L.Scarf, new Color(0.95f, 0.95f, 0.92f), new Color(0.95f, 0.55f, 0.65f), new Color(0.5f, 0.8f, 0.85f) }),
-                (new[] { shortHair, longHair, bangs }, new[] { new Color(0.24f, 0.17f, 0.14f), new Color(0.13f, 0.11f, 0.12f), new Color(0.5f, 0.31f, 0.18f), new Color(0.72f, 0.7f, 0.68f) }),
+                (new[] { shortHair, longHair, bangs, nape }, new[] { new Color(0.24f, 0.17f, 0.14f), new Color(0.13f, 0.11f, 0.12f), new Color(0.5f, 0.31f, 0.18f), new Color(0.72f, 0.7f, 0.68f) }),
                 (pants, new[] { L.Pants, new Color(0.38f, 0.28f, 0.22f), new Color(0.35f, 0.36f, 0.38f) }),
             });
             GameObject[][] outfits =
             {
-                new[] { beanie, shortHair }, new[] { beanie, longHair }, new[] { muffs, longHair, bangs }, new[] { muffs, shortHair, bangs }, new[] { trapper, trapperFur }
+                new[] { beanie, shortHair }, new[] { beanie, longHair }, new[] { muffs, longHair, bangs }, new[] { muffs, shortHair, bangs }, new[] { trapper, trapperFur, nape }
             };
             SerializedProperty outfitProp = Prop(viewSo, "outfits");
             outfitProp.arraySize = outfits.Length;
@@ -674,7 +669,7 @@ namespace BungeoppangSim.Core.EditorTools
             SerializedProperty coatProp = Prop(viewSo, "coatColors");
             coatProp.arraySize = coatTints.Length;
             for (int i = 0; i < coatTints.Length; i++) coatProp.GetArrayElementAtIndex(i).colorValue = coatTints[i];
-            RegularBuilder.AddLooks(viewSo, torsoParts, headParts, shortHair, bangs, scarf, buttons);
+            RegularBuilder.AddLooks(viewSo, figure, headParts, shortHair, bangs, scarf, coatParts);
             viewSo.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, CustomerPrefabPath);

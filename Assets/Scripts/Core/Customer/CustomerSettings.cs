@@ -32,6 +32,10 @@ namespace BungeoppangSim.Core
         [Tooltip("걷는 속도 (m/초)")]
         public float walkSpeed = 3f;
 
+        [Header("모습")]
+        [Tooltip("몸 폭 배율 (x 마른 ~ y 통통한 사이에서 손님마다 무작위). 단골은 RegularProfile.width")]
+        public Vector2 bodyWidth = new Vector2(0.92f, 1.16f);
+
         [Header("가격")]
         public int basePrice = 1000;
         [Tooltip("가격을 이 단위로 반올림")]

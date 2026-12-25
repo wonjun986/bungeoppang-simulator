@@ -20,6 +20,9 @@ namespace BungeoppangSim.Core.EditorTools
                 m.Sphere(new Vector3(x, 0.735f - Mathf.Abs(x) * 0.25f, -0.15f), new Vector3(0.058f, 0.05f, 0.05f), 7, 5);
         });
 
+        /// <summary>뒷머리만 (군밤 모자 아래로 보이는 부분)</summary>
+        public static Mesh NapeHair => L.Save("OutfitNapeHair", m => m.Sphere(new Vector3(0f, 0.6f, 0.032f), new Vector3(0.205f, 0.16f, 0.2f), 12, 6));
+
         /// <summary>긴 단발머리</summary>
         public static Mesh LongHair => L.Save("OutfitLongHair", m =>
         {

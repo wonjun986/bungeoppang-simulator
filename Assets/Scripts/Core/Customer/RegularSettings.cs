@@ -37,6 +37,8 @@ namespace BungeoppangSim.Core
         public Color color = Color.gray;
         [Tooltip("키 배율")]
         public float height = 1f;
+        [Tooltip("몸 폭 배율")]
+        public float width = 1f;
         [Header("늘 같은 주문")]
         public int redBean = 1;
         public int custard = 1;
@@ -73,7 +75,7 @@ namespace BungeoppangSim.Core
         {
             new RegularProfile
             {
-                name = "복순 할머니", look = RegularLook.Grandma, color = new Color(0.66f, 0.5f, 0.78f), height = 0.9f, redBean = 2, custard = 0,
+                name = "복순 할머니", look = RegularLook.Grandma, color = new Color(0.66f, 0.5f, 0.78f), height = 0.9f, width = 1.12f, redBean = 2, custard = 0,
                 talks = new[]
                 {
                     new RegularTalk("손주가 온다기에 붕어빵 좀 사러 왔지. 팥으로 두 개 줘요.", "고마워요. 손주가 좋아하겠네."),
@@ -89,7 +91,7 @@ namespace BungeoppangSim.Core
             },
             new RegularProfile
             {
-                name = "지우 학생", look = RegularLook.Student, color = new Color(0.3f, 0.42f, 0.72f), height = 0.86f, redBean = 0, custard = 2,
+                name = "지우 학생", look = RegularLook.Student, color = new Color(0.3f, 0.42f, 0.72f), height = 0.86f, width = 0.94f, redBean = 0, custard = 2,
                 talks = new[]
                 {
                     new RegularTalk("내일부터 시험이에요… 슈크림 두 개 먹고 힘낼래요!", "잘 먹겠습니다! 공부하러 갈게요."),

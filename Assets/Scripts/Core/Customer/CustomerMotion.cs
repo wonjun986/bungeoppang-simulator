@@ -45,7 +45,7 @@ namespace BungeoppangSim.Core
         [Tooltip("인내심이 이보다 적으면 발을 구름")]
         [SerializeField, Range(0f, 1f)] private float hurryBelow = 0.4f;
         [Tooltip("손님마다 키가 조금씩 다름 (배율)")]
-        [SerializeField] private Vector2 heightRange = new Vector2(0.94f, 1.03f);
+        [SerializeField] private Vector2 heightRange = new Vector2(0.92f, 1.06f);
 
         [Header("황금 붕어빵을 받았을 때 폴짝")]
         [SerializeField] private float hopHeight = 0.22f;
@@ -320,7 +320,7 @@ namespace BungeoppangSim.Core
                 // 받은 붕어빵은 들고 있음. 기분 좋게 가는 길에는 입 가까이
                 bool eating = customer.State == CustomerState.Leaving && IsHappy && leaveTime > reactSeconds;
                 eatAmount = Mathf.MoveTowards(eatAmount, eating ? 1f : 0f, dt * 3f);
-                p.armR = Mathf.Lerp(55f, 112f + Mathf.Sin(Time.time * 7f) * 5f, eatAmount);
+                p.armR = Mathf.Lerp(50f, 97f + Mathf.Sin(Time.time * 7f) * 5f, eatAmount);
                 p.inR += 36f * eatAmount;
                 p.headPitch += 6f * eatAmount;
             }

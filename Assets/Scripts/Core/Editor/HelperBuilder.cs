@@ -54,10 +54,11 @@ namespace BungeoppangSim.Core.EditorTools
             Material glove = L.Mat("HelperGlove", Color.white);
             Material dark = L.Mat("Dark", L.Dark, outline: 0f);
             Material baked = L.Mat("Baked", L.Baked);
-            L.Part("Shirt", torsoParts, L.CustomerBody, shirt);
+            L.Part("Shirt", torsoParts, LowPolyCoats.CoatBody, shirt);
+            L.Part("Collar", torsoParts, LowPolyCoats.CoatCollar, shirt);
             L.Part("Apron", torsoParts, H.Apron, apron);
             // 앞치마 가운데 붕어빵 그림 (납작하게 세움)
-            L.Part("ApronFish", torsoParts, L.Fish, baked, new Vector3(0f, 0.12f, -0.232f),
+            L.Part("ApronFish", torsoParts, L.Fish, baked, new Vector3(0f, 0.12f, LowPolyCoats.Front(0f, 0.12f, 0.03f)),
                 Quaternion.LookRotation(Vector3.right, Vector3.back).eulerAngles, new Vector3(0.27f, 0.16f, 0.27f));
 
             var arms = new Transform[2];
@@ -66,10 +67,10 @@ namespace BungeoppangSim.Core.EditorTools
             {
                 float side = i == 0 ? -1f : 1f;
                 string lr = i == 0 ? "L" : "R";
-                arms[i] = GameSceneBuilder.Empty($"Arm{lr}", torsoParts, new Vector3(side * 0.33f, 0.3f, 0f));
+                arms[i] = GameSceneBuilder.Empty($"Arm{lr}", torsoParts, new Vector3(side * LowPolyCoats.ShoulderX, LowPolyCoats.ShoulderY, 0f));
                 arms[i].localEulerAngles = new Vector3(0f, 0f, side * 10f);
-                L.Part("Sleeve", arms[i], L.CustomerArm, shirt);
-                L.Part("Glove", arms[i], L.CustomerMitten, glove);
+                L.Part("Sleeve", arms[i], LowPolyCoats.CoatSleeve, shirt);
+                L.Part("Glove", arms[i], LowPolyCoats.Mitten(side), glove);
                 legs[i] = GameSceneBuilder.Empty($"Leg{lr}", body, new Vector3(side * 0.12f, -0.4f, 0f));
                 L.Part("Pants", legs[i], L.CustomerLeg, L.Mat("Pants", L.Pants));
                 L.Part("Shoe", legs[i], L.CustomerShoe, apron);
