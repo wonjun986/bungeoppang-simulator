@@ -160,6 +160,8 @@ namespace BungeoppangSim.Core
                 Line($"집 꾸미기 {ui.Shop.OwnedCount} / {ui.Shop.Items.Count}  ·  저금 {UIKit.Won(ui.Shop.Savings)}", 28, s.cardText);
             if (ui.Workshop != null && ui.Workshop.TotalLevel > 0)
                 Line($"포장마차 강화 {ui.Workshop.TotalLevel} / {ui.Workshop.TotalMaxLevel}단계", 28, s.cardText);
+            if (ui.CatFriend != null && ui.CatFriend.IsFriend)
+                Line("길고양이와 가족이 됐어요 ♥", 28, s.cardText);
             ReputationRating();
             Spacer(10f);
             ButtonRow(("처음부터 다시", s.accent, () => ui.DayManager.RestartGame()));

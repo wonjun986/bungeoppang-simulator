@@ -169,7 +169,7 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("BlanketDots", t, H.BlanketDots, L.Mat("RoomBlanketDot", H.BlanketDot, outline: 0f));
             L.Part("BlanketFold", t, H.BlanketFold, white);
             L.Part("Pillow", t, H.PillowMesh, L.Mat("RoomPillow", H.Pillow), new Vector3(0f, 0.2f, 0.8f), new Vector3(-6f, 0f, 0f));
-            return AddSpot(t, "이불", "자고 내일 장사하기", new Vector3(0f, 0.18f, 0f), new Vector3(1.6f, 0.36f, 2.2f), new Vector3(0f, 0.75f, 0f));
+            return AddSpot(t, "이불", "자고 내일 장사하기", new Vector3(0f, 0.18f, 0f), new Vector3(1.6f, 0.36f, 2.2f), new Vector3(-0.4f, 0.42f, 0.95f)); // 베개 옆 (가운데는 고양이 자리)
         }
 
         /// <summary>밥상 + 팔고 남은 붕어빵·주전자·컵 + 방석</summary>

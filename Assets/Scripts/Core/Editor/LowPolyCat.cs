@@ -8,6 +8,44 @@ namespace BungeoppangSim.Core.EditorTools
     {
         public static readonly Color White = new Color(0.97f, 0.95f, 0.9f);
         public static readonly Color Pink = new Color(0.95f, 0.6f, 0.6f);
+        public static readonly Color CollarRed = new Color(0.85f, 0.2f, 0.2f);
+
+        /// <summary>목걸이 띠 (앉은 모델 기준)</summary>
+        public static Mesh Collar => L.Save("CatCollar", m =>
+            m.Loft(new[] { new Vector3(0.352f, 0.122f, 0.122f), new Vector3(0.366f, 0.13f, 0.13f), new Vector3(0.382f, 0.122f, 0.122f) }, 12, new Vector3(0f, 0f, -0.035f)));
+
+        /// <summary>웅크리고 자는 몸 (머리는 왼쪽 앞, 꼬리는 앞으로 감음)</summary>
+        public static Mesh CurledBody => L.Save("CatCurledBody", m =>
+        {
+            m.Sphere(new Vector3(0.02f, 0.1f, 0.02f), new Vector3(0.23f, 0.115f, 0.18f), 11, 6);
+            m.Sphere(new Vector3(0.12f, 0.11f, -0.02f), new Vector3(0.12f, 0.11f, 0.13f), 8, 5);
+            for (int i = 0; i < CurledTail.Length - 2; i++) m.Bar(CurledTail[i], CurledTail[i + 1], 0.06f, 0.06f);
+            for (int i = 1; i < CurledTail.Length - 1; i++) m.Sphere(CurledTail[i], Vector3.one * 0.036f, 6, 4);
+        });
+
+        public static Mesh CurledTailTip => L.Save("CatCurledTailTip", m =>
+        {
+            Vector3 a = CurledTail[CurledTail.Length - 2], b = CurledTail[CurledTail.Length - 1];
+            m.Bar(a, b, 0.062f, 0.062f);
+            m.Sphere(b, Vector3.one * 0.038f, 6, 4);
+        });
+
+        private static readonly Vector3[] CurledTail =
+        {
+            new Vector3(0.22f, 0.045f, 0.02f), new Vector3(0.24f, 0.04f, -0.1f), new Vector3(0.17f, 0.04f, -0.19f), new Vector3(0.07f, 0.04f, -0.22f), new Vector3(-0.01f, 0.04f, -0.215f)
+        };
+
+        /// <summary>감은 눈·수염 (머리 기준)</summary>
+        public static Mesh SleepFace => L.Save("CatSleepFace", m =>
+        {
+            foreach (float x in new[] { -1f, 1f })
+            {
+                m.Bar(new Vector3(x * 0.042f, 0.1f, -0.131f), new Vector3(x * 0.064f, 0.09f, -0.13f), 0.009f, 0.009f);
+                m.Bar(new Vector3(x * 0.064f, 0.09f, -0.13f), new Vector3(x * 0.088f, 0.1f, -0.119f), 0.009f, 0.009f);
+                m.Bar(new Vector3(x * 0.075f, 0.045f, -0.135f), new Vector3(x * 0.2f, 0.065f, -0.12f), 0.005f, 0.005f);
+                m.Bar(new Vector3(x * 0.075f, 0.03f, -0.135f), new Vector3(x * 0.2f, 0.022f, -0.12f), 0.005f, 0.005f);
+            }
+        });
 
         /// <summary>몸통·앞다리</summary>
         public static Mesh Body => L.Save("CatBody", m =>

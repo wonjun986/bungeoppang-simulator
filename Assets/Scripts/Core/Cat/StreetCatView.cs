@@ -5,7 +5,8 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 길고양이 모습. StreetCat의 getter만 읽음.
-    /// 뛰어오르기·내려가기, 꼬리 살랑, 고개 갸웃, 먹을 때 고개 끄덕 + 앞발에 든 붕어빵이 점점 작아짐, 먹고 나면 기분 좋게 들썩. 올 때마다 털 색이 무작위.
+    /// 뛰어오르기·내려가기, 꼬리 살랑, 고개 갸웃, 먹을 때 고개 끄덕 + 앞발에 든 붕어빵이 점점 작아짐, 먹고 나면 기분 좋게 들썩.
+    /// 털 색은 게임마다 하나를 무작위로 고름 (늘 같은 고양이가 옴). 집에 데려온 뒤에는 목걸이를 함.
     /// </summary>
     public class StreetCatView : MonoBehaviour
     {
@@ -31,6 +32,9 @@ namespace BungeoppangSim.Core
         [Tooltip("뛰어오르기 시작하는 곳 (앉는 자리 기준)")]
         [SerializeField] private Vector3 groundOffset = new Vector3(0f, -1f, 0.95f);
         [SerializeField] private float hopArc = 0.45f;
+        [Header("데려온 뒤 (없어도 됨)")]
+        [SerializeField] private CatFriend friend;
+        [SerializeField] private GameObject collar;
 
         private readonly Gradient bakedColor = DonenessColors.CreateDefault();
         private const float MaxDoneness = 1.5f;
@@ -38,10 +42,14 @@ namespace BungeoppangSim.Core
         private float stateTime;
         private Vector3 snackScale;
         private MaterialPropertyBlock block;
+        private Coat coat; // 이번 게임 고양이
 
         private void Awake()
         {
             block = new MaterialPropertyBlock();
+            if (coats != null && coats.Length > 0) coat = coats[UnityEngine.Random.Range(0, coats.Length)];
+            Paint(furRenderers, markRenderers);
+            if (collar != null) collar.SetActive(false);
             snackScale = snack.localScale;
             snack.gameObject.SetActive(false);
             model.gameObject.SetActive(false);
@@ -51,7 +59,7 @@ namespace BungeoppangSim.Core
         {
             if (cat.State != lastState)
             {
-                if (cat.State == CatState.Arriving) PickCoat();
+                if (cat.State == CatState.Arriving && collar != null) collar.SetActive(friend != null && friend.LivesAtHome);
                 if (cat.State == CatState.Eating) SetColor(snack.GetComponentInChildren<Renderer>(), bakedColor.Evaluate(cat.Snack.frontDoneness / MaxDoneness));
                 lastState = cat.State;
                 stateTime = 0f;
@@ -78,12 +86,12 @@ namespace BungeoppangSim.Core
             if (eating) snack.localScale = snackScale * Mathf.Clamp01(1f - stateTime / Mathf.Max(0.01f, cat.Settings.eatSeconds) * 0.9f);
         }
 
-        private void PickCoat()
+        /// <summary>이 고양이의 털 색으로 칠함 (집에 있는 고양이 모델도 같은 색으로)</summary>
+        public void Paint(Renderer[] fur, Renderer[] mark)
         {
-            if (coats == null || coats.Length == 0) return;
-            Coat c = coats[UnityEngine.Random.Range(0, coats.Length)];
-            foreach (Renderer r in furRenderers) SetColor(r, c.fur);
-            foreach (Renderer r in markRenderers) SetColor(r, c.mark);
+            if (coat == null) return;
+            foreach (Renderer r in fur) SetColor(r, coat.fur);
+            foreach (Renderer r in mark) SetColor(r, coat.mark);
         }
 
         private void SetColor(Renderer r, Color c)

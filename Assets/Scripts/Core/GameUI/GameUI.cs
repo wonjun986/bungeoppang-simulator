@@ -54,6 +54,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private HomeTrip home;
         [Tooltip("길고양이 (말풍선·먹었을 때 글자, 없어도 됨)")]
         [SerializeField] private StreetCat cat;
+        [Tooltip("집에 데려온 고양이 (말풍선·친해지기, 없어도 됨)")]
+        [SerializeField] private CatFriend friend;
         [Tooltip("집 꾸미기 (저금·값 표시, 없어도 됨)")]
         [SerializeField] private HomeShop shop;
         [Tooltip("방에서 포장마차 강화 (강화 창, 없어도 됨)")]
@@ -98,6 +100,7 @@ namespace BungeoppangSim.Core
         public Reputation Reputation => reputation;
         public HomeTrip Home => home;
         public StreetCat Cat => cat;
+        public CatFriend CatFriend => friend;
         public HomeShop Shop => shop;
         public StallWorkshop Workshop => workshop;
         public AutoMachine Machine => machine;
@@ -168,9 +171,9 @@ namespace BungeoppangSim.Core
             if (cat != null)
             {
                 cat.Arrived += OnCatArrived;
-                cat.Fed += OnCatFed;
                 cat.Left += OnCatLeft;
             }
+            if (friend != null) friend.Fed += OnCatFed;
             if (shop != null)
             {
                 shop.Bought += OnBought;
@@ -211,9 +214,9 @@ namespace BungeoppangSim.Core
             if (cat != null)
             {
                 cat.Arrived -= OnCatArrived;
-                cat.Fed -= OnCatFed;
                 cat.Left -= OnCatLeft;
             }
+            if (friend != null) friend.Fed -= OnCatFed;
             if (shop != null)
             {
                 shop.Bought -= OnBought;
@@ -320,11 +323,18 @@ namespace BungeoppangSim.Core
         {
             if (catIntroShown) return;
             catIntroShown = true;
-            hud.ShowBanner("길고양이가 왔어요!\n<size=30>식거나 탄 붕어빵을 주면 평판이 올라요</size>", settings.accent);
+            hud.ShowBanner("길고양이가 왔어요!\n<size=30>식거나 탄 붕어빵을 주면 평판이 오르고 친해져요</size>", settings.accent);
         }
 
-        private void OnCatFed(StreetCat c, BungeoppangData data) =>
-            markers.AddFloater(c.transform.position + Vector3.up * 0.7f, "냠냠! 고맙다냥 ♥", settings.good, 34);
+        private void OnCatFed(CatFriend f)
+        {
+            string text = "냠냠! 고맙다냥 ♥";
+            if (f.Settings.adoptEnabled && f.Feeds <= f.FeedsNeeded) text += $"\n<size=26>친해지기 {f.Feeds} / {f.FeedsNeeded}</size>";
+            markers.AddFloater(cat.transform.position + Vector3.up * 0.7f, text, settings.good, 34);
+            if (!f.IsFriend || f.Feeds != f.FeedsNeeded) return; // 지금 막 친구가 됨
+            bool goHome = dayManager.HasHome && dayManager.Day < dayManager.DayCount;
+            hud.ShowBanner("고양이와 친구가 됐어요!" + (goHome ? "\n<size=30>장사가 끝나면 집에 같이 가요</size>" : ""), settings.good);
+        }
 
         private void OnCatLeft(StreetCat c)
         {
