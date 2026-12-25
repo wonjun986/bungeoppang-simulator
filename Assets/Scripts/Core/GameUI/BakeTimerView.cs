@@ -8,6 +8,7 @@ namespace BungeoppangSim.Core
     /// 굽는 중인 틀 위 타이머 (GameUI가 만들고 매 프레임 Tick). BakeTimer만 읽음.
     /// - 기다리기(어두운 칸) "뒤집기 5" → 지금(초록) "뒤집기! 2" → 늦음(주황) "빨리! 3" / "조금 탐 2" → 탐(빨강) "탔어요"
     /// - 뒤집고 나면 같은 순서로 "꺼내기". 아래 막대는 그 단계의 남은 시간
+    /// - 자동 기계가 대신 해 주는 일이면 "자동 5" (안 눌러도 됨)
     /// </summary>
     internal class BakeTimerView
     {
@@ -67,11 +68,12 @@ namespace BungeoppangSim.Core
                     l.stageSeconds = Mathf.Max(0.01f, t.Seconds);
                 }
                 l.panel.color = StageColor(t.Stage);
-                l.text.text = Describe(t);
+                bool auto = ui.Machine != null && t.Stage != BakeStage.Burnt && ui.Machine.Handles(l.mold, t.Action);
+                l.text.text = auto ? $"자동 {Mathf.CeilToInt(t.Seconds)}" : Describe(t);
                 UIKit.SetFill(l.bar, t.Seconds / l.stageSeconds);
                 WorldMarkersView.Follow(layer, ui.Camera, l.panel.rectTransform, l.mold.transform.TransformPoint(LabelOffset));
                 // 지금 할 때: 살짝 커졌다 작아졌다
-                if (t.Stage == BakeStage.Now) l.panel.rectTransform.localScale *= 1f + 0.06f * Mathf.Sin(Time.time * 9f);
+                if (t.Stage == BakeStage.Now && !auto) l.panel.rectTransform.localScale *= 1f + 0.06f * Mathf.Sin(Time.time * 9f);
             }
         }
 

@@ -57,6 +57,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private HomeShop shop;
         [Tooltip("방에서 포장마차 강화 (강화 창, 없어도 됨)")]
         [SerializeField] private StallWorkshop workshop;
+        [Tooltip("자동 기계 (틀 위 \"속 넣기\"·\"자동\" 표시, 없어도 됨)")]
+        [SerializeField] private AutoMachine machine;
         [Tooltip("조수 (말풍선, 없어도 됨)")]
         [SerializeField] private StallHelper helper;
         [SerializeField] private HelperAdvice helperAdvice;
@@ -73,6 +75,7 @@ namespace BungeoppangSim.Core
         private HomeView homeView;
         private HomeShopView shopView;
         private WorkshopView workshopView;
+        private MachineLabelView machineLabel;
         private Camera cam;
         private Mold[] molds;
 
@@ -93,6 +96,7 @@ namespace BungeoppangSim.Core
         public StreetCat Cat => cat;
         public HomeShop Shop => shop;
         public StallWorkshop Workshop => workshop;
+        public AutoMachine Machine => machine;
         /// <summary>포장마차 강화 창이 열려 있음 (집 안내·이름표는 숨김)</summary>
         public bool WorkshopOpen => workshop != null && workshop.IsOpen;
         public StallHelper Helper => helper;
@@ -119,6 +123,7 @@ namespace BungeoppangSim.Core
             var root = (RectTransform)Canvas.transform;
             // 그리는 순서 = 만드는 순서: 3D 위치 표시가 맨 아래, 화면(타이틀·결과)이 맨 위
             bakeTimers = new BakeTimerView(this, root);
+            machineLabel = new MachineLabelView(this, root);
             catMarker = new CatMarkerView(this, root);
             markers = new WorldMarkersView(this, root);
             helperBubble = new HelperBubbleView(this, root);
@@ -217,6 +222,7 @@ namespace BungeoppangSim.Core
         {
             bool inDay = dayManager.Phase == GamePhase.Open || dayManager.Phase == GamePhase.Closing;
             bakeTimers.Tick(inDay);
+            machineLabel.Tick(inDay);
             catMarker.Tick(inDay);
             markers.Tick(inDay);
             helperBubble.Tick(inDay || dayManager.Phase == GamePhase.GoingHome);

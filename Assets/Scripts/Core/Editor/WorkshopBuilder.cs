@@ -10,6 +10,7 @@ namespace BungeoppangSim.Core.EditorTools
     /// 방에서 포장마차 강화 배치 (GameSceneBuilder가 가판대와 집을 만든 뒤에 부름).
     /// - 방 벽의 설계도 (누르는 곳 + 부분별 단계 불빛)
     /// - 포장마차 장비: 단계마다 통째로 바뀜 (보온통, 틀, 온열등, 간판). 모델은 EquipmentModels, 겉모습이라 Collider 없음
+    /// - 자동 기계: 단계마다 부품이 늘어남 (MachineBuilder)
     /// </summary>
     internal static class WorkshopBuilder
     {
@@ -18,7 +19,8 @@ namespace BungeoppangSim.Core.EditorTools
         private static readonly Color Paper = new Color(0.17f, 0.33f, 0.56f);
         private static readonly Color Ink = new Color(0.86f, 0.93f, 1f);
 
-        public static StallWorkshop Build(Transform home, StallUpgradeSettings settings, HomeShop shop, InteractionController input)
+        public static StallWorkshop Build(Transform home, StallUpgradeSettings settings, HomeShop shop, InteractionController input,
+            DayManager day, out AutoMachine machine)
         {
             var workshop = home.gameObject.AddComponent<StallWorkshop>();
             Transform stall = GameObject.Find("Stall").transform;
@@ -38,6 +40,9 @@ namespace BungeoppangSim.Core.EditorTools
             Transform tent = GameObject.Find("Environment").transform.Find("Tent");
             Equip(GameSceneBuilder.Empty("Heaters", tent, Vector3.zero), workshop, StallPart.Heater, BuildHeaters);
             Equip(GameSceneBuilder.Empty("Signs", tent, Vector3.zero), workshop, StallPart.Sign, BuildSigns);
+            Transform auto = MachineBuilder.Build(stall, workshop, settings, day, out List<GameObject> modules);
+            AddView(auto, workshop, StallPart.Machine, modules, replace: false);
+            machine = auto.GetComponent<AutoMachine>();
             return workshop;
         }
 
@@ -61,10 +66,11 @@ namespace BungeoppangSim.Core.EditorTools
                 (StallPart.Mold, Copper, new Vector3(0.09f, 0.09f, 0.02f)),
                 (StallPart.Heater, new Color(1f, 0.45f, 0.18f), new Vector3(0.17f, 0.035f, 0.02f)),
                 (StallPart.Sign, Brass, Vector3.zero),
+                (StallPart.Machine, new Color(0.42f, 0.72f, 0.68f), new Vector3(0.09f, 0.11f, 0.02f)),
             };
             for (int i = 0; i < parts.Length; i++)
             {
-                Transform g = GameSceneBuilder.Empty($"Level_{parts[i].part}", t, new Vector3(-0.51f + i * 0.34f, -0.29f, -0.036f));
+                Transform g = GameSceneBuilder.Empty($"Level_{parts[i].part}", t, new Vector3(-0.54f + i * 0.27f, -0.29f, -0.036f));
                 Material icon = L.Mat($"PlanIcon{parts[i].part}", parts[i].color, outline: 0f);
                 if (parts[i].part == StallPart.Sign)
                     L.Part("Icon", g, L.Fish, icon, new Vector3(0f, 0.065f, 0f), EquipmentModels.FacingFish, new Vector3(0.2f, 0.06f, 0.2f));
