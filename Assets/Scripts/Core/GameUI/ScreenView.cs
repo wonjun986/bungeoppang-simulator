@@ -116,6 +116,8 @@ namespace BungeoppangSim.Core
             if (last.uncollectedLost > 0)
                 Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}은 사라졌어요", 26, s.bad);
             ReputationToday();
+            if (ui.Shop != null && ui.Shop.Enabled && ui.DayManager.HasHome)
+                Line($"저금 <b>{UIKit.Won(ui.Shop.Savings)}</b>  ·  {(ui.Shop.OwnedCount < ui.Shop.Items.Count ? "집을 꾸밀 수 있어요" : "집 꾸미기 완성")}", 26, s.cardText);
 
             int next = last.day + 1;
             bool snowNext = ui.Weather != null && ui.Weather.IsSnowDay(next);
@@ -145,6 +147,8 @@ namespace BungeoppangSim.Core
             Spacer(4f);
             Line($"총 매출 <b>{UIKit.Won(totalSales)}</b>", 40, s.cardText);
             Line($"만족한 손님 {totalHappy}명  ·  화나서 간 손님 {totalAngry}명", 28, s.cardText);
+            if (ui.Shop != null && ui.Shop.OwnedCount > 0)
+                Line($"집 꾸미기 {ui.Shop.OwnedCount} / {ui.Shop.Items.Count}  ·  저금 {UIKit.Won(ui.Shop.Savings)}", 28, s.cardText);
             ReputationRating();
             Spacer(10f);
             ButtonRow(("처음부터 다시", s.accent, () => ui.DayManager.RestartGame()));

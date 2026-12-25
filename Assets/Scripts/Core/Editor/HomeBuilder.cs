@@ -17,7 +17,7 @@ namespace BungeoppangSim.Core.EditorTools
         private static readonly Vector3 HousePosition = new Vector3(8f, GroundY, -3.6f); // 문 앞 바닥
         private static readonly Vector3 RoomPosition = new Vector3(0f, GroundY, -60f);   // 방 바닥 가운데
 
-        public static HomeTrip Build(HomeSettings settings, DayManager day, InteractionController input, FirstPersonCamera look)
+        public static HomeTrip Build(HomeSettings settings, DayManager day, InteractionController input, FirstPersonCamera look, out HomeShop shop)
         {
             Transform root = GameSceneBuilder.Empty("Home", null, Vector3.zero);
             Transform house = BuildHouse(root);
@@ -36,6 +36,8 @@ namespace BungeoppangSim.Core.EditorTools
             GameSceneBuilder.Prop(so, "bed").objectReferenceValue = bed;
             GameSceneBuilder.Prop(so, "groundY").floatValue = GroundY;
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            shop = HomeDecorBuilder.Build(root, room.transform, settings, day, trip);
 
             // Play 전에도 장사 중 모습 그대로 보이게
             doorRoot.SetActive(false);
@@ -186,17 +188,17 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("Cushion", room, H.Cushion, L.Mat("RoomPillow", H.Pillow), pos + new Vector3(0f, 0f, -0.85f), new Vector3(0f, 8f, 0f));
         }
 
-        /// <summary>서랍장 + 위에 액자·돈통</summary>
+        /// <summary>서랍장 + 위에 액자·화분 (가운데는 어항 자리)</summary>
         private static void BuildDresser(Transform room, Vector3 pos, Material wood, Material frame)
         {
             Transform t = GameSceneBuilder.Empty("Dresser", room, pos);
             L.Part("Body", t, H.Dresser, frame);
             L.Part("Fronts", t, H.DresserFronts, wood);
             L.Part("Knobs", t, H.DresserKnobs, L.Mat("Coin", L.Coin, 0.55f));
-            L.Part("PhotoFrame", t, L.Cube, wood, new Vector3(-0.05f, 1.05f, 0.35f), new Vector3(0f, 0f, 10f), new Vector3(0.03f, 0.34f, 0.28f));
-            L.Part("Photo", t, L.Cube, L.Mat("TarpLight", L.TarpLight), new Vector3(-0.03f, 1.052f, 0.35f), new Vector3(0f, 0f, 10f), new Vector3(0.015f, 0.26f, 0.2f));
-            L.Part("Pot", t, H.PlantPot, L.Mat("HousePot", H.Pot), new Vector3(0f, 0.875f, -0.35f), scale: Vector3.one * 0.7f);
-            L.Part("Leaves", t, H.PlantLeaves, L.Mat("HouseLeaf", H.Leaf), new Vector3(0f, 0.875f, -0.35f), scale: Vector3.one * 0.7f);
+            L.Part("PhotoFrame", t, L.Cube, wood, new Vector3(-0.05f, 1.05f, -0.47f), new Vector3(0f, 0f, 10f), new Vector3(0.03f, 0.34f, 0.28f));
+            L.Part("Photo", t, L.Cube, L.Mat("TarpLight", L.TarpLight), new Vector3(-0.03f, 1.052f, -0.47f), new Vector3(0f, 0f, 10f), new Vector3(0.015f, 0.26f, 0.2f));
+            L.Part("Pot", t, H.PlantPot, L.Mat("HousePot", H.Pot), new Vector3(0f, 0.875f, 0.48f), scale: Vector3.one * 0.7f);
+            L.Part("Leaves", t, H.PlantLeaves, L.Mat("HouseLeaf", H.Leaf), new Vector3(0f, 0.875f, 0.48f), scale: Vector3.one * 0.7f);
         }
 
         /// <summary>현관: 안쪽 문 + 신발 놓는 곳 + 옷걸이</summary>
@@ -217,7 +219,7 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // ---- 도우미 ----
-        private static ClickSpot AddSpot(Transform t, string label, string action, Vector3 center, Vector3 size, Vector3 marker)
+        internal static ClickSpot AddSpot(Transform t, string label, string action, Vector3 center, Vector3 size, Vector3 marker)
         {
             var col = t.gameObject.AddComponent<BoxCollider>();
             col.center = center;

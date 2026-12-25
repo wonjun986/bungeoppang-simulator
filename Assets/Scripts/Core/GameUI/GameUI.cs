@@ -15,6 +15,7 @@ namespace BungeoppangSim.Core
     /// - 틀 위 굽기 타이머 (BakeTimerView): 뒤집기·꺼내기까지 남은 초
     /// - 조준 안내 (AimHintView): 조준점 아래 "지금 누르면 무엇이 되는지"
     /// - 집 (HomeView): 집에 가는 길·집 안 안내, 문·이불 위치 표시, 화면 어두워짐
+    /// - 집 꾸미기 (HomeShopView): 저금, 물건 이름·값
     /// - 틀 디버그 표시 (MoldDebugView): F3으로 켜고 끔. 틀 상태·반죽량·굽기 수치
     /// 원준 요청으로 Claude가 Core에 만듦 (원래 Codex UI 담당). 씬에 하나 (GameSceneBuilder가 GameUI에 배치).
     /// </summary>
@@ -50,6 +51,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private HomeTrip home;
         [Tooltip("길고양이 (말풍선·먹었을 때 글자, 없어도 됨)")]
         [SerializeField] private StreetCat cat;
+        [Tooltip("집 꾸미기 (저금·값 표시, 없어도 됨)")]
+        [SerializeField] private HomeShop shop;
 
         private HudView hud;
         private ScreenView screens;
@@ -60,6 +63,7 @@ namespace BungeoppangSim.Core
         private AimHintView aimHint;
         private MoldDebugView moldDebug;
         private HomeView homeView;
+        private HomeShopView shopView;
         private Camera cam;
         private Mold[] molds;
 
@@ -78,6 +82,7 @@ namespace BungeoppangSim.Core
         public Reputation Reputation => reputation;
         public HomeTrip Home => home;
         public StreetCat Cat => cat;
+        public HomeShop Shop => shop;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -106,6 +111,7 @@ namespace BungeoppangSim.Core
             hud = new HudView(this, root);
             moldDebug = new MoldDebugView(this, root);
             moldDebug.SetShown(settings.allowMoldDebug && settings.moldDebugOnAtStart);
+            shopView = new HomeShopView(this, root);
             screens = new ScreenView(this, root);
             homeView = new HomeView(this, root); // 화면 어두워짐이 맨 위
         }
@@ -135,6 +141,11 @@ namespace BungeoppangSim.Core
                 cat.Arrived += OnCatArrived;
                 cat.Fed += OnCatFed;
                 cat.Left += OnCatLeft;
+            }
+            if (shop != null)
+            {
+                shop.Bought += OnBought;
+                shop.NotEnough += shopView.OnNotEnough;
             }
         }
 
@@ -167,6 +178,11 @@ namespace BungeoppangSim.Core
                 cat.Fed -= OnCatFed;
                 cat.Left -= OnCatLeft;
             }
+            if (shop != null)
+            {
+                shop.Bought -= OnBought;
+                shop.NotEnough -= shopView.OnNotEnough;
+            }
         }
 
         private void Update()
@@ -179,6 +195,7 @@ namespace BungeoppangSim.Core
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
             if (settings.allowMoldDebug && Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) moldDebug.Toggle();
             moldDebug.Tick();
+            shopView.Tick(Time.unscaledDeltaTime);
             screens.Tick();
             homeView.Tick();
         }
@@ -238,6 +255,12 @@ namespace BungeoppangSim.Core
             string text = count >= 2 ? $"딱! 콤보 ×{count}" : "딱 좋아요!";
             if (bonus > 0) text += $"\n<size=26>+{UIKit.Won(bonus)}</size>";
             markers.AddFloater(m.transform.position + Vector3.up * 0.35f, text, count >= 2 ? settings.accent : settings.good);
+        }
+
+        private void OnBought(HomeDecor item, int price)
+        {
+            if (sound != null && sound.Settings != null) sound.Play(sound.Settings.moneyCollect);
+            shopView.OnBought(item, price);
         }
 
         private void OnCatArrived(StreetCat c)

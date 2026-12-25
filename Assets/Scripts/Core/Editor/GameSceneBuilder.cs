@@ -106,11 +106,11 @@ namespace BungeoppangSim.Core.EditorTools
             SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo, weather, newMenu,
                 cam.GetComponent<FirstPersonCamera>());
             BuildEffects(effectSettings, moneyBox, dropper, weather);
-            HomeTrip home = HomeBuilder.Build(homeSettings, day, input, cam.GetComponent<FirstPersonCamera>());
+            HomeTrip home = HomeBuilder.Build(homeSettings, day, input, cam.GetComponent<FirstPersonCamera>(), out HomeShop shop);
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>());
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause, home);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, shop);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -653,7 +653,7 @@ namespace BungeoppangSim.Core.EditorTools
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
             CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu,
-            Reputation reputation, HomeTrip home, StreetCat cat)
+            Reputation reputation, HomeTrip home, StreetCat cat, HomeShop shop)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -677,6 +677,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "reputation").objectReferenceValue = reputation;
             Prop(so, "cat").objectReferenceValue = cat;
             Prop(so, "home").objectReferenceValue = home;
+            Prop(so, "shop").objectReferenceValue = shop;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

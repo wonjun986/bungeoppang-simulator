@@ -4,8 +4,8 @@ using UnityEngine;
 namespace BungeoppangSim.Core
 {
     /// <summary>
-    /// 가까이 가서 누를 수 있는 곳 (집 문, 이불). Collider가 있는 오브젝트에 붙임.
-    /// InteractionController가 조준·클릭을 판정하고, 무엇을 할지는 Clicked를 듣는 쪽(HomeTrip)이 정함.
+    /// 가까이 가서 누를 수 있는 곳 (집 문, 이불, 집 꾸미기 자리). Collider가 있는 오브젝트에 붙임.
+    /// InteractionController가 조준·클릭을 판정하고, 무엇을 할지는 Clicked를 듣는 쪽(HomeTrip, HomeShop)이 정함.
     /// </summary>
     public class ClickSpot : MonoBehaviour
     {

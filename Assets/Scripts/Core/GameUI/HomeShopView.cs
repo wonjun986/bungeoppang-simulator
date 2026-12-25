@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 집 꾸미기 화면 (GameUI가 만들고 매 프레임 Tick). 집에서 쉬는 동안만 보임.
+    /// - 오른쪽 위: 저금과 산 개수
+    /// - 물건 자리마다 이름·값 (살 수 있으면 주황, 모자라면 회색). 조준한 자리는 조준 안내가 대신해서 숨김
+    /// - 위쪽 안내 칸 아래: 샀을 때·돈이 모자랄 때 한 줄
+    /// </summary>
+    internal class HomeShopView
+    {
+        private const float MessageSeconds = 2.2f;
+
+        private readonly GameUI ui;
+        private readonly GameUISettings s;
+        private readonly RectTransform root;
+        private readonly Text savingsText;
+        private readonly List<(HomeDecor item, RectTransform tag, Image back, Text text)> tags = new List<(HomeDecor, RectTransform, Image, Text)>();
+        private readonly Image messagePanel;
+        private readonly Text messageText;
+        private float messageTimer;
+
+        public HomeShopView(GameUI ui, RectTransform canvas)
+        {
+            this.ui = ui;
+            s = ui.Settings;
+            root = UIKit.Rect("HomeShop", canvas).Stretch();
+            if (ui.Shop != null)
+            {
+                foreach (HomeDecor item in ui.Shop.Items)
+                {
+                    Image tag = UIKit.Panel(root, $"Tag_{item.Id}", s.accent);
+                    tag.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 72f));
+                    Text t = UIKit.Label(tag.transform, "Text", "", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    t.rectTransform.Stretch(4f);
+                    tags.Add((item, tag.rectTransform, tag, t));
+                }
+            }
+
+            Image savings = UIKit.Panel(root, "Savings", s.panel);
+            savings.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -30f), new Vector2(380f, 116f));
+            savingsText = UIKit.Label(savings.transform, "Text", "", 38, s.text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            savingsText.rectTransform.Stretch(8f);
+
+            messagePanel = UIKit.Panel(root, "Message", s.panel);
+            messagePanel.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -164f), new Vector2(760f, 70f));
+            messageText = UIKit.Label(messagePanel.transform, "Text", "", 34, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            messageText.rectTransform.Stretch(6f);
+            messagePanel.gameObject.SetActive(false);
+            root.gameObject.SetActive(false);
+        }
+
+        public void OnBought(HomeDecor item, int price)
+        {
+            HomeShop shop = ui.Shop;
+            ShowMessage(shop.OwnedCount == shop.Items.Count ? "집 꾸미기 완성! 정말 멋진 집이에요" : $"{item.Label} 놓기 완료!  -{UIKit.Won(price)}", s.good);
+        }
+
+        public void OnNotEnough(HomeDecor item, int missing) => ShowMessage($"{UIKit.Won(missing)} 모자라요. 내일 더 벌어서 사요", s.bad);
+
+        private void ShowMessage(string text, Color color)
+        {
+            messageText.text = text;
+            messagePanel.color = color;
+            messageTimer = MessageSeconds;
+        }
+
+        public void Tick(float dt)
+        {
+            HomeShop shop = ui.Shop;
+            bool show = shop != null && shop.IsOpen && !(ui.Pause != null && ui.Pause.IsPaused);
+            if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
+            if (!show) return;
+
+            savingsText.text = $"저금 {UIKit.Won(shop.Savings)}\n<size=26>집 꾸미기 {shop.OwnedCount} / {shop.Items.Count}</size>";
+            messageTimer = Mathf.Max(0f, messageTimer - dt);
+            bool message = messageTimer > 0f;
+            if (messagePanel.gameObject.activeSelf != message) messagePanel.gameObject.SetActive(message);
+
+            Component aim = ui.Input.AimTarget;
+            foreach (var (item, tag, back, text) in tags)
+            {
+                if (item.Owned || aim == item.Spot)
+                {
+                    if (tag.gameObject.activeSelf) tag.gameObject.SetActive(false);
+                    continue;
+                }
+                text.text = $"{item.Label}\n{UIKit.Won(shop.PriceOf(item))}";
+                back.color = shop.MissingFor(item) == 0 ? s.accent : new Color(0.35f, 0.32f, 0.3f, 0.85f);
+                WorldMarkersView.Follow(root, ui.Camera, tag, item.Spot.MarkerPosition, keepBelowHud: true);
+            }
+        }
+    }
+}
