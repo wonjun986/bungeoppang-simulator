@@ -426,23 +426,12 @@ namespace BungeoppangSim.Core.EditorTools
             var mold = root.gameObject.AddComponent<Mold>();
             var view = root.gameObject.AddComponent<MoldView>();
 
-            Material iron = L.Mat("MoldIron", L.Iron, 0.35f);
-
             // 클릭 판정은 쇠판 크기 Collider 하나로
             Transform baseT = Empty("Base", root, Vector3.zero);
             var baseCol = baseT.gameObject.AddComponent<BoxCollider>();
             baseCol.center = new Vector3(0f, 0.05f, 0f);
             baseCol.size = new Vector3(1f, 0.1f, 1.4f);
-            L.Part("Plate", baseT, L.MoldPlate, iron);
-            // 홈 둘레가 살짝 솟은 테두리 + 물고기 홈
-            L.Part("Rim", baseT, L.Fish, L.Mat("MoldRim", L.IronLight, 0.35f, outline: 0f), new Vector3(0f, 0.1f, 0f), scale: new Vector3(1.24f, 0.14f, 1.2f));
-            L.Part("Cavity", baseT, L.Fish, L.Mat("MoldCavity", L.Cavity, outline: 0f), new Vector3(0f, 0.1f, 0f), scale: new Vector3(1.12f, 0.2f, 1.12f));
-            L.Part("Bolts", baseT, L.MoldBolts, iron);
-            foreach (float x in new[] { -0.25f, 0.25f })
-                L.Part("Hinge", baseT, L.Rod6, iron, new Vector3(x, 0.1f, 0.64f), new Vector3(0f, 0f, 90f), new Vector3(0.08f, 0.18f, 0.08f));
-            L.Part("HandleBar", baseT, L.Cube, iron, new Vector3(0f, 0.06f, -0.74f), scale: new Vector3(0.06f, 0.03f, 0.12f));
-            L.Part("Handle", baseT, L.Rod6, L.Mat("Wood", L.Wood), new Vector3(0f, 0.06f, -1f), new Vector3(90f, 0f, 0f), new Vector3(0.08f, 0.4f, 0.08f));
-            L.Part("HandleRings", baseT, L.HandleRings, iron, new Vector3(0f, 0.06f, -1.185f), new Vector3(90f, 0f, 0f));
+            EquipmentModels.Mold(EquipmentRoot(baseT), 0); // 강화하면 WorkshopBuilder가 만든 단계 모델로 바뀜
 
             // 반죽: 부모 Y 스케일이 반죽량에 따라 바뀜 (MoldView)
             Transform batter = Empty("Batter", root, new Vector3(0f, 0.13f, 0f));
@@ -468,6 +457,10 @@ namespace BungeoppangSim.Core.EditorTools
             viewSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // 장비 모델이 들어가는 곳: Equipment/Tier0 (처음 모습). 다음 단계 모델은 WorkshopBuilder가 옆에 만듦
+        private static Transform EquipmentRoot(Transform parent) =>
+            Empty("Tier0", Empty("Equipment", parent, Vector3.zero), Vector3.zero);
+
         private static void BuildWarmer(Transform parent, Vector3 pos, CoolingSettings cooling)
         {
             Transform root = Empty("Warmer", parent, pos);
@@ -476,13 +469,7 @@ namespace BungeoppangSim.Core.EditorTools
             box.size = new Vector3(1.4f, 0.3f, 1.8f);
             var warmer = root.gameObject.AddComponent<Warmer>();
 
-            L.Part("Body", root, L.WarmerBody, L.Mat("WarmerSteel", L.Steel, 0.5f));
-            L.Part("Rack", root, L.WarmerRack, L.Mat("WarmerSteel", L.Steel, 0.5f));
-            L.Part("Inside", root, L.Cube, L.Mat("WarmerInside", L.WarmerInside, outline: 0f), new Vector3(0f, 0.265f, 0f),
-                scale: new Vector3(1.28f, 0.01f, 1.68f));
-            Material dark = L.Mat("Dark", L.Dark, outline: 0f);
-            foreach (float x in new[] { -0.4f, 0f, 0.4f })
-                L.Part("Vent", root, L.Cube, dark, new Vector3(x, 0.13f, -0.905f), scale: new Vector3(0.25f, 0.03f, 0.01f));
+            EquipmentModels.Warmer(EquipmentRoot(root), 0);
             Transform slotOrigin = Empty("SlotOrigin", root, new Vector3(-0.25f, 0.3f + BungeoppangHalfHeight, -0.4f));
 
             var so = new SerializedObject(warmer);

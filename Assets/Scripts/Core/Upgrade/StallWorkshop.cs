@@ -5,7 +5,7 @@ using UnityEngine;
 namespace BungeoppangSim.Core
 {
     /// <summary>
-    /// 방에서 포장마차 강화: 벽의 설계도를 누르면 강화 창이 열리고, 저금(HomeShop)으로 부분마다 단계를 올림.
+    /// 방에서 포장마차 강화: 벽의 설계도를 누르면 강화 창이 열리고, 저금(HomeShop)으로 장비를 부분마다 한 단계씩 새 것으로 바꿈.
     /// 하루 끝에 공짜로 고르는 업그레이드 카드(UpgradeManager)와 따로이고 효과는 같이 곱해짐.
     /// 창이 열려 있는 동안은 조작을 꺼서 커서가 보이고, 닫으면 다시 걸어 다님. 화면은 UI(WorkshopView)가 읽어서 그림.
     /// </summary>
