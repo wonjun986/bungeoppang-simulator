@@ -12,6 +12,7 @@ namespace BungeoppangSim.Core
     /// - 영업 중 HUD (HudView): 날짜, 남은 시간, 오늘 매출/목표, 손에 든 도구, 조작법, 가운데 알림, 매출 +금액
     /// - 화면 (ScreenView): 타이틀 → 하루 결과 + 업그레이드 카드 → 엔딩(클리어/폐업), 일시정지(Esc)
     /// - 3D 위치 표시 (WorldMarkersView): 손님 주문 말풍선·인내심, 가판대 위 돈 금액
+    /// - 틀 위 굽기 타이머 (BakeTimerView): 뒤집기·꺼내기까지 남은 초
     /// - 조준 안내 (AimHintView): 조준점 아래 "지금 누르면 무엇이 되는지"
     /// - 집 (HomeView): 집에 가는 길·집 안 안내, 문·이불 위치 표시, 화면 어두워짐
     /// - 틀 디버그 표시 (MoldDebugView): F3으로 켜고 끔. 틀 상태·반죽량·굽기 수치
@@ -27,7 +28,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private FirstPersonCamera look;
         [SerializeField] private CustomerSpawner spawner;
         [SerializeField] private MoneyDropper moneyDropper;
-        [Tooltip("붕어빵 굽기 판정 (조준 안내에 덜 익음·딱 좋음 표시)")]
+        [Tooltip("붕어빵 굽기 판정 (꺼낸 붕어빵 조준 안내에 덜 익음·딱 좋음 표시)")]
         [SerializeField] private MoldSettings moldSettings;
         [Tooltip("버튼 소리 (없어도 됨)")]
         [SerializeField] private SoundPlayer sound;
@@ -50,6 +51,7 @@ namespace BungeoppangSim.Core
 
         private HudView hud;
         private ScreenView screens;
+        private BakeTimerView bakeTimers;
         private WorldMarkersView markers;
         private AimHintView aimHint;
         private MoldDebugView moldDebug;
@@ -90,6 +92,7 @@ namespace BungeoppangSim.Core
             EnsureEventSystem();
             var root = (RectTransform)Canvas.transform;
             // 그리는 순서 = 만드는 순서: 3D 위치 표시가 맨 아래, 화면(타이틀·결과)이 맨 위
+            bakeTimers = new BakeTimerView(this, root);
             markers = new WorldMarkersView(this, root);
             aimHint = new AimHintView(this, root);
             hud = new HudView(this, root);
@@ -144,6 +147,7 @@ namespace BungeoppangSim.Core
         private void Update()
         {
             bool inDay = dayManager.Phase == GamePhase.Open || dayManager.Phase == GamePhase.Closing;
+            bakeTimers.Tick(inDay);
             markers.Tick(inDay);
             aimHint.Tick(inDay || (home != null && home.IsWalking));
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)

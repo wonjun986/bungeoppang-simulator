@@ -16,8 +16,9 @@ MonoBehaviour:
   maxOrder: 3
   patienceSeconds: 45
   firstSpawnDelay: 1
-  spawnIntervalMin: 4
-  spawnIntervalMax: 9
+  spawnIntervalMin: 6
+  spawnIntervalMax: 12
+  seatRefillDelay: 4
   leaveDelay: 1.2
   basePrice: 1000
   roundTo: 10
