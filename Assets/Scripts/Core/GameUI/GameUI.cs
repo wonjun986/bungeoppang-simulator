@@ -163,6 +163,7 @@ namespace BungeoppangSim.Core
             breadBookView = new BreadBookView(this, root);
             screens = new ScreenView(this, root);
             homeView = new HomeView(this, root); // 화면 어두워짐이 맨 위
+            shopView.Avoid(homeView.Marker);
         }
 
         private void OnEnable()
@@ -276,8 +277,8 @@ namespace BungeoppangSim.Core
             bakeTimers.Tick(inDay);
             machineLabel.Tick(inDay);
             catMarker.Tick(inDay);
-            markers.Tick(inDay);
             helperBubble.Tick(inDay || dayManager.Phase == GamePhase.GoingHome);
+            markers.Tick(inDay); // 고양이·조수 말풍선이 자리를 잡은 다음
             regularTalk.Tick(inDay);
             aimHint.Tick(inDay || (home != null && home.IsWalking));
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
