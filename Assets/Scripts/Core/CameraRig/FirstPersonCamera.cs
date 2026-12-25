@@ -15,6 +15,8 @@ namespace BungeoppangSim.Core
     ///   하루가 끝나 입력이 꺼지면 전체 보기로 돌아감. 자리는 CameraSettings.closeViews
     /// - 이동 (T41): WASD·방향키로 가판대 뒤를 걸어 다님 (바라보는 방향 기준, 높이는 그대로, 범위는 CameraSettings).
     ///   가까이 보기 중에 걸으면 그 자리에서 걷기로 돌아옴. 하루가 끝나면 처음 자리로
+    /// - 가판대 밖 (T46): EnterZone으로 걷는 곳을 바꿈 (집에 가는 길, 집 안). 좌우로 끝까지 돌아볼 수 있고 시점 전환은 꺼짐.
+    ///   입력이 꺼져도(집에서 결과 화면) 그 자리에 그대로. LeaveZone으로 가판대 처음 자리로 돌아옴
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class FirstPersonCamera : MonoBehaviour
@@ -55,11 +57,16 @@ namespace BungeoppangSim.Core
         public bool IsWalking => walkVelocity.sqrMagnitude > 0.01f;
         /// <summary>걷는 자리 (전체 보기일 때 눈 위치). 하루가 시작될 때는 처음 자리</summary>
         public Vector3 WalkPosition => homePosition;
+        /// <summary>가판대 밖을 걷는 중 (집에 가는 길, 집 안)</summary>
+        public bool InZone => zone != null;
 
         private float baseYaw;
         private float targetYaw, targetPitch;
         private Vector3 startPosition, homePosition;
         private Vector3 walkVelocity;
+        // 가판대 밖 걷는 곳 (null = 가판대 뒤)과 그 기준점
+        private WalkZone zone;
+        private Vector3 zoneOrigin;
         // 시점을 바꿀 때만 생기는 위치 차이 (점점 줄어서 부드럽게 옮겨감). 걸을 때는 바로 따라가게 따로 둠
         private Vector3 viewOffset;
 
@@ -93,8 +100,8 @@ namespace BungeoppangSim.Core
             bool inputOn = input == null || input.InputEnabled;
             bool active = RotationEnabled && !IsReleasedByEscape && Application.isFocused && inputOn;
             SetCursorLocked(active);
-            // 하루 결과·타이틀 화면: 전체 보기, 처음 자리로 (다음 날은 처음 자리에서 시작)
-            if (!inputOn)
+            // 하루 결과·타이틀 화면: 전체 보기, 처음 자리로 (다음 날은 처음 자리에서 시작). 집 안에서는 그 자리에
+            if (!inputOn && zone == null)
             {
                 if (IsCloseView) SetView(-1);
                 if (homePosition != startPosition) MoveHome(startPosition);
@@ -103,10 +110,18 @@ namespace BungeoppangSim.Core
             if (CursorLocked && mouse != null)
             {
                 Vector2 delta = mouse.delta.ReadValue() * settings.sensitivity;
-                targetYaw = Mathf.Clamp(targetYaw + delta.x, -settings.yawLimit, settings.yawLimit);
-                targetPitch = Mathf.Clamp(targetPitch - delta.y, settings.minPitch, settings.maxPitch);
+                if (zone != null)
+                {
+                    targetYaw += delta.x;
+                    targetPitch = Mathf.Clamp(targetPitch - delta.y, zone.minPitch, zone.maxPitch);
+                }
+                else
+                {
+                    targetYaw = Mathf.Clamp(targetYaw + delta.x, -settings.yawLimit, settings.yawLimit);
+                    targetPitch = Mathf.Clamp(targetPitch - delta.y, settings.minPitch, settings.maxPitch);
+                }
 
-                if (settings.viewSwitchEnabled)
+                if (settings.viewSwitchEnabled && zone == null)
                 {
                     float scroll = mouse.scroll.ReadValue().y;
                     if (scroll > 0.01f) ZoomIn();
@@ -135,7 +150,7 @@ namespace BungeoppangSim.Core
         // ---- 이동 ----
         private Vector2 ReadMove(Keyboard keyboard)
         {
-            if (keyboard == null || !settings.moveEnabled) return Vector2.zero;
+            if (keyboard == null || (!settings.moveEnabled && zone == null)) return Vector2.zero; // 집에 가는 길은 걸어야만 함
             float x = (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed ? 1f : 0f) -
                       (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed ? 1f : 0f);
             float y = (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed ? 1f : 0f) -
@@ -157,7 +172,7 @@ namespace BungeoppangSim.Core
 
             // 바라보는 방향 기준 (위아래는 빼고)
             Quaternion facing = Quaternion.Euler(0f, baseYaw + Yaw, 0f);
-            Vector3 target = (facing * new Vector3(move.x, 0f, move.y)) * settings.moveSpeed;
+            Vector3 target = (facing * new Vector3(move.x, 0f, move.y)) * (settings.moveSpeed * (zone != null ? zone.speedScale : 1f));
             float k = settings.moveAcceleration <= 0f ? 1f : 1f - Mathf.Exp(-settings.moveAcceleration * dt);
             walkVelocity = Vector3.Lerp(walkVelocity, target, k);
             if (walkVelocity.sqrMagnitude < 0.0001f) walkVelocity = Vector3.zero;
@@ -171,10 +186,49 @@ namespace BungeoppangSim.Core
             homePosition = clamped;
         }
 
-        private Vector3 ClampWalk(Vector3 p) => new Vector3(
-            Mathf.Clamp(p.x, settings.moveMin.x, settings.moveMax.x),
-            p.y,
-            Mathf.Clamp(p.z, settings.moveMin.y, settings.moveMax.y));
+        private Vector3 ClampWalk(Vector3 p) => zone != null
+            ? zone.Clamp(p - zoneOrigin) + zoneOrigin
+            : new Vector3(
+                Mathf.Clamp(p.x, settings.moveMin.x, settings.moveMax.x),
+                p.y,
+                Mathf.Clamp(p.z, settings.moveMin.y, settings.moveMax.y));
+
+        // ---- 가판대 밖 (집에 가는 길, 집 안) ----
+        /// <summary>
+        /// 걷는 곳을 바꿈. 지금 서 있는 자리에서 이어서 걷고(범위 밖이면 가장 가까운 곳으로) 눈높이는 부드럽게 바뀜.
+        /// origin = 그 곳의 기준점 (바닥 높이)
+        /// </summary>
+        public void EnterZone(WalkZone newZone, Vector3 origin)
+        {
+            if (newZone == null) return;
+            SetView(-1);
+            zone = newZone;
+            zoneOrigin = origin;
+            Vector3 p = ClampWalk(homePosition);
+            p.y = origin.y + newZone.eyeHeight;
+            MoveHome(p);
+            targetPitch = Mathf.Min(targetPitch, newZone.enterPitch);
+        }
+
+        /// <summary>바로 옮김 (화면이 깜깜할 때). yaw = 월드 좌우 각도, pitch = 아래가 +</summary>
+        public void Teleport(Vector3 eye, float yaw, float pitch)
+        {
+            CurrentView = -1;
+            homePosition = eye;
+            walkVelocity = Vector3.zero;
+            viewOffset = Vector3.zero;
+            Yaw = targetYaw = Mathf.DeltaAngle(baseYaw, yaw);
+            Pitch = targetPitch = pitch;
+            transform.SetPositionAndRotation(eye, Quaternion.Euler(Pitch, baseYaw + Yaw, 0f));
+        }
+
+        /// <summary>가판대 처음 자리로 돌아옴 (바로)</summary>
+        public void LeaveZone()
+        {
+            if (zone == null) return;
+            zone = null;
+            Teleport(startPosition, baseYaw, settings.startPitch);
+        }
 
         /// <summary>걷는 자리를 옮김 (부드럽게 따라감)</summary>
         private void MoveHome(Vector3 p)
@@ -187,7 +241,7 @@ namespace BungeoppangSim.Core
         /// <summary>조준점이 가리키는 쪽 가까이 보기로 (이미 그 자리면 그대로)</summary>
         public void ZoomIn()
         {
-            if (settings == null) return;
+            if (settings == null || zone != null) return;
             int view = settings.PickView(AimPoint().x);
             if (view >= 0) SetView(view);
         }

@@ -6,7 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 업그레이드 3택 1. 하루를 통과하면(DayResult 단계, 마지막 날 제외) 아직 안 고른 것 중 3개를 뽑아 보여주고,
-    /// 하나를 고르면(Choose) 효과를 적용하고 바로 다음 날을 시작함. 같은 업그레이드는 한 번씩만.
+    /// 하나를 고르면(Choose) 효과를 적용하고 결과 화면을 끝냄 (집에서 쉬기, 집이 없으면 바로 다음 날). 같은 업그레이드는 한 번씩만.
     /// 카드 UI는 Codex 담당: OffersReady를 받아 카드 표시 → 클릭하면 Choose(index).
     /// </summary>
     public class UpgradeManager : MonoBehaviour
@@ -25,7 +25,7 @@ namespace BungeoppangSim.Core
 
         /// <summary>카드가 준비됨 (하루 결과 단계)</summary>
         public event Action<IReadOnlyList<UpgradeOption>> OffersReady;
-        /// <summary>업그레이드를 골라 적용함 (바로 다음에 다음 날이 시작됨)</summary>
+        /// <summary>업그레이드를 골라 적용함 (바로 다음에 DayManager.FinishResult)</summary>
         public event Action<UpgradeOption> UpgradeChosen;
 
         private void Awake()
@@ -57,7 +57,7 @@ namespace BungeoppangSim.Core
             if (offers.Count > 0) OffersReady?.Invoke(offers);
         }
 
-        /// <summary>카드 하나를 고름 → 효과 적용 → 다음 날 시작. 잘못된 번호면 false</summary>
+        /// <summary>카드 하나를 고름 → 효과 적용 → 결과 화면 끝 (DayManager.FinishResult). 잘못된 번호면 false</summary>
         public bool Choose(int index)
         {
             if (!enabled || index < 0 || index >= offers.Count) return false;
@@ -69,7 +69,7 @@ namespace BungeoppangSim.Core
             UpgradeChosen?.Invoke(pick);
 
             dayManager.WaitingForUpgrade = false;
-            dayManager.StartNextDay();
+            dayManager.FinishResult();
             return true;
         }
 

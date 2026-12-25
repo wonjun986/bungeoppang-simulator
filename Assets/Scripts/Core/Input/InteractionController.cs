@@ -14,6 +14,7 @@ namespace BungeoppangSim.Core
     /// - 붕어빵 드래그: 보온통·손님(IBungeoppangReceiver)에 놓으면 들어감, 빈 곳이면 가판대 위에 놓임 (붕어빵이 있는 자리면 위에 쌓임).
     ///   대상이 거부하면(틀린 속, 꽉 참) 집었던 곳(보온통이면 보온통)으로 돌아감
     /// - 돈 클릭: 돈통으로 날아감
+    /// - 누르는 곳(ClickSpot: 집 문·이불) 클릭: 가까이 있을 때만. SpotsOnly면 이것만 반응 (집에 가는 길·집 안)
     /// </summary>
     public class InteractionController : MonoBehaviour
     {
@@ -47,6 +48,8 @@ namespace BungeoppangSim.Core
         public HandTool CurrentTool { get; private set; } = HandTool.None;
         /// <summary>false면 마우스 입력을 무시 (영업 시간이 아닐 때, DayManager가 끔)</summary>
         public bool InputEnabled { get; set; } = true;
+        /// <summary>true면 누르는 곳(ClickSpot)만 반응하고 틀·통·돈 등은 무시 (집에 가는 길·집 안, HomeTrip이 켜고 끔)</summary>
+        public bool SpotsOnly { get; set; }
         public Bungeoppang Held => held;
         /// <summary>거스름돈 미니게임 (없으면 null)</summary>
         public ChangeMaker ChangeMaker => changeMaker;
@@ -150,6 +153,10 @@ namespace BungeoppangSim.Core
             if (held != null)
                 return col.GetComponentInParent<IBungeoppangReceiver>() as Component;
 
+            var spot = col.GetComponentInParent<ClickSpot>();
+            if (spot != null) return spot.CanClickFrom(hit.distance) ? spot : null;
+            if (SpotsOnly) return null;
+
             var station = col.GetComponentInParent<ToolStation>();
             if (station != null) return station;
 
@@ -189,6 +196,14 @@ namespace BungeoppangSim.Core
         private void OnPress(Vector2 screenPos)
         {
             if (!TryRaycast(screenPos, out RaycastHit hit)) return;
+
+            var spot = hit.collider.GetComponentInParent<ClickSpot>();
+            if (spot != null)
+            {
+                if (spot.CanClickFrom(hit.distance)) spot.Click();
+                return;
+            }
+            if (SpotsOnly) return;
 
             var station = hit.collider.GetComponentInParent<ToolStation>();
             if (station != null)

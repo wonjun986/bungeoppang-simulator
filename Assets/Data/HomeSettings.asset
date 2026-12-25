@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 684bc383af325a1429f5559172b8f367, type: 3}
+  m_Name: HomeSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.HomeSettings
+  homeEnabled: 1
+  street:
+    eyeHeight: 1.65
+    speedScale: 1.3
+    minPitch: -45
+    maxPitch: 70
+    enterPitch: 4
+    areas:
+    - min: {x: -4.2, y: -5.6}
+      max: {x: 4.3, y: -1.55}
+    - min: {x: 4.2, y: -5.6}
+      max: {x: 7.2, y: -3.05}
+  clickDistance: 2.4
+  room:
+    eyeHeight: 1.6
+    speedScale: 0.85
+    minPitch: -45
+    maxPitch: 70
+    enterPitch: 4
+    areas:
+    - min: {x: -2.6, y: -2}
+      max: {x: 2.6, y: -0.45}
+    - min: {x: 0.1, y: -0.6}
+      max: {x: 0.75, y: 2.1}
+    - min: {x: -2, y: -0.6}
+      max: {x: -1.65, y: 2.1}
+    - min: {x: -2, y: 1.6}
+      max: {x: 0.75, y: 2.1}
+  enterPosition: {x: 0.3, y: -1.75}
+  enterLook: {x: 0, y: 14}
+  fadeSeconds: 0.45
+  resultDelay: 1
+  sleepSeconds: 1.3
+  sleepText: "\uCFE8\uCFE8\u2026"

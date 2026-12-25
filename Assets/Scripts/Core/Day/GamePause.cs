@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace BungeoppangSim.Core
 {
     /// <summary>
-    /// 일시정지: 장사 중(영업·마감)에 Esc를 누르면 게임 시간과 소리를 멈추고 커서를 보여줌. 다시 Esc 또는 Resume()으로 이어서.
+    /// 일시정지: 장사 중(영업·마감)이나 집에 가는 길·집 안에서 Esc를 누르면 게임 시간과 소리를 멈추고 커서를 보여줌. 다시 Esc 또는 Resume()으로 이어서.
     /// - 시간: Time.timeScale = 0 → 굽기·식기·인내심·영업 시간이 전부 멈춤 (각 시스템이 Time.deltaTime을 써서)
     /// - 소리: AudioListener.pause (버튼 소리만 예외, SoundPlayer.PlayUiClick)
     /// - 조작: 시점 회전을 끄면 커서가 풀리고 InteractionController가 들고 있던 것·붓던 것을 취소함
@@ -21,9 +21,10 @@ namespace BungeoppangSim.Core
         private float timeScaleBefore = 1f;
 
         public bool IsPaused { get; private set; }
-        /// <summary>지금 일시정지할 수 있음 (장사 중일 때만. 타이틀·결과·엔딩 화면에서는 안 됨)</summary>
+        /// <summary>지금 일시정지할 수 있음 (장사 중, 집에 가는 길, 집 안. 타이틀·결과·엔딩 화면에서는 안 됨)</summary>
         public bool CanPause => !IsPaused && dayManager != null &&
-                                (dayManager.Phase == GamePhase.Open || dayManager.Phase == GamePhase.Closing);
+                                (dayManager.Phase == GamePhase.Open || dayManager.Phase == GamePhase.Closing ||
+                                 dayManager.Phase == GamePhase.GoingHome || dayManager.Phase == GamePhase.AtHome);
 
         /// <summary>true = 멈춤, false = 이어서</summary>
         public event Action<bool> PauseChanged;
@@ -60,7 +61,7 @@ namespace BungeoppangSim.Core
             if (IsPaused) Resume();
         }
 
-        /// <summary>멈춤. 장사 중이 아니면 false</summary>
+        /// <summary>멈춤. 멈출 수 없는 화면(CanPause = false)이면 false</summary>
         public bool Pause()
         {
             if (!CanPause) return false;

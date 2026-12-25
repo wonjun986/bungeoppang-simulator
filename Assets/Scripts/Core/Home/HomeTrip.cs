@@ -1,0 +1,170 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+namespace BungeoppangSim.Core
+{
+    /// <summary>
+    /// 장사 끝나고 집에 갔다 오기 (목표를 채운 날, 마지막 날 빼고).
+    /// 1. GoingHome: 골목에 집 문이 생김 → WASD로 걸어가 문을 누름 → 화면이 어두워졌다가 집 안
+    /// 2. DayResult: 집 안에서 하루 결과 + 업그레이드 (화면은 ScreenView, DayManager.ArriveHome으로 넘어감)
+    /// 3. AtHome: 집 안을 걸어 다님 → 이불을 누름 → 자고 다음 날 (DayManager.StartNextDay)
+    /// 집 안 방(room)은 집에 있을 때만 켜짐. 문·방 모델은 HomeBuilder가 만들고, 여기는 순서만 맡음.
+    /// 화면 어둡게·안내 글자는 UI(HomeView)가 Fade·FadeText·Target을 읽어서 그림.
+    /// </summary>
+    public class HomeTrip : MonoBehaviour
+    {
+        [SerializeField] private HomeSettings settings;
+        [SerializeField] private DayManager dayManager;
+        [SerializeField] private InteractionController input;
+        [SerializeField] private FirstPersonCamera look;
+        [Tooltip("장사가 끝나면 나타나는 문 (문·문등)")]
+        [SerializeField] private GameObject doorRoot;
+        [SerializeField] private ClickSpot door;
+        [Tooltip("집 안 방 전체 (집에 있을 때만 켜짐). 이 위치가 방 바닥 가운데")]
+        [SerializeField] private GameObject room;
+        [SerializeField] private ClickSpot bed;
+        [Tooltip("땅 높이 (월드 Y)")]
+        [SerializeField] private float groundY = -1f;
+
+        private bool changing; // 문을 열고 들어가는 중 / 자는 중
+
+        public HomeSettings Settings => settings;
+        /// <summary>집에 가는 길이거나 집에서 쉬는 중 (WASD로 자유롭게 걷는 때)</summary>
+        public bool IsWalking => dayManager != null && (dayManager.Phase == GamePhase.GoingHome || dayManager.Phase == GamePhase.AtHome);
+        /// <summary>집 안에 있음 (결과 화면 포함)</summary>
+        public bool IsInside { get; private set; }
+        /// <summary>지금 가서 누를 곳 (집 문 / 이불). 없으면 null</summary>
+        public ClickSpot Target => changing || !IsWalking ? null : dayManager.Phase == GamePhase.GoingHome ? door : bed;
+        /// <summary>화면 어두운 정도 (0 = 그대로, 1 = 깜깜)</summary>
+        public float Fade { get; private set; }
+        /// <summary>깜깜할 때 가운데 글자 (없으면 빈 글자)</summary>
+        public string FadeText { get; private set; } = "";
+
+        /// <summary>집에 들어옴 (화면이 깜깜할 때)</summary>
+        public event Action Entered;
+        /// <summary>이불을 눌러 자기 시작함</summary>
+        public event Action Slept;
+
+        private void Awake()
+        {
+            if (settings == null || dayManager == null || input == null || look == null || doorRoot == null || door == null || room == null || bed == null)
+            {
+                Debug.LogError($"[HomeTrip] {name}: 설정·DayManager·입력·카메라·문·방·이불 중 연결 안 된 것이 있습니다.", this);
+                enabled = false;
+                return;
+            }
+            doorRoot.SetActive(false);
+            room.SetActive(false);
+        }
+
+        private void OnEnable()
+        {
+            if (settings == null || dayManager == null || door == null || bed == null) return;
+            dayManager.HasHome = settings.homeEnabled;
+            dayManager.PhaseChanged += OnPhaseChanged;
+            door.Clicked += OnDoorClicked;
+            bed.Clicked += OnBedClicked;
+        }
+
+        private void OnDisable()
+        {
+            if (dayManager != null)
+            {
+                dayManager.HasHome = false;
+                dayManager.PhaseChanged -= OnPhaseChanged;
+            }
+            if (door != null) door.Clicked -= OnDoorClicked;
+            if (bed != null) bed.Clicked -= OnBedClicked;
+        }
+
+        private void OnPhaseChanged(GamePhase from, GamePhase to)
+        {
+            switch (to)
+            {
+                case GamePhase.GoingHome:
+                    doorRoot.SetActive(true);
+                    door.MaxDistance = settings.clickDistance;
+                    door.Available = true;
+                    look.EnterZone(settings.street, new Vector3(0f, groundY, 0f));
+                    input.SpotsOnly = true;
+                    input.InputEnabled = true;
+                    break;
+                case GamePhase.AtHome:
+                    bed.MaxDistance = settings.clickDistance;
+                    bed.Available = true;
+                    input.SpotsOnly = true;
+                    input.InputEnabled = true;
+                    break;
+                case GamePhase.Open:
+                    BackToStall();
+                    break;
+            }
+        }
+
+        private void OnDoorClicked(ClickSpot spot)
+        {
+            if (!changing && dayManager.Phase == GamePhase.GoingHome) StartCoroutine(EnterHome());
+        }
+
+        private void OnBedClicked(ClickSpot spot)
+        {
+            if (!changing && dayManager.Phase == GamePhase.AtHome) StartCoroutine(Sleep());
+        }
+
+        private IEnumerator EnterHome()
+        {
+            changing = true;
+            door.Available = false;
+            yield return FadeTo(1f);
+
+            IsInside = true;
+            room.SetActive(true);
+            Vector3 origin = room.transform.position;
+            look.EnterZone(settings.room, origin);
+            look.Teleport(origin + new Vector3(settings.enterPosition.x, settings.room.eyeHeight, settings.enterPosition.y),
+                settings.enterLook.x, settings.enterLook.y);
+            Entered?.Invoke();
+            yield return FadeTo(0f);
+
+            yield return new WaitForSeconds(settings.resultDelay);
+            input.InputEnabled = false; // 결과 화면: 커서 보이기
+            changing = false;
+            dayManager.ArriveHome();
+        }
+
+        private IEnumerator Sleep()
+        {
+            changing = true;
+            bed.Available = false;
+            FadeText = settings.sleepText;
+            Slept?.Invoke();
+            yield return FadeTo(1f);
+            yield return new WaitForSeconds(settings.sleepSeconds);
+            FadeText = "";
+            dayManager.StartNextDay(); // → Open → BackToStall
+            yield return FadeTo(0f);
+            changing = false;
+        }
+
+        /// <summary>가판대로: 문·방을 끄고 카메라를 처음 자리로</summary>
+        private void BackToStall()
+        {
+            IsInside = false;
+            doorRoot.SetActive(false);
+            room.SetActive(false);
+            input.SpotsOnly = false;
+            look.LeaveZone();
+        }
+
+        private IEnumerator FadeTo(float target)
+        {
+            float speed = 1f / Mathf.Max(0.01f, settings.fadeSeconds);
+            while (!Mathf.Approximately(Fade, target))
+            {
+                Fade = Mathf.MoveTowards(Fade, target, speed * Time.deltaTime);
+                yield return null;
+            }
+        }
+    }
+}

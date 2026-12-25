@@ -7,9 +7,9 @@ namespace BungeoppangSim.Core
     /// <summary>
     /// 영업 시간이 아닐 때 화면 (GameUI가 만들고 매 프레임 Tick). 게임 단계(DayManager.Phase)를 보고 바꿈.
     /// - 시작 전: 타이틀 (게임 이름, 하는 법, 장사 시작 → StartNextDay / 시연 모드 → StartDemo). 꾸미기는 TitleScreen
-    /// - 하루 결과: 매출·목표·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 날 버튼
+    /// - 하루 결과 (집이 있으면 집 안에서): 매출·목표·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 버튼
     /// - 클리어 / 폐업: 엔딩 (처음부터 → RestartGame)
-    /// - 장사 중 일시정지(GamePause.IsPaused): 계속하기 / 처음부터 다시
+    /// - 장사 중·집에 가는 길·집 안 일시정지(GamePause.IsPaused): 계속하기 / 처음부터 다시
     /// </summary>
     internal class ScreenView
     {
@@ -133,7 +133,7 @@ namespace BungeoppangSim.Core
             }
             else
             {
-                ButtonRow(("다음 날", s.accent, () => ui.DayManager.StartNextDay()));
+                ButtonRow((ui.DayManager.HasHome ? "확인" : "다음 날", s.accent, () => ui.DayManager.FinishResult()));
             }
         }
 
@@ -178,14 +178,15 @@ namespace BungeoppangSim.Core
                 int sec = Mathf.CeilToInt(d.TimeRemaining);
                 time = $"남은 시간 {sec / 60}:{sec % 60:00}";
             }
-            else time = "마감 중";
+            else time = d.Phase == GamePhase.GoingHome ? "집에 가는 길" : d.Phase == GamePhase.AtHome ? "집에서 쉬는 중" : "마감 중";
+            bool inDay = d.Phase == GamePhase.Open || d.Phase == GamePhase.Closing;
             Line($"{d.Day}일차  ·  {time}  ·  매출 {UIKit.Won(d.TodaySales)} / {UIKit.Won(d.TodayTarget)}", 30, s.cardText);
-            Line("굽기·식기·손님 인내심이 모두 멈춰 있어요. Esc를 누르면 이어서 해요", 26, s.cardText * 0.8f);
+            Line(inDay ? "굽기·식기·손님 인내심이 모두 멈춰 있어요. Esc를 누르면 이어서 해요" : "Esc를 누르면 이어서 해요", 26, s.cardText * 0.8f);
             Spacer(10f);
             GamePause pause = ui.Pause;
             ButtonRow(("계속하기", s.accent, () => pause.Resume()),
                       ("처음부터 다시", s.bad, () => pause.RestartGame()));
-            if (ui.Presenter != null && ui.Presenter.Enabled)
+            if (inDay && ui.Presenter != null && ui.Presenter.Enabled)
                 Line("발표자 단축키  F1 오늘 장사 끝내기 · F2 오늘 목표 채우기 · F4 손님 부르기 · F5 까다로운 손님 · F6 특이 주문" +
                      (s.allowMoldDebug ? " · F3 틀 디버그 표시" : ""), 22, s.cardText * 0.7f);
         }
