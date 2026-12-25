@@ -32,7 +32,7 @@ namespace BungeoppangSim.Core.EditorTools
 
         /// <summary>이 스크립트가 관리하는 최상위 오브젝트 이름. 다시 적용하면 이것만 지우고 새로 만듦</summary>
         // "CustomerSeats"는 예전 이름 (도형만 있던 손님 자리). 다시 적용할 때 지우려고 남겨둠
-        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game", "Audio", "Effects", "GameUI", "Home", "Cat", "Helper" };
+        private static readonly string[] ManagedRoots = { "Environment", "Stall", "Customers", "CustomerSeats", "Input", "Game", "Audio", "Effects", "GameUI", "Home", "Cat", "Helper", "NewsPhoto" };
 
         // 가판대 윗면 = y 0
         private const float MoldSpacing = 1.4f;
@@ -79,6 +79,7 @@ namespace BungeoppangSim.Core.EditorTools
             var catSettings = LoadOrCreate<CatSettings>($"{DataFolder}/CatSettings.asset");
             var helperSettings = LoadOrCreate<HelperSettings>($"{DataFolder}/HelperSettings.asset");
             var reviewSettings = LoadOrCreate<ReviewSettings>($"{DataFolder}/ReviewSettings.asset");
+            var newsSettings = LoadOrCreate<NewspaperSettings>($"{DataFolder}/NewspaperSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
@@ -117,10 +118,11 @@ namespace BungeoppangSim.Core.EditorTools
             CatFriend friend = CatBuilder.BuildFriend(catSettings, cat, day, home, cam.transform);
             ReviewBook reviews = ReviewPhoneBuilder.AddBook(reviewSettings, moldSettings, day, spawner, reputation, cat, weather, workshop);
             ReviewPhone phone = ReviewPhoneBuilder.Build(home, reviews, input);
+            NewsReporter news = NewspaperBuilder.Build(newsSettings, moldSettings, stallUpgradeSettings, day, spawner, reputation, combo, friend, cat, helper, workshop, shop, reviews);
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>(), workshop, phone);
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause, home);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, friend, shop, workshop, phone, machine, helper, helperAdvice);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, friend, shop, workshop, phone, news, machine, helper, helperAdvice);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -782,7 +784,7 @@ namespace BungeoppangSim.Core.EditorTools
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
             CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu,
-            Reputation reputation, HomeTrip home, StreetCat cat, CatFriend friend, HomeShop shop, StallWorkshop workshop, ReviewPhone phone, AutoMachine machine, StallHelper helper, HelperAdvice helperAdvice)
+            Reputation reputation, HomeTrip home, StreetCat cat, CatFriend friend, HomeShop shop, StallWorkshop workshop, ReviewPhone phone, NewsReporter news, AutoMachine machine, StallHelper helper, HelperAdvice helperAdvice)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -810,6 +812,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "shop").objectReferenceValue = shop;
             Prop(so, "workshop").objectReferenceValue = workshop;
             Prop(so, "phone").objectReferenceValue = phone;
+            Prop(so, "news").objectReferenceValue = news;
             Prop(so, "machine").objectReferenceValue = machine;
             Prop(so, "helper").objectReferenceValue = helper;
             Prop(so, "helperAdvice").objectReferenceValue = helperAdvice;
