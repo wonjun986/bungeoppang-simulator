@@ -13,9 +13,10 @@ namespace BungeoppangSim.Core.EditorTools
         private static readonly Vector3 Eye = new Vector3(0f, 1.05f, 4.9f);
         private static readonly Vector3 LookAt = new Vector3(0f, 0.66f, 0f);
         private const float FieldOfView = 31f;
+        private static readonly Vector3[] GiftPlaces = { new Vector3(0.12f, 0f, 0.95f), new Vector3(0.62f, 0f, 0.8f), new Vector3(-1.15f, 0f, 0.9f) };
 
         public static NewsReporter Build(NewspaperSettings settings, MoldSettings mold, StallUpgradeSettings workshopSettings, DayManager day, CustomerSpawner spawner,
-            Reputation reputation, FlipCombo combo, CatFriend friend, StreetCat cat, StallHelper helper, StallWorkshop workshop, HomeShop shop, ReviewBook reviews)
+            Reputation reputation, FlipCombo combo, CatFriend friend, StreetCat cat, StallHelper helper, StallWorkshop workshop, HomeShop shop, ReviewBook reviews, Regulars regulars)
         {
             Transform root = GameSceneBuilder.Empty("NewsPhoto", null, Vector3.zero);
             var cam = GameSceneBuilder.Empty("PhotoCamera", root, Eye).gameObject.AddComponent<Camera>();
@@ -33,6 +34,14 @@ namespace BungeoppangSim.Core.EditorTools
             h.Find("Body/Torso/Parts/ArmL").localEulerAngles = new Vector3(0f, 0f, -150f); // 손 흔들기
             Transform c = Copy(cat.transform.Find("Model"), poses, new Vector3(-0.62f, 0f, 0.85f), 1.35f);
             c.Find("Head").localEulerAngles = new Vector3(0f, 0f, 8f);
+            // 단골 선물: 가판대 앞쪽에 나란히 (받은 것만 켬)
+            GameObject[] gifts = RegularBuilder.BuildGifts(poses);
+            for (int i = 0; i < gifts.Length; i++)
+            {
+                gifts[i].transform.localPosition = GiftPlaces[i];
+                gifts[i].transform.localEulerAngles = new Vector3(0f, 180f, 0f);
+                gifts[i].transform.localScale = Vector3.one * 0.62f;
+            }
             poses.gameObject.SetActive(false);
 
             var photographer = root.gameObject.AddComponent<NewsPhotographer>();
@@ -40,6 +49,7 @@ namespace BungeoppangSim.Core.EditorTools
             GameSceneBuilder.Prop(pso, "photoCamera").objectReferenceValue = cam;
             GameSceneBuilder.Prop(pso, "poses").objectReferenceValue = poses.gameObject;
             GameSceneBuilder.Prop(pso, "catPose").objectReferenceValue = c.gameObject;
+            RegularBuilder.SetObjects(GameSceneBuilder.Prop(pso, "giftPoses"), gifts);
             GameSceneBuilder.Prop(pso, "streetCat").objectReferenceValue = cat.GetComponent<StreetCatView>();
             GameSceneBuilder.Prop(pso, "helper").objectReferenceValue = helper;
             SetRenderers(GameSceneBuilder.Prop(pso, "catFur"), c, "Body", "Head/Fur", "Tail/Fur");
@@ -60,6 +70,7 @@ namespace BungeoppangSim.Core.EditorTools
             GameSceneBuilder.Prop(so, "workshopSettings").objectReferenceValue = workshopSettings;
             GameSceneBuilder.Prop(so, "shop").objectReferenceValue = shop;
             GameSceneBuilder.Prop(so, "reviews").objectReferenceValue = reviews;
+            GameSceneBuilder.Prop(so, "regulars").objectReferenceValue = regulars;
             GameSceneBuilder.Prop(so, "photographer").objectReferenceValue = photographer;
             so.ApplyModifiedPropertiesWithoutUndo();
             return reporter;

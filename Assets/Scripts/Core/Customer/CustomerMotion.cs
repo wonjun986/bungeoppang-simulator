@@ -104,6 +104,7 @@ namespace BungeoppangSim.Core
 
         private void Start()
         {
+            if (customer != null && customer.Regular != null) height = customer.Regular.height; // 단골은 늘 같은 키
             // 첫 프레임에 자리에 번쩍 보이지 않게
             if (customer != null && customer.State == CustomerState.Arriving) model.localPosition = ArrivePoint(0f);
             lastPos = model.localPosition;

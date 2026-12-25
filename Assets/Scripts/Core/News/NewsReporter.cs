@@ -19,7 +19,7 @@ namespace BungeoppangSim.Core
 
     /// <summary>
     /// 신문 엔딩: 게임 내내 있었던 일(판 붕어빵, 황금, 탄 것, 콤보, 매출)을 세다가, 클리어하면 그 기록으로 신문을 씀.
-    /// 큰 기사는 평판 별, 작은 기사 3개는 황금 붕어빵 · 고양이 · 그 밖에 가장 눈에 띄는 일, 맨 아래는 마지막 날 손님 후기.
+    /// 큰 기사는 평판 별, 작은 기사 3개는 황금 붕어빵 · 고양이 · 단골 선물, 모자라면 그 밖에 가장 눈에 띄는 일, 맨 아래는 마지막 날 손님 후기.
     /// 마지막 날은 집에 안 들러서 후기를 못 읽으므로 여기서 하나를 보여줌. 글과 기준은 NewspaperSettings
     /// </summary>
     public class NewsReporter : MonoBehaviour
@@ -39,6 +39,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private StallUpgradeSettings workshopSettings;
         [SerializeField] private HomeShop shop;
         [SerializeField] private ReviewBook reviews;
+        [SerializeField] private Regulars regulars;
         [SerializeField] private NewsPhotographer photographer;
 
         private readonly List<Mold> molds = new List<Mold>();
@@ -140,7 +141,7 @@ namespace BungeoppangSim.Core
                 subtitle = string.Format(head.subtitle, days),
                 lead = string.Format(Sold > 0 ? settings.lead : settings.leadNoSales, days, Sold, UIKit.Won(TotalSales)),
                 caption = family ? settings.captionWithCat : settings.caption,
-                photo = photographer != null ? photographer.Shoot(family) : null
+                photo = photographer != null ? photographer.Shoot(family, GotGift) : null
             };
             int customers = reputation.HappyCustomers + reputation.AngryCustomers;
             if (customers > 0)
@@ -149,7 +150,9 @@ namespace BungeoppangSim.Core
             foreach ((NewsTopic topic, object value) in PickStories())
             {
                 NewsStory s = settings.Find(topic);
-                if (s != null) page.stories.Add((string.Format(s.title, value), string.Format(s.body, value)));
+                if (s == null) continue;
+                object[] args = value as object[] ?? new[] { value };
+                page.stories.Add((string.Format(s.title, args), string.Format(s.body, args)));
             }
 
             page.review = PickReview();
@@ -173,6 +176,7 @@ namespace BungeoppangSim.Core
                     : cat.Feeds > 0 ? NewsTopic.CatAlmost : NewsTopic.CatHungry;
                 Add(true, topic, cat.Feeds);
             }
+            if (regulars != null) Add(regulars.GiftCount > 0, NewsTopic.Regulars, new object[] { regulars.GiftCount, regulars.GiftNames });
             // 나머지 자리: 눈에 띄는 일부터
             int machine = workshop != null ? workshop.LevelOf(StallPart.Machine) : 0;
             Add(machine > 0, NewsTopic.Machine, machine > 0 ? workshopSettings.Find(StallPart.Machine).NameAt(machine) : null);
@@ -187,6 +191,8 @@ namespace BungeoppangSim.Core
             Add(true, NewsTopic.Calm);
             return list;
         }
+
+        private bool GotGift(int index) => regulars != null && index < regulars.All.Count && regulars.All[index].GaveGift;
 
         // 마지막 날 후기 하나: 평판이 좋으면 가장 좋은 것, 나쁘면 가장 나쁜 것
         private Review PickReview()

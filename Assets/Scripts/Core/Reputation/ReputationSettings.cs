@@ -42,6 +42,10 @@ namespace BungeoppangSim.Core
         [Tooltip("길고양이에게 붕어빵을 줌")]
         public float catFed = 2f;
 
+        [Header("단골손님")]
+        [Tooltip("마지막 날 단골에게 선물을 받음")]
+        public float regularGift = 3f;
+
         [Header("엔딩 '붕어빵 품질' 칸 점수 (0~1)")]
         public float qualityPerfect = 1f;
         public float qualityOkay = 0.6f;

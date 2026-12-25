@@ -19,7 +19,8 @@ namespace BungeoppangSim.Core
         NoBurnt,    // 하나도 안 태움 ({0} = 구운 개수)
         Decor,      // 집을 꾸밈 ({0} = 가구 수)
         Upgrade,    // 장비를 올림 ({0} = 올린 단계)
-        Calm        // 쓸 기사가 모자랄 때
+        Calm,       // 쓸 기사가 모자랄 때
+        Regulars    // 단골손님이 마지막 날 선물을 줌 ({0} = 단골 수, {1} = 선물 이름)
     }
 
     [Serializable]
@@ -86,7 +87,7 @@ namespace BungeoppangSim.Core
         public string caption = "골목을 지킨 포장마차. 가운데가 조수";
         public string captionWithCat = "골목을 지킨 포장마차. 가운데가 조수, 앞은 새 식구 고양이";
 
-        [Header("작은 기사 (고양이, 황금 붕어빵, 그리고 가장 눈에 띄는 일 하나)")]
+        [Header("작은 기사 (황금 붕어빵, 고양이, 단골 선물, 그리고 가장 눈에 띄는 일 하나)")]
         [Tooltip("탄 붕어빵이 이만큼 있으면 기사")]
         public int burntMany = 8;
         [Tooltip("콤보가 이만큼 이어졌으면 기사")]
@@ -112,6 +113,7 @@ namespace BungeoppangSim.Core
             new NewsStory(NewsTopic.NoBurnt, "탄 붕어빵 ‘0개’ 기록", "{0}개를 굽는 동안 태운 것이 하나도 없었다. 비결을 묻자 사장은 “초록불일 때”라고만 답했다."),
             new NewsStory(NewsTopic.Decor, "사장님 방도 화제", "장사로 번 돈으로 방에 들인 물건이 {0}개. 집들이 문의가 이어지고 있다."),
             new NewsStory(NewsTopic.Upgrade, "포장마차가 달라졌다", "장비를 {0}단계 올린 포장마차가 밤 골목에서 제일 반짝인다."),
+            new NewsStory(NewsTopic.Regulars, "단골 {0}명의 깜짝 선물", "마지막 날, 단골손님이 선물을 들고 찾아왔다. {1}. 사장은 한참 말을 잇지 못했다고 한다."),
             new NewsStory(NewsTopic.Calm, "내일도 붕어빵 먹기 좋은 날", "내일도 춥겠다. 따뜻한 붕어빵 하나면 괜찮겠다는 예보다."),
         };
 

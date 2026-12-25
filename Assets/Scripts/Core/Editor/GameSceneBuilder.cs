@@ -79,6 +79,7 @@ namespace BungeoppangSim.Core.EditorTools
             var catSettings = LoadOrCreate<CatSettings>($"{DataFolder}/CatSettings.asset");
             var helperSettings = LoadOrCreate<HelperSettings>($"{DataFolder}/HelperSettings.asset");
             var reviewSettings = LoadOrCreate<ReviewSettings>($"{DataFolder}/ReviewSettings.asset");
+            var regularSettings = LoadOrCreate<RegularSettings>($"{DataFolder}/RegularSettings.asset");
             var newsSettings = LoadOrCreate<NewspaperSettings>($"{DataFolder}/NewspaperSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
@@ -109,7 +110,8 @@ namespace BungeoppangSim.Core.EditorTools
             NewMenu newMenu = AddNewMenu(day, spawner);
             StreetCat cat = CatBuilder.Build(catSettings, day);
             StallHelper helper = HelperBuilder.Build(helperSettings, day, spawner, dropper, cat, out HelperAdvice helperAdvice);
-            Reputation reputation = AddReputation(reputationSettings, day, spawner, cat);
+            Regulars regulars = RegularBuilder.Build(regularSettings, day, spawner);
+            Reputation reputation = AddReputation(reputationSettings, day, spawner, cat, regulars);
             SoundPlayer sound = BuildAudio(soundSettings, day, upgrades, spawner, moneyBox, dropper, input, rush, combo, weather, newMenu,
                 cam.GetComponent<FirstPersonCamera>());
             BuildEffects(effectSettings, moneyBox, dropper, weather);
@@ -118,11 +120,11 @@ namespace BungeoppangSim.Core.EditorTools
             CatFriend friend = CatBuilder.BuildFriend(catSettings, cat, day, home, cam.transform);
             ReviewBook reviews = ReviewPhoneBuilder.AddBook(reviewSettings, moldSettings, day, spawner, reputation, cat, weather, workshop);
             ReviewPhone phone = ReviewPhoneBuilder.Build(home, reviews, input);
-            NewsReporter news = NewspaperBuilder.Build(newsSettings, moldSettings, stallUpgradeSettings, day, spawner, reputation, combo, friend, cat, helper, workshop, shop, reviews);
+            NewsReporter news = NewspaperBuilder.Build(newsSettings, moldSettings, stallUpgradeSettings, day, spawner, reputation, combo, friend, cat, helper, workshop, shop, reviews, regulars);
             GamePause pause = AddPause(day, cam.GetComponent<FirstPersonCamera>(), workshop, phone);
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause, home);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
-                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, friend, shop, workshop, phone, news, machine, helper, helperAdvice);
+                spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, friend, shop, workshop, phone, news, regulars, machine, helper, helperAdvice);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -572,7 +574,7 @@ namespace BungeoppangSim.Core.EditorTools
             Material coat = L.Mat("Coat", L.Coat), knit = L.Mat("Beanie", L.Beanie), dark = L.Mat("Dark", L.Dark, outline: 0f);
             GameObject body = L.Part("Body", torsoParts, L.CustomerBody, coat);
             GameObject scarf = L.Part("Scarf", torsoParts, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
-            L.Part("Buttons", torsoParts, L.CustomerButtons, dark);
+            GameObject buttons = L.Part("Buttons", torsoParts, L.CustomerButtons, dark);
             var arms = new Transform[2];
             var legs = new Transform[2];
             var sleeves = new GameObject[2];
@@ -675,6 +677,7 @@ namespace BungeoppangSim.Core.EditorTools
             SerializedProperty coatProp = Prop(viewSo, "coatColors");
             coatProp.arraySize = coatTints.Length;
             for (int i = 0; i < coatTints.Length; i++) coatProp.GetArrayElementAtIndex(i).colorValue = coatTints[i];
+            RegularBuilder.AddLooks(viewSo, torsoParts, headParts, shortHair, bangs, scarf, buttons);
             viewSo.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, CustomerPrefabPath);
@@ -784,7 +787,7 @@ namespace BungeoppangSim.Core.EditorTools
         private static void BuildGameUI(GameUISettings settings, DayManager day, UpgradeManager upgrades, MoneyBox moneyBox,
             InteractionController input, FirstPersonCamera look, SoundPlayer sound,
             CustomerSpawner spawner, MoneyDropper dropper, MoldSettings moldSettings, GamePause pause, PresenterKeys presenter, RushHour rush, FlipCombo combo, Weather weather, NewMenu newMenu,
-            Reputation reputation, HomeTrip home, StreetCat cat, CatFriend friend, HomeShop shop, StallWorkshop workshop, ReviewPhone phone, NewsReporter news, AutoMachine machine, StallHelper helper, HelperAdvice helperAdvice)
+            Reputation reputation, HomeTrip home, StreetCat cat, CatFriend friend, HomeShop shop, StallWorkshop workshop, ReviewPhone phone, NewsReporter news, Regulars regulars, AutoMachine machine, StallHelper helper, HelperAdvice helperAdvice)
         {
             Transform root = Empty("GameUI", null, Vector3.zero);
             var ui = root.gameObject.AddComponent<GameUI>();
@@ -813,6 +816,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "workshop").objectReferenceValue = workshop;
             Prop(so, "phone").objectReferenceValue = phone;
             Prop(so, "news").objectReferenceValue = news;
+            Prop(so, "regulars").objectReferenceValue = regulars;
             Prop(so, "machine").objectReferenceValue = machine;
             Prop(so, "helper").objectReferenceValue = helper;
             Prop(so, "helperAdvice").objectReferenceValue = helperAdvice;
@@ -820,7 +824,7 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         /// <summary>평판: 하루 진행(Game)에 붙임</summary>
-        private static Reputation AddReputation(ReputationSettings settings, DayManager day, CustomerSpawner spawner, StreetCat cat)
+        private static Reputation AddReputation(ReputationSettings settings, DayManager day, CustomerSpawner spawner, StreetCat cat, Regulars regulars)
         {
             var reputation = day.gameObject.AddComponent<Reputation>();
             var so = new SerializedObject(reputation);
@@ -828,6 +832,7 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "dayManager").objectReferenceValue = day;
             Prop(so, "spawner").objectReferenceValue = spawner;
             Prop(so, "cat").objectReferenceValue = cat;
+            Prop(so, "regulars").objectReferenceValue = regulars;
             so.ApplyModifiedPropertiesWithoutUndo();
             return reputation;
         }

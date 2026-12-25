@@ -123,6 +123,7 @@ namespace BungeoppangSim.Core
             if (last.uncollectedLost > 0)
                 Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}은 사라졌어요", 26, s.bad);
             ReputationToday();
+            RegularHearts();
             if (ui.Shop != null && ui.Shop.Enabled && ui.DayManager.HasHome)
                 Line($"저금 <b>{UIKit.Won(ui.Shop.Savings)}</b>{SavingsUse()}", 26, s.cardText);
 
@@ -163,18 +164,25 @@ namespace BungeoppangSim.Core
             Spacer(4f);
             Line($"총 매출 <b>{UIKit.Won(totalSales)}</b>", 40, s.cardText);
             Line($"만족한 손님 {totalHappy}명  ·  화나서 간 손님 {totalAngry}명", 28, s.cardText);
-            if (ui.Shop != null && ui.Shop.OwnedCount > 0)
-                Line($"집 꾸미기 {ui.Shop.OwnedCount} / {ui.Shop.Items.Count}  ·  저금 {UIKit.Won(ui.Shop.Savings)}", 28, s.cardText);
-            if (ui.Workshop != null && ui.Workshop.TotalLevel > 0)
-                Line($"포장마차 강화 {ui.Workshop.TotalLevel} / {ui.Workshop.TotalMaxLevel}단계", 28, s.cardText);
-            if (ui.CatFriend != null && ui.CatFriend.IsFriend)
-                Line("길고양이와 가족이 됐어요 ♥", 28, s.cardText);
+            Achievements();
             ReputationRating();
             Spacer(10f);
             if (news.HasPage)
                 ButtonRow(("신문 보기", s.accent, () => scoreShown = false), ("처음부터 다시", s.good, () => ui.DayManager.RestartGame()));
             else
                 ButtonRow(("처음부터 다시", s.accent, () => ui.DayManager.RestartGame()));
+        }
+
+        // 클리어: 그동안 모은 것 (카드가 화면을 넘지 않게 두 개씩 한 줄에)
+        private void Achievements()
+        {
+            var done = new List<string>();
+            if (ui.Shop != null && ui.Shop.OwnedCount > 0) done.Add($"집 꾸미기 {ui.Shop.OwnedCount} / {ui.Shop.Items.Count}");
+            if (ui.Workshop != null && ui.Workshop.TotalLevel > 0) done.Add($"포장마차 강화 {ui.Workshop.TotalLevel} / {ui.Workshop.TotalMaxLevel}단계");
+            if (ui.Regulars != null && ui.Regulars.GiftCount > 0) done.Add($"단골손님 선물 {ui.Regulars.GiftCount} / {ui.Regulars.All.Count}");
+            if (ui.CatFriend != null && ui.CatFriend.IsFriend) done.Add("길고양이와 가족이 됐어요 ♥");
+            for (int i = 0; i < done.Count; i += 2)
+                Line(i + 1 < done.Count ? $"{done[i]}  ·  {done[i + 1]}" : done[i], 28, s.cardText);
         }
 
         private void BuildBankrupt()
@@ -221,6 +229,16 @@ namespace BungeoppangSim.Core
             if (presenter && inDay)
                 Line("발표자 단축키  F1 오늘 장사 끝내기 · F2 오늘 목표 채우기 · F4 손님 부르기 · F5 까다로운 손님 · F6 특이 주문" +
                      (s.allowMoldDebug ? " · F3 틀 디버그 표시" : ""), 22, s.cardText * 0.7f);
+        }
+
+        // 하루 결과: 단골마다 모은 ♥
+        private void RegularHearts()
+        {
+            Regulars r = ui.Regulars;
+            if (r == null || !r.Enabled) return;
+            var parts = new List<string>();
+            foreach (RegularState one in r.All) parts.Add($"{one.Profile.name} {RegularTalkView.Hearts(one, r.HeartsNeeded, s.regular)}");
+            Line($"단골  {string.Join("  ·  ", parts)}", 26, s.cardText);
         }
 
         // ---- 평판 ----

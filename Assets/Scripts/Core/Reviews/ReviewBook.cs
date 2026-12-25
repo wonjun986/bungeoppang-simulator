@@ -145,7 +145,7 @@ namespace BungeoppangSim.Core
             var view = c.GetComponentInChildren<CustomerView>();
             var review = new Review
             {
-                author = c.IsPicky ? Next(settings.pickyAuthors, settings.pickyAuthors) : Next(settings.authors, settings.authors),
+                author = c.Regular != null ? c.Regular.name : c.IsPicky ? Next(settings.pickyAuthors, settings.pickyAuthors) : Next(settings.authors, settings.authors),
                 stars = stars,
                 text = text,
                 reputation = reputationChange,

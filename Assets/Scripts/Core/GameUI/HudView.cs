@@ -255,6 +255,7 @@ namespace BungeoppangSim.Core
         public void ShowBanner(string message, Color color)
         {
             bannerText.text = message;
+            bannerPanel.rectTransform.sizeDelta = new Vector2(1000f, message.Contains("\n") ? 150f : 110f); // 두 줄이면 판도 높게
             bannerPanel.color = new Color(color.r * 0.55f, color.g * 0.55f, color.b * 0.55f, 0.9f);
             bannerTimer = Mathf.Max(0.1f, s.bannerSeconds);
         }

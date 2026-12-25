@@ -13,7 +13,8 @@ namespace BungeoppangSim.Core
         SpecialRequest,
         PickyHappy,
         PickyReject,
-        CatFed
+        CatFed,
+        RegularGift
     }
 
     /// <summary>
@@ -22,6 +23,7 @@ namespace BungeoppangSim.Core
     /// - 붕어빵 품질: 손님에게 줄 때마다 딱 좋음 +, 식음·덜 익음·탐 −
     /// - 특별 손님: 특이 주문대로 줌 +, 진상 손님 만족 +, 진상 손님 거절 −
     /// - 길고양이: 붕어빵을 주면 +
+    /// - 단골손님: 마지막 날 선물을 받으면 +
     /// 하루가 시작될 때 지금 평판으로 그날 손님 등장 간격·팁 배율을 정함 (GameModifiers.ReputationInterval / ReputationTip).
     /// 손님 수는 첫날은 적게, 둘째 날부터 평판에 비례해 늘어남.
     /// 엔딩 별점 항목(손님 만족·붕어빵 품질·특별 손님)은 게임 전체 기록. 수치는 ReputationSettings
@@ -33,6 +35,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private CustomerSpawner spawner;
         [Tooltip("길고양이 (없어도 됨)")]
         [SerializeField] private StreetCat cat;
+        [Tooltip("단골손님 (없어도 됨)")]
+        [SerializeField] private Regulars regulars;
 
         public ReputationSettings Settings => settings;
         /// <summary>지금 평판 (0~100)</summary>
@@ -101,6 +105,7 @@ namespace BungeoppangSim.Core
             spawner.CustomerArrived += OnArrived;
             spawner.CustomerLeft += OnLeft;
             if (cat != null) cat.Fed += OnCatFed;
+            if (regulars != null) regulars.GiftGiven += OnGiftGiven;
         }
 
         private void OnDisable()
@@ -112,6 +117,7 @@ namespace BungeoppangSim.Core
                 spawner.CustomerLeft -= OnLeft;
             }
             if (cat != null) cat.Fed -= OnCatFed;
+            if (regulars != null) regulars.GiftGiven -= OnGiftGiven;
             GameModifiers.ReputationInterval = 1f;
             GameModifiers.ReputationTip = 1f;
         }
@@ -187,6 +193,8 @@ namespace BungeoppangSim.Core
         }
 
         private void OnCatFed(StreetCat c, BungeoppangData data) => Add(settings.catFed, ReputationReason.CatFed);
+
+        private void OnGiftGiven(RegularState s) => Add(settings.regularGift, ReputationReason.RegularGift);
 
         private void Add(float delta, ReputationReason reason, Customer by = null)
         {

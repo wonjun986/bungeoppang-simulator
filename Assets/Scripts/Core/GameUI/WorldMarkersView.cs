@@ -90,8 +90,9 @@ namespace BungeoppangSim.Core
             b.leaveText.rectTransform.Stretch(6f);
             b.leaveText.gameObject.SetActive(false);
 
-            // 진상 손님·특이 주문: 말풍선 위에 이름표, 퇴짜·주문 바꾸기·주문대로 받음 때 떠오르는 글자
-            if (c.IsPicky) AddTag(bg.transform, "까다로운 손님", s.bad);
+            // 단골·진상 손님·특이 주문: 말풍선 위에 이름표, 퇴짜·주문 바꾸기·주문대로 받음 때 떠오르는 글자
+            if (c.Regular != null) AddTag(bg.transform, "단골 " + c.Regular.name, s.regular);
+            else if (c.IsPicky) AddTag(bg.transform, "까다로운 손님", s.bad);
             else if (c.Request != SpecialRequest.None) AddTag(bg.transform, RequestName(c.Request), s.accent);
             c.RequestMet += (cu, data, price) =>
                 AddFloater(cu.transform.position + Vector3.up * 0.45f, $"{RequestPraise(cu.Request)}\n+{UIKit.Won(price)}", s.good, 30);
@@ -222,7 +223,7 @@ namespace BungeoppangSim.Core
                 UpdateBubble(b);
                 Vector3 at = b.customer.State == CustomerState.Leaving ? b.customer.BodyPosition : b.customer.transform.position;
                 Follow(cam, b.root, new Vector3(at.x, b.customer.transform.position.y, at.z) + Vector3.up * BubbleHeight, keepBelowHud: true,
-                    extraTop: b.customer.IsPicky || b.customer.Request != SpecialRequest.None ? TagHeight : 0f);
+                    extraTop: b.customer.Regular != null || b.customer.IsPicky || b.customer.Request != SpecialRequest.None ? TagHeight : 0f);
             }
 
             for (int i = moneyLabels.Count - 1; i >= 0; i--)

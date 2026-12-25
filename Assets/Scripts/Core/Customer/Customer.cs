@@ -22,6 +22,7 @@ namespace BungeoppangSim.Core
     /// 붕어빵을 드래그해서 놓을 수 있게 Collider 필요 (기다리는 동안만 켜짐). 시각 표현은 CustomerView, 움직임은 CustomerMotion.
     /// 이 오브젝트는 늘 자리에 있고, 걸어오고 나가는 것은 몸 모델(Body)만 움직임 → 돈·말풍선 자리 계산은 그대로.
     /// 특이 주문(Request): 바삭하게 / 날개 붙은 걸로. 주문대로 주면 값 × specialBonus, 아니면 보통 값.
+    /// 단골손님(Regular): 이름이 있고, 늘 같은 주문을 하고, 오래 기다려 줌 (Regulars).
     /// 진상 손님(IsPicky): 인내심이 빨리 줄고, 덜 익음·탐·식은 붕어빵은 안 받고, 기다리다 주문 하나를 바꿈. 다 받고 기분 좋게 떠나면 팁 × pickyTipScale.
     /// </summary>
     public class Customer : MonoBehaviour, IBungeoppangReceiver
@@ -35,6 +36,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private Collider dropArea;
 
         private float walkTimer;
+        private float regularPatience = 1f;
 
         public CustomerSettings Settings => settings;
         public CustomerState State { get; private set; } = CustomerState.Waiting;
@@ -47,6 +49,8 @@ namespace BungeoppangSim.Core
         public CustomerResult Result { get; private set; }
         /// <summary>진상 손님</summary>
         public bool IsPicky { get; private set; }
+        /// <summary>단골손님이면 누구인지 (보통 손님은 null)</summary>
+        public RegularProfile Regular { get; private set; }
         /// <summary>특이 주문 (None이면 보통 주문)</summary>
         public SpecialRequest Request { get; private set; }
         /// <summary>마지막으로 붕어빵을 안 받은 까닭 (Rejected 때 읽기)</summary>
@@ -111,6 +115,13 @@ namespace BungeoppangSim.Core
             OrderPlaced?.Invoke(this);
         }
 
+        /// <summary>단골손님으로 만듦 (만든 바로 다음에 부름). patienceScale: 인내심 시간 배율</summary>
+        public void SetRegular(RegularProfile who, float patienceScale)
+        {
+            Regular = who;
+            regularPatience = Mathf.Max(0.1f, patienceScale);
+        }
+
         /// <summary>자리까지 걸어오게 함 (Init 다음에 부름). side: 오는 쪽 (-1 왼쪽, 1 오른쪽). 도착할 때까지 Arriving</summary>
         public void WalkIn(float side)
         {
@@ -144,7 +155,7 @@ namespace BungeoppangSim.Core
             }
             if (State != CustomerState.Waiting || Order == null) return;
 
-            float scale = IsPicky ? settings.pickyPatienceScale : 1f;
+            float scale = IsPicky ? settings.pickyPatienceScale : regularPatience;
             float seconds = Mathf.Max(0.01f, settings.patienceSeconds * GameModifiers.Patience * GameModifiers.StallPatience * scale);
             Patience = Mathf.Max(0f, Patience - Time.deltaTime / seconds);
             if (Patience <= 0f)

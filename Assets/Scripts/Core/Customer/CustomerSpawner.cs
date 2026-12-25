@@ -20,6 +20,7 @@ namespace BungeoppangSim.Core
         private float[] freeAt; // 떠나는 손님이 사라질 때까지 그 자리에 새 손님을 앉히지 않음 (겹쳐 보이지 않게)
         private float timer;
         private bool wasFull; // 자리가 꽉 차서 손님이 못 들어온 적이 있음 (자리가 나면 잠깐 쉬었다가)
+        private readonly Queue<(RegularProfile who, float patience)> regulars = new Queue<(RegularProfile, float)>(); // 올 차례인 단골
         private int day; // 진상 손님이 나오는 날인지 보려고
         /// <summary>오늘 (StartSpawning(day)로 받은 날, 1일차부터)</summary>
         public int CurrentDay => day;
@@ -72,6 +73,13 @@ namespace BungeoppangSim.Core
             IsSpawning = true;
             timer = settings.firstSpawnDelay;
             wasFull = false;
+            regulars.Clear();
+        }
+
+        /// <summary>단골손님을 부름: 다음에 올 손님 한 명 대신 옴 (손님 수는 그대로). 오늘 장사 중에만</summary>
+        public void QueueRegular(RegularProfile who, float patienceScale)
+        {
+            if (who != null && IsSpawning) regulars.Enqueue((who, patienceScale));
         }
 
         public void StopSpawning()
@@ -186,9 +194,18 @@ namespace BungeoppangSim.Core
 
             int seat = free[UnityEngine.Random.Range(0, free.Count)];
             Customer c = Instantiate(customerPrefab, seats[seat].position, seats[seat].rotation, transform);
-            bool isPicky = picky ?? RollPicky();
-            c.Init(Order.CreateRandom(settings.minOrder, settings.maxOrder, SweetPotatoOnMenu, settings.sweetPotatoShare),
-                isPicky, request ?? RollRequest(isPicky));
+            if (picky == null && request == null && regulars.Count > 0)
+            {
+                (RegularProfile who, float patience) = regulars.Dequeue();
+                c.SetRegular(who, patience);
+                c.Init(new Order(who.redBean, who.custard));
+            }
+            else
+            {
+                bool isPicky = picky ?? RollPicky();
+                c.Init(Order.CreateRandom(settings.minOrder, settings.maxOrder, SweetPotatoOnMenu, settings.sweetPotatoShare),
+                    isPicky, request ?? RollRequest(isPicky));
+            }
             c.WalkIn(settings.SideFor(seats[seat].position.x));
             c.Left += OnCustomerLeft;
             occupants[seat] = c;
