@@ -6,7 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 3D 위치에 붙는 표시 (GameUI가 만들고 매 프레임 Tick). 매 프레임 카메라 기준 화면 위치로 옮기고, 카메라 뒤면 숨김.
-    /// - 손님 말풍선 (자리에 도착하면): 주문(팥·슈크림 칸, 받은 건 흐리게) + 인내심 막대. 떠날 때 "고마워요! +금액" / "너무 늦어요…"
+    /// - 손님 말풍선 (자리에 도착하면, 얼굴 옆. 자리는 BubbleLayout): 주문(팥·슈크림 칸, 받은 건 흐리게) + 인내심 막대. 떠날 때 "고마워요! +금액" / "너무 늦어요…"
     /// - 가판대 위 돈: 금액
     /// - 떠오르는 글자 (AddFloater): 뒤집기 콤보 등, 위로 떠오르며 사라짐
     /// </summary>
@@ -15,6 +15,7 @@ namespace BungeoppangSim.Core
         private class Bubble
         {
             public Customer customer;
+            public readonly BubbleLayout.Item place = new BubbleLayout.Item();
             public RectTransform root;
             public GameObject orderPart;
             public readonly List<(Image chip, FillingType filling, int index)> chips = new List<(Image, FillingType, int)>();
@@ -39,24 +40,27 @@ namespace BungeoppangSim.Core
         }
 
         private const float FloaterSeconds = 1.3f;
-        private const float BubbleHeight = 1.25f; // 손님 위치(몸 가운데) 기준 머리 위
         private const float MoneyHeight = 0.42f;
         // 화면 위쪽 HUD(날짜·시간·매출) 높이: 말풍선이 그 밑으로만 오게
-        private const float TopHudMargin = 150f;
+        private const float TopHudMargin = 162f;
         private const float ChipWidth = 78f;
         private const float ChipHeight = 58f;
-        private const float TagHeight = 36f; // 진상 손님·특이 주문 이름표 (말풍선 위로 튀어나옴)
+        internal const float TagHeight = 36f; // 진상 손님·특이 주문 이름표 (말풍선 위로 튀어나옴)
 
         private readonly GameUI ui;
         private readonly GameUISettings s;
         private readonly RectTransform layer;
         private readonly List<Bubble> bubbles = new List<Bubble>();
+        private readonly BubbleLayout bubbleLayout = new BubbleLayout();
+        private readonly List<BubbleLayout.Item> places = new List<BubbleLayout.Item>();
+        private readonly IReadOnlyList<RectTransform> avoid; // 손님 말풍선이 피할 다른 말풍선
         private readonly List<MoneyLabel> moneyLabels = new List<MoneyLabel>();
         private readonly List<Floater> floaters = new List<Floater>();
 
-        public WorldMarkersView(GameUI ui, RectTransform canvas)
+        public WorldMarkersView(GameUI ui, RectTransform canvas, IReadOnlyList<RectTransform> avoid)
         {
             this.ui = ui;
+            this.avoid = avoid;
             s = ui.Settings;
             layer = UIKit.Rect("WorldMarkers", canvas).Stretch();
         }
@@ -68,13 +72,14 @@ namespace BungeoppangSim.Core
             Image bg = UIKit.Panel(layer, "Bubble", s.card);
             b.root = bg.rectTransform;
             b.root.anchorMin = b.root.anchorMax = new Vector2(0.5f, 0.5f);
-            b.root.pivot = new Vector2(0.5f, 0f);
 
-            // 말풍선 꼬리 (45도 돌린 사각형)
+            // 말풍선 꼬리 (45도 돌린 사각형). 얼굴 쪽 옆에 붙음
             Image tail = UIKit.Panel(bg.transform, "Tail", s.card, roundedCorners: false);
             tail.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18f, 18f));
             tail.rectTransform.localEulerAngles = new Vector3(0f, 0f, 45f);
             tail.transform.SetAsFirstSibling();
+            b.place.root = b.root;
+            b.place.tail = tail.rectTransform;
 
             int total = c.Order.TotalRequested;
             float width = Mathf.Max(150f, total * (ChipWidth + 8f) + 26f);
@@ -91,9 +96,9 @@ namespace BungeoppangSim.Core
             b.leaveText.gameObject.SetActive(false);
 
             // 단골·진상 손님·특이 주문: 말풍선 위에 이름표, 퇴짜·주문 바꾸기·주문대로 받음 때 떠오르는 글자
-            if (c.Regular != null) AddTag(bg.transform, "단골 " + c.Regular.name, s.regular);
-            else if (c.IsPicky) AddTag(bg.transform, "까다로운 손님", s.bad);
-            else if (c.Request != SpecialRequest.None) AddTag(bg.transform, RequestName(c.Request), s.accent);
+            if (c.Regular != null) b.place.tag = AddTag(bg.transform, "단골 " + c.Regular.name, s.regular);
+            else if (c.IsPicky) b.place.tag = AddTag(bg.transform, "까다로운 손님", s.bad);
+            else if (c.Request != SpecialRequest.None) b.place.tag = AddTag(bg.transform, RequestName(c.Request), s.accent);
             c.RequestMet += (cu, data, price) =>
                 AddFloater(cu.transform.position + Vector3.up * 0.45f, $"{RequestPraise(cu.Request)}\n+{UIKit.Won(price)}", s.good, 30);
             c.Served += (cu, data, price) =>
@@ -118,11 +123,12 @@ namespace BungeoppangSim.Core
         private static string RequestPraise(SpecialRequest r) => r == SpecialRequest.Crispy ? "바삭해요!" : "날개다!";
 
         // 말풍선 위 이름표
-        private void AddTag(Transform bubble, string text, Color color)
+        private RectTransform AddTag(Transform bubble, string text, Color color)
         {
             Image tag = UIKit.Panel(bubble, "Tag", color);
             tag.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(Mathf.Max(170f, text.Length * 19f + 24f), TagHeight - 4f));
             UIKit.Label(tag.transform, "Text", text, 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
+            return tag.rectTransform;
         }
 
         // 주문 칸: 팥 먼저, 그다음 슈크림
@@ -206,6 +212,7 @@ namespace BungeoppangSim.Core
                 f.group.alpha = k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f;
             }
 
+            places.Clear();
             for (int i = bubbles.Count - 1; i >= 0; i--)
             {
                 Bubble b = bubbles[i];
@@ -221,10 +228,11 @@ namespace BungeoppangSim.Core
                     continue;
                 }
                 UpdateBubble(b);
-                Vector3 at = b.customer.State == CustomerState.Leaving ? b.customer.BodyPosition : b.customer.transform.position;
-                Follow(cam, b.root, new Vector3(at.x, b.customer.transform.position.y, at.z) + Vector3.up * BubbleHeight, keepBelowHud: true,
-                    extraTop: b.customer.Regular != null || b.customer.IsPicky || b.customer.Request != SpecialRequest.None ? TagHeight : 0f);
+                b.place.face = b.customer.FacePosition;
+                b.place.leaving = b.customer.State == CustomerState.Leaving;
+                places.Add(b.place);
             }
+            bubbleLayout.Place(layer, cam, places, avoid, TopHudMargin);
 
             for (int i = moneyLabels.Count - 1; i >= 0; i--)
             {
@@ -319,10 +327,12 @@ namespace BungeoppangSim.Core
         }
 
         // 월드 위치 → 화면 위치. 카메라 뒤면 숨기고, 멀면 조금 작게
-        private void Follow(Camera cam, RectTransform rt, Vector3 world, bool keepBelowHud = false, float extraTop = 0f) =>
-            Follow(layer, cam, rt, world, keepBelowHud, extraTop);
+        private void Follow(Camera cam, RectTransform rt, Vector3 world) => Follow(layer, cam, rt, world);
 
-        internal static void Follow(RectTransform layer, Camera cam, RectTransform rt, Vector3 world, bool keepBelowHud = false, float extraTop = 0f)
+        /// <summary>화면에서 표시 크기: 멀면 조금 작게</summary>
+        internal static float ScaleAt(float distance) => Mathf.Clamp(5.5f / distance, 0.55f, 1.15f);
+
+        internal static void Follow(RectTransform layer, Camera cam, RectTransform rt, Vector3 world, bool keepBelowHud = false)
         {
             if (cam == null) return;
             Vector3 sp = cam.WorldToScreenPoint(world);
@@ -331,10 +341,10 @@ namespace BungeoppangSim.Core
             if (!visible) return;
 
             RectTransformUtility.ScreenPointToLocalPointInRectangle(layer, sp, null, out Vector2 local);
-            float scale = Mathf.Clamp(5.5f / sp.z, 0.55f, 1.15f);
+            float scale = ScaleAt(sp.z);
             if (keepBelowHud)
             {
-                float maxY = layer.rect.height * 0.5f - TopHudMargin - (rt.sizeDelta.y + extraTop) * scale;
+                float maxY = layer.rect.height * 0.5f - TopHudMargin - rt.sizeDelta.y * scale;
                 local.y = Mathf.Min(local.y, maxY);
             }
             rt.anchoredPosition = local;

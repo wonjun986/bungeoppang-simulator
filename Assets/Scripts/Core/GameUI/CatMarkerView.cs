@@ -19,6 +19,9 @@ namespace BungeoppangSim.Core
         private readonly RectTransform talk;
         private readonly Text talkText;
 
+        /// <summary>"야옹~ 배고파요" 말풍선 (손님 말풍선이 피함)</summary>
+        public RectTransform Bubble => bubble;
+
         public CatMarkerView(GameUI ui, RectTransform canvas)
         {
             this.ui = ui;
