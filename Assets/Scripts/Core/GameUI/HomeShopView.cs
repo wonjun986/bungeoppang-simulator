@@ -49,8 +49,11 @@ namespace BungeoppangSim.Core
 
             Image savings = UIKit.Panel(root, "Savings", s.panel);
             savings.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -30f), new Vector2(380f, 116f));
+            UIKit.Icon(savings.transform, "Coin", UIIcons.Get(UIIcon.Coin)).rectTransform
+                .Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(76f, 76f));
             savingsText = UIKit.Label(savings.transform, "Text", "", 38, s.text, TextAnchor.MiddleCenter, FontStyle.Bold);
             savingsText.rectTransform.Stretch(8f);
+            savingsText.rectTransform.offsetMin += new Vector2(84f, 0f);
 
             messagePanel = UIKit.Panel(root, "Message", s.panel);
             messagePanel.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -164f), new Vector2(760f, 70f));

@@ -10,8 +10,12 @@ namespace BungeoppangSim.Core
     public class GameUISettings : ScriptableObject
     {
         [Header("글꼴")]
-        [Tooltip("비워두면 컴퓨터의 한글 글꼴(맑은 고딕 등)을 씀. 다른 글꼴을 쓰려면 .ttf를 넣고 여기 연결")]
+        [Tooltip("비워두면 컴퓨터의 한글 글꼴(맑은 고딕 등)을 씀. 다른 글꼴을 쓰려면 .ttf를 Assets/Data/Fonts에 넣고 여기 연결")]
         public Font font;
+        [Tooltip("원래 굵은 글꼴이면 켬 (주아처럼 굵기가 하나뿐인 글꼴). 굵게를 한 번 더 하지 않아서 글자가 안 뭉개짐")]
+        public bool fontIsHeavy = true;
+        [Tooltip("줄 간격")]
+        [Range(0.8f, 1.5f)] public float fontLineSpacing = 1.02f;
         [Tooltip("화면 기준 해상도 (이 크기 기준으로 글자·패널 크기를 맞춤)")]
         public Vector2 referenceResolution = new Vector2(1920f, 1080f);
 

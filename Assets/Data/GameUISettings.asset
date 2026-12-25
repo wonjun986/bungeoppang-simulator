@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 198be3a9949e31442bed2df76e598529, type: 3}
   m_Name: GameUISettings
   m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.GameUISettings
-  font: {fileID: 0}
+  font: {fileID: 12800000, guid: cee0a418e25ceb241ab55901872f960e, type: 3}
+  fontIsHeavy: 1
+  fontLineSpacing: 1.02
   referenceResolution: {x: 1920, y: 1080}
   gameTitle: "\uBD95\uC5B4\uBE75 \uC2DC\uBBAC\uB808\uC774\uD130"
   gameSubtitle: "\uD3EC\uC7A5\uB9C8\uCC28\uC5D0\uC11C 5\uC77C \uB3D9\uC548 \uBAA9\uD45C \uB9E4\uCD9C\uC744 \uCC44\uC6CC\uC694"
