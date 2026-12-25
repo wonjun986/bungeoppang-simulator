@@ -58,7 +58,7 @@ namespace BungeoppangSim.Core
         private void OnFlipped(Mold m)
         {
             MoldSettings s = m.Settings;
-            if (s == null || !s.comboEnabled) return;
+            if (s == null || !s.comboEnabled || m.LastFlipByMachine) return; // 자동 기계가 뒤집은 것은 콤보에 안 셈
             // 뒤집은 뒤라서, 방금까지 아래였던 면은 지금 위에 있는 면
             float wasDown = m.FrontIsDown ? m.BackDoneness : m.FrontDoneness;
             if (s.GetCookLevel(wasDown) == CookLevel.Perfect)

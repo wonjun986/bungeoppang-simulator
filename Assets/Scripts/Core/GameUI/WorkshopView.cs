@@ -89,6 +89,12 @@ namespace BungeoppangSim.Core
         private void Buy(StallPart part)
         {
             if (ui.Workshop.IsMax(part)) return;
+            if (ui.Workshop.IsLocked(part))
+            {
+                StallPartInfo info = Find(part);
+                SetMessage($"먼저 {Find(info.needs).NameAt(info.needsLevel)}까지 올려 주세요", s.bad);
+                return;
+            }
             ui.Click(() => ui.Workshop.TryUpgrade(part));
         }
 
@@ -103,7 +109,17 @@ namespace BungeoppangSim.Core
             StallPartInfo info = Find(part);
             if (info == null) return;
             SetMessage(w.TotalLevel == w.TotalMaxLevel ? "포장마차 강화 완성! 최고의 포장마차예요"
-                : $"새 장비 {info.NameAt(level)}!  {info.EffectAt(level)}", s.good);
+                : $"새 장비 {info.NameAt(level)}!  {OpenedBy(part, level) ?? info.EffectAt(level)}", s.good);
+        }
+
+        // 이 단계로 새로 열린 것 (황금 틀 → 자동 기계). 없으면 null
+        private string OpenedBy(StallPart part, int level)
+        {
+            foreach (Row r in rows)
+            {
+                if (r.info.needsLevel == level && r.info.needs == part) return $"이제 {r.info.label}도 살 수 있어요";
+            }
+            return null;
         }
 
         public void OnNotEnough(StallPart part, int missing) => SetMessage($"저금이 {UIKit.Won(missing)} 모자라요. 내일 더 벌어서 강화해요", s.bad);
@@ -134,9 +150,16 @@ namespace BungeoppangSim.Core
             foreach (Row r in rows)
             {
                 int level = w.LevelOf(r.info.part);
-                bool max = w.IsMax(r.info.part);
+                bool max = w.IsMax(r.info.part), locked = w.IsLocked(r.info.part);
                 for (int i = 0; i < r.pips.Count; i++) r.pips[i].color = i < level ? s.golden : PipOff;
                 string now = level == 0 ? r.info.NameAt(0) : $"{r.info.NameAt(level)} · {r.info.EffectAt(level)}";
+                if (locked)
+                {
+                    r.effect.text = $"<size=24>아직 잠겨 있어요</size>\n<b>{Find(r.info.needs).NameAt(r.info.needsLevel)}</b>까지 올리면 열려요";
+                    r.price.text = "잠김";
+                    r.button.color = Disabled;
+                    continue;
+                }
                 r.effect.text = max ? Gear(r.info, level) : $"<size=24>지금  {now}</size>\n{Gear(r.info, level + 1)}";
                 r.price.text = max ? "완성" : UIKit.Won(w.PriceOf(r.info.part));
                 r.button.color = max ? s.good : w.MissingFor(r.info.part) == 0 ? s.accent : Disabled;

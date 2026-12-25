@@ -36,6 +36,8 @@ namespace BungeoppangSim.Core
         public event Action<HomeDecor, int> NotEnough;
 
         public int PriceOf(HomeDecor item) => settings.DecorPrice(item.Id, dayManager.IsDemo);
+        /// <summary>시연 모드인지 (값이 다름)</summary>
+        public bool IsDemo => dayManager.IsDemo;
         /// <summary>일반 모드 값을 지금 모드 값으로 (시연 모드는 HomeSettings.demoPriceScale)</summary>
         public int ScalePrice(int price) => settings.ScalePrice(price, dayManager.IsDemo);
         /// <summary>더 필요한 돈. 살 수 있으면 0</summary>

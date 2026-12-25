@@ -17,6 +17,8 @@ namespace BungeoppangSim.Core
 
         private bool frontBurntNotified;
         private bool backBurntNotified;
+        private float machineFlipAt = float.NegativeInfinity;
+        private const float MachineFlipGuard = 0.6f; // 기계와 플레이어가 동시에 뒤집어 도로 원래대로 되는 것 막기
 
         // ---- 상태 getter ----
         public MoldSettings Settings => settings;
@@ -29,6 +31,9 @@ namespace BungeoppangSim.Core
         public float BackDoneness { get; private set; }
         /// <summary>true면 앞면이 불(아래)에 닿아 있음. 처음엔 앞면(아래 반죽 쪽)이 아래</summary>
         public bool FrontIsDown { get; private set; } = true;
+
+        /// <summary>마지막 뒤집기를 자동 기계가 했는지 (콤보에 안 셈)</summary>
+        public bool LastFlipByMachine { get; private set; }
 
         public bool CanPour => !IsPouring &&
             (State == MoldState.Empty || State == MoldState.BatterBottom || State == MoldState.Filled);
@@ -145,10 +150,14 @@ namespace BungeoppangSim.Core
             return Mathf.Min(doneness + fast + (amount - fast) / Mathf.Max(1f, GameModifiers.BakeHold), settings.maxDoneness);
         }
 
-        public bool Flip()
+        /// <summary>뒤집기. byMachine = 자동 기계가 뒤집음. 기계가 막 뒤집은 직후의 플레이어 뒤집기는 무시</summary>
+        public bool Flip(bool byMachine = false)
         {
             if (!enabled || !CanFlip) return false;
+            if (!byMachine && Time.time - machineFlipAt < MachineFlipGuard) return false;
 
+            LastFlipByMachine = byMachine;
+            if (byMachine) machineFlipAt = Time.time;
             FrontIsDown = !FrontIsDown;
             Flipped?.Invoke(this);
             return true;

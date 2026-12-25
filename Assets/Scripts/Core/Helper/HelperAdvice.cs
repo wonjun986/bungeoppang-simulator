@@ -38,6 +38,8 @@ namespace BungeoppangSim.Core
         private readonly Dictionary<Money, float> changeSince = new Dictionary<Money, float>();
         private Warmer warmer;
         private MoldSettings moldSettings;
+        private AutoMachine machine; // 자동 기계 (없을 수 있음)
+        private int machineTold;     // 소개한 기계 단계
         private float checkTimer;
         private float saidAt = -100f;
         private Priority priority; // 지금 하는 말이 급한 정도
@@ -63,6 +65,7 @@ namespace BungeoppangSim.Core
                 return;
             }
             warmer = FindAnyObjectByType<Warmer>();
+            machine = FindAnyObjectByType<AutoMachine>();
             var found = new List<Mold>(FindObjectsByType<Mold>(FindObjectsInactive.Exclude));
             found.Sort((a, b) => a.transform.position.x.CompareTo(b.transform.position.x));
             for (int i = 0; i < found.Count; i++) molds.Add(new MoldWatch { mold = found[i], name = MoldName(i, found.Count) });
@@ -102,6 +105,16 @@ namespace BungeoppangSim.Core
             breads.Clear();
             nextServe = nextStore = Time.time;
             nextBake = Time.time + 4f;
+            if (day == 1) machineTold = 0; // 새 게임
+            if (machine != null && machine.Level > machineTold)
+            {
+                machineTold = machine.Level;
+                string mold = NameOf(machine.Mold);
+                Say(machineTold == 1 ? $"{mold} 반죽은 기계가 부어요!\n속만 골라 넣어 주세요"
+                    : machineTold == 2 ? $"{mold}은 뒤집기도 기계가!\n속 넣고 꺼내 주세요"
+                    : $"{mold}은 기계 담당!\n속만 넣어 주세요", Priority.Info);
+                return;
+            }
             Say(day == 1 ? "제가 옆에서 도울게요!\n돈은 제가 챙길게요" : greeting++ % 2 == 0 ? "오늘도 힘내요!" : "오늘은 더 잘될 거예요!", Priority.Info);
         }
 
@@ -258,7 +271,8 @@ namespace BungeoppangSim.Core
             int undecided = 0; // 반죽만 부어서 속이 아직 없는 틀
             foreach (MoldWatch w in molds)
             {
-                if (w.mold.State == MoldState.Empty) hasEmpty = true;
+                bool machineWaits = machine != null && machine.Mold == w.mold && machine.NeedsFilling; // 속만 넣으면 됨
+                if (w.mold.State == MoldState.Empty || machineWaits) hasEmpty = true;
                 else if (w.mold.Filling == FillingType.None) undecided++;
             }
             if (!hasEmpty) return;
@@ -302,6 +316,15 @@ namespace BungeoppangSim.Core
         }
 
         // ---- 읽기 ----
+        private string NameOf(Mold mold)
+        {
+            foreach (MoldWatch w in molds)
+            {
+                if (w.mold == mold) return w.name;
+            }
+            return "틀";
+        }
+
         private bool IsGood(Bungeoppang b) => moldSettings != null && spawner.Settings.QualityOf(b, moldSettings, SpecialRequest.None) != BreadQuality.Bad;
 
         // 이 붕어빵을 주면 좋은 손님 자리 (가장 급한 손님). 없으면 -1

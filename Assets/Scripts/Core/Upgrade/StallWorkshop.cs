@@ -39,6 +39,12 @@ namespace BungeoppangSim.Core
 
         public int LevelOf(StallPart part) => levels[(int)part];
         public bool IsMax(StallPart part) => LevelOf(part) >= settings.Find(part).MaxLevel;
+        /// <summary>아직 안 열림 (다른 부분을 먼저 올려야 함. 자동 기계는 황금 틀)</summary>
+        public bool IsLocked(StallPart part)
+        {
+            StallPartInfo info = settings.Find(part);
+            return info != null && info.needsLevel > 0 && LevelOf(info.needs) < info.needsLevel;
+        }
 
         /// <summary>지금까지 올린 단계 합계</summary>
         public int TotalLevel
@@ -68,7 +74,7 @@ namespace BungeoppangSim.Core
             {
                 foreach (StallPartInfo p in settings.parts)
                 {
-                    if (!IsMax(p.part) && MissingFor(p.part) == 0) return true;
+                    if (!IsMax(p.part) && !IsLocked(p.part) && MissingFor(p.part) == 0) return true;
                 }
                 return false;
             }
@@ -79,7 +85,9 @@ namespace BungeoppangSim.Core
         {
             StallPartInfo info = settings.Find(part);
             int level = LevelOf(part);
-            return info == null || level >= info.MaxLevel ? 0 : shop.ScalePrice(info.prices[level]);
+            if (info == null || level >= info.MaxLevel) return 0;
+            bool demoPrice = shop.IsDemo && info.demoPrices != null && level < info.demoPrices.Length;
+            return demoPrice ? info.demoPrices[level] : shop.ScalePrice(info.prices[level]);
         }
 
         /// <summary>더 필요한 돈. 올릴 수 있으면 0</summary>
@@ -135,10 +143,10 @@ namespace BungeoppangSim.Core
             OpenChanged?.Invoke(false);
         }
 
-        /// <summary>한 단계 강화. 강화할 수 있는 때가 아니거나, 최고 단계거나, 돈이 모자라면 false</summary>
+        /// <summary>한 단계 강화. 강화할 수 있는 때가 아니거나, 아직 안 열렸거나, 최고 단계거나, 돈이 모자라면 false</summary>
         public bool TryUpgrade(StallPart part)
         {
-            if (!CanOpen || settings.Find(part) == null || IsMax(part)) return false;
+            if (!CanOpen || settings.Find(part) == null || IsMax(part) || IsLocked(part)) return false;
             int price = PriceOf(part);
             if (!shop.TrySpend(price))
             {
@@ -160,6 +168,7 @@ namespace BungeoppangSim.Core
                 case StallPart.Mold: GameModifiers.BakeHold = 1f + amount * 0.01f; break;
                 case StallPart.Heater: GameModifiers.StallPatience = 1f + amount * 0.01f; break;
                 case StallPart.Sign: GameModifiers.StallPrice = 1f + amount * 0.01f; break;
+                case StallPart.Machine: break; // AutoMachine이 단계를 읽어서 움직임
             }
         }
     }

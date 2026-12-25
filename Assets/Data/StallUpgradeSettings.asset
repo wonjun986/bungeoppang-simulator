@@ -22,8 +22,12 @@ MonoBehaviour:
     - "\uC740\uBE5B \uC5F4\uC120 \uBCF4\uC628\uD1B5"
     - "\uD669\uAE08 \uBCF4\uC628\uD1B5"
     effect: "\uBCF4\uC628\uD1B5 \uCE78 +{0}"
+    effects: []
     perLevel: 2
     prices: d0070000a00f0000581b0000i
+    demoPrices: 
+    needs: 0
+    needsLevel: 0
   - part: 1
     label: "\uBD95\uC5B4\uBE75 \uD2C0"
     names:
@@ -32,8 +36,12 @@ MonoBehaviour:
     - "\uC740\uBE5B \uD2C0"
     - "\uD669\uAE08 \uD2C0"
     effect: "\uB531 \uC88B\uC740 \uC2DC\uAC04 +{0}%"
+    effects: []
     perLevel: 20
     prices: b80b00007017000010270000i
+    demoPrices: f4010000e8030000dc050000i
+    needs: 0
+    needsLevel: 0
   - part: 2
     label: "\uC628\uC5F4\uB4F1"
     names:
@@ -42,8 +50,12 @@ MonoBehaviour:
     - "\uB450 \uC904 \uC628\uC5F4\uB4F1"
     - "\uD669\uAE08 \uC628\uC5F4\uB4F1"
     effect: "\uC190\uB2D8 \uC778\uB0B4\uC2EC +{0}%"
+    effects: []
     perLevel: 10
     prices: b80b00007017000010270000i
+    demoPrices: 
+    needs: 0
+    needsLevel: 0
   - part: 3
     label: "\uBD95\uC5B4\uBE75 \uAC04\uD310"
     names:
@@ -52,5 +64,31 @@ MonoBehaviour:
     - "\uB124\uC628 \uAC04\uD310"
     - "\uD669\uAE08 \uAC04\uD310"
     effect: "\uBD95\uC5B4\uBE75 \uAC12 +{0}%"
+    effects: []
     perLevel: 10
     prices: a00f0000401f0000e02e0000i
+    demoPrices: 
+    needs: 0
+    needsLevel: 0
+  - part: 4
+    label: "\uC790\uB3D9 \uAE30\uACC4"
+    names:
+    - 
+    - "\uC790\uB3D9 \uBC18\uC8FD\uAE30"
+    - "\uBC18\uC8FD\xB7\uB4A4\uC9D1\uAE30 \uAE30\uACC4"
+    - "\uC804\uC790\uB3D9 \uAE30\uACC4"
+    effect: 
+    effects:
+    - "\uBC18\uC8FD\uC744 \uC54C\uC544\uC11C \uBD80\uC5B4\uC694"
+    - "\uB4A4\uC9D1\uAE30\uB3C4 \uC54C\uC544\uC11C \uD574\uC694"
+    - "\uAEBC\uB0B4\uC11C \uBCF4\uC628\uD1B5\uC5D0 \uB123\uC5B4\uC694"
+    perLevel: 0
+    prices: 88130000581b000028230000i
+    demoPrices: f4010000bc02000020030000i
+    needs: 1
+    needsLevel: 3
+  machineBottomBatter: 0.5
+  machineTotalBatter: 0.95
+  machineReactDelay: 0.35
+  machineRestartDelay: 0.8
+  machineCarrySeconds: 1.1
