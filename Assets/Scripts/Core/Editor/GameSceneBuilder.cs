@@ -507,21 +507,49 @@ namespace BungeoppangSim.Core.EditorTools
             var customer = root.AddComponent<Customer>();
             var view = root.AddComponent<CustomerView>();
 
-            // 발 y -1 ~ 모자 꼭대기 약 0.93 (Collider 캡슐 안)
-            GameObject body = L.Part("Body", root.transform, L.CustomerBody, L.Mat("Coat", L.Coat));
-            GameObject legs = L.Part("Legs", root.transform, L.CustomerLegs, L.Mat("Pants", L.Pants));
-            L.Part("Shoes", root.transform, L.CustomerShoes, L.Mat("Door", L.Door));
-            L.Part("Head", root.transform, L.CustomerHead, L.Mat("Skin", L.Skin));
-            L.Part("Cheeks", root.transform, L.CustomerCheeks, L.Mat("Cheek", L.Cheek, outline: 0f));
-            GameObject beanie = L.Part("Beanie", root.transform, L.CustomerBeanie, L.Mat("Beanie", L.Beanie));
-            GameObject mittens = L.Part("Mittens", root.transform, L.CustomerMittens, L.Mat("Beanie", L.Beanie));
-            GameObject scarf = L.Part("Scarf", root.transform, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
-            L.Part("Buttons", root.transform, L.CustomerButtons, L.Mat("Dark", L.Dark, outline: 0f));
-            L.Part("Eyes", root.transform, L.CustomerEyes, L.Mat("Dark", L.Dark, outline: 0f));
-            GameObject smile = L.Part("Smile", root.transform, L.CustomerSmile, L.Mat("Dark", L.Dark, outline: 0f));
+            // 발 y -1 ~ 모자 꼭대기 약 0.93 (Collider 캡슐 안). 관절(CustomerMotion이 돌림): 몸통(허리)·머리(목)·팔(어깨)·다리(엉덩이)
+            const float waist = -0.42f, neck = 0.42f, eyeLine = 0.63f;
+            Transform model = Empty("Model", root.transform, Vector3.zero);
+            Transform torso = Empty("Torso", model, new Vector3(0f, waist, 0f));
+            Transform torsoParts = Empty("Parts", torso, new Vector3(0f, -waist, 0f)); // 메시는 손님 가운데 기준
+            Transform head = Empty("Head", torsoParts, new Vector3(0f, neck, 0f));
+            Transform headParts = Empty("Parts", head, new Vector3(0f, -neck, 0f));
+            Transform eyes = Empty("Eyes", headParts, new Vector3(0f, eyeLine, 0f));
+
+            Material coat = L.Mat("Coat", L.Coat), knit = L.Mat("Beanie", L.Beanie), dark = L.Mat("Dark", L.Dark, outline: 0f);
+            GameObject body = L.Part("Body", torsoParts, L.CustomerBody, coat);
+            GameObject scarf = L.Part("Scarf", torsoParts, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
+            L.Part("Buttons", torsoParts, L.CustomerButtons, dark);
+            var arms = new Transform[2];
+            var legs = new Transform[2];
+            var sleeves = new GameObject[2];
+            var mittens = new GameObject[2];
+            var pants = new GameObject[2];
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i == 0 ? -1f : 1f;
+                string lr = i == 0 ? "L" : "R";
+                arms[i] = Empty($"Arm{lr}", torsoParts, new Vector3(side * 0.33f, 0.3f, 0f));
+                arms[i].localEulerAngles = new Vector3(0f, 0f, side * 10f);
+                sleeves[i] = L.Part("Sleeve", arms[i], L.CustomerArm, coat);
+                mittens[i] = L.Part("Mitten", arms[i], L.CustomerMitten, knit);
+                legs[i] = Empty($"Leg{lr}", model, new Vector3(side * 0.12f, -0.4f, 0f));
+                pants[i] = L.Part("Pants", legs[i], L.CustomerLeg, L.Mat("Pants", L.Pants));
+                L.Part("Shoe", legs[i], L.CustomerShoe, L.Mat("Door", L.Door));
+            }
+            // 받은 붕어빵: 손끝에 머리를 위로 해서 듦
+            GameObject bread = L.Part("HeldBread", arms[1], L.Fish, L.Mat("Bungeoppang", L.Baked, 0.3f),
+                new Vector3(0f, -0.7f, -0.05f), new Vector3(0f, 0f, 90f), Vector3.one * 0.36f);
+            bread.SetActive(false);
+
+            L.Part("Face", headParts, L.CustomerHead, L.Mat("Skin", L.Skin));
+            L.Part("Cheeks", headParts, L.CustomerCheeks, L.Mat("Cheek", L.Cheek, outline: 0f));
+            GameObject beanie = L.Part("Beanie", headParts, L.CustomerBeanie, knit);
+            L.Part("Mesh", eyes, L.CustomerEyes, dark, new Vector3(0f, -eyeLine, 0f));
+            GameObject smile = L.Part("Smile", headParts, L.CustomerSmile, dark);
             // 진상 손님만: 뾰로통한 입 + 화남 표시 (CustomerView가 켬)
-            GameObject frown = L.Part("Frown", root.transform, L.CustomerFrown, L.Mat("Dark", L.Dark, outline: 0f));
-            GameObject anger = L.Part("AngerMark", root.transform, L.CustomerAngerMark,
+            GameObject frown = L.Part("Frown", headParts, L.CustomerFrown, dark);
+            GameObject anger = L.Part("AngerMark", headParts, L.CustomerAngerMark,
                 L.Mat("Anger", new Color(0.92f, 0.13f, 0.12f), emissive: true, outline: 0f, emission: 0.5f));
             frown.SetActive(false);
             anger.SetActive(false);
@@ -529,20 +557,38 @@ namespace BungeoppangSim.Core.EditorTools
             var so = new SerializedObject(customer);
             Prop(so, "settings").objectReferenceValue = settings;
             Prop(so, "moldSettings").objectReferenceValue = moldSettings;
+            Prop(so, "body").objectReferenceValue = model;
+            Prop(so, "dropArea").objectReferenceValue = col;
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            var motionSo = new SerializedObject(root.AddComponent<CustomerMotion>());
+            Prop(motionSo, "customer").objectReferenceValue = customer;
+            Prop(motionSo, "model").objectReferenceValue = model;
+            Prop(motionSo, "torso").objectReferenceValue = torso;
+            Prop(motionSo, "head").objectReferenceValue = head;
+            Prop(motionSo, "eyes").objectReferenceValue = eyes;
+            Prop(motionSo, "armL").objectReferenceValue = arms[0];
+            Prop(motionSo, "armR").objectReferenceValue = arms[1];
+            Prop(motionSo, "legL").objectReferenceValue = legs[0];
+            Prop(motionSo, "legR").objectReferenceValue = legs[1];
+            Prop(motionSo, "heldBread").objectReferenceValue = bread.GetComponent<Renderer>();
+            motionSo.ApplyModifiedPropertiesWithoutUndo();
 
             var viewSo = new SerializedObject(view);
             Prop(viewSo, "customer").objectReferenceValue = customer;
             Prop(viewSo, "bodyRenderer").objectReferenceValue = body.GetComponent<Renderer>();
+            SerializedProperty coats = Prop(viewSo, "coatRenderers");
+            coats.arraySize = 2;
+            for (int i = 0; i < 2; i++) coats.GetArrayElementAtIndex(i).objectReferenceValue = sleeves[i].GetComponent<Renderer>();
             Prop(viewSo, "smile").objectReferenceValue = smile;
             Prop(viewSo, "frown").objectReferenceValue = frown;
             Prop(viewSo, "angerMark").objectReferenceValue = anger.transform;
             // 손님마다 모자·장갑 / 목도리 / 바지 색을 무작위로
             SetTints(Prop(viewSo, "randomTints"), new[]
             {
-                (new[] { beanie, mittens }, new[] { L.Beanie, new Color(0.3f, 0.6f, 0.4f), new Color(0.35f, 0.45f, 0.8f), new Color(0.6f, 0.35f, 0.7f), new Color(0.93f, 0.91f, 0.86f) }),
+                (new[] { beanie, mittens[0], mittens[1] }, new[] { L.Beanie, new Color(0.3f, 0.6f, 0.4f), new Color(0.35f, 0.45f, 0.8f), new Color(0.6f, 0.35f, 0.7f), new Color(0.93f, 0.91f, 0.86f) }),
                 (new[] { scarf }, new[] { L.Scarf, new Color(0.95f, 0.95f, 0.92f), new Color(0.95f, 0.55f, 0.65f), new Color(0.5f, 0.8f, 0.85f) }),
-                (new[] { legs }, new[] { L.Pants, new Color(0.38f, 0.28f, 0.22f), new Color(0.35f, 0.36f, 0.38f) }),
+                (pants, new[] { L.Pants, new Color(0.38f, 0.28f, 0.22f), new Color(0.35f, 0.36f, 0.38f) }),
             });
             viewSo.ApplyModifiedPropertiesWithoutUndo();
 

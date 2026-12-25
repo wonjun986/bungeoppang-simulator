@@ -5,9 +5,8 @@ using UnityEngine;
 namespace BungeoppangSim.Core
 {
     /// <summary>
-    /// 손님의 시각 표현. Customer의 getter만 읽음.
+    /// 손님의 시각 표현 (색·표정). Customer의 getter만 읽음. 걷기·몸짓은 CustomerMotion.
     /// - 외투 색이 인내심에 따라 파랑 → 빨강, 떠날 때 다 받았으면 초록, 못 받았으면 빨강
-    /// - 황금 붕어빵을 받으면 깜짝 놀라 폴짝폴짝 뜀
     /// - 진상 손님: 웃는 입 대신 뾰로통한 입, 머리 옆에 화남 표시(두근두근 커졌다 작아짐)
     /// - (선택) orderAnchor·patienceBar를 연결하면 3D 주문 아이콘·인내심 막대도 그림 (예전 임시 표시).
     ///   지금 프리팹은 연결 안 함: 주문 말풍선·인내심은 GameUI(WorldMarkersView)가 화면에 그림 (T19)
@@ -26,6 +25,8 @@ namespace BungeoppangSim.Core
 
         [SerializeField] private Customer customer;
         [SerializeField] private Renderer bodyRenderer;
+        [Tooltip("몸통과 같은 색으로 칠할 것 (소매)")]
+        [SerializeField] private Renderer[] coatRenderers = new Renderer[0];
         [SerializeField] private Transform orderAnchor;
         [SerializeField] private Transform patienceBar;
         [SerializeField] private Renderer patienceBarRenderer;
@@ -43,11 +44,6 @@ namespace BungeoppangSim.Core
         [SerializeField] private Color redBeanColor = new Color(0.35f, 0.12f, 0.1f);
         [SerializeField] private Color custardColor = new Color(1f, 0.88f, 0.45f);
         [SerializeField] private Color sweetPotatoColor = new Color(0.6f, 0.35f, 0.65f);
-
-        [Header("황금 붕어빵을 받았을 때 폴짝")]
-        [SerializeField] private float hopHeight = 0.22f;
-        [SerializeField] private float hopSeconds = 0.9f;
-        [SerializeField] private int hopCount = 3;
 
         [Header("손님마다 다른 색")]
         [SerializeField] private TintGroup[] randomTints;
@@ -69,8 +65,6 @@ namespace BungeoppangSim.Core
         private Vector3 angerBaseScale = Vector3.one;
         private Vector3 angerPivot;
         private MaterialPropertyBlock block;
-        private float hopTime = -1f; // 0 이상이면 뛰는 중
-        private float hopBaseY;
 
         private void Awake()
         {
@@ -85,34 +79,6 @@ namespace BungeoppangSim.Core
             }
             block = new MaterialPropertyBlock();
             ApplyRandomTints();
-            if (customer != null) customer.Served += OnServed;
-        }
-
-        private void OnDestroy()
-        {
-            if (customer != null) customer.Served -= OnServed;
-        }
-
-        private void OnServed(Customer c, BungeoppangData data, int price)
-        {
-            if (!data.golden) return;
-            if (hopTime < 0f) hopBaseY = customer.transform.position.y;
-            hopTime = 0f;
-        }
-
-        private void UpdateHop()
-        {
-            if (hopTime < 0f) return;
-            hopTime += Time.deltaTime;
-            float k = Mathf.Clamp01(hopTime / Mathf.Max(0.01f, hopSeconds));
-            Vector3 p = customer.transform.position;
-            p.y = hopBaseY + hopHeight * Mathf.Abs(Mathf.Sin(k * Mathf.PI * hopCount));
-            if (k >= 1f)
-            {
-                p.y = hopBaseY;
-                hopTime = -1f;
-            }
-            customer.transform.position = p;
         }
 
         private void ApplyRandomTints()
@@ -137,7 +103,6 @@ namespace BungeoppangSim.Core
             UpdateIcons();
             UpdateColors();
             UpdateFace();
-            UpdateHop();
         }
 
         private void UpdateFace()
@@ -202,6 +167,7 @@ namespace BungeoppangSim.Core
                 body = Color.Lerp(angryColor, calmColor, customer.Patience);
 
             if (bodyRenderer != null) SetColor(bodyRenderer, body);
+            foreach (Renderer r in coatRenderers) SetColor(r, body);
 
             if (patienceBar != null)
             {

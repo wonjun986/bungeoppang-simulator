@@ -15,14 +15,22 @@ namespace BungeoppangSim.Core
         public float patienceSeconds = 45f;
 
         [Header("등장")]
-        public float firstSpawnDelay = 1f;
+        public float firstSpawnDelay = 0.3f;
         [Tooltip("다음 손님이 오기까지 걸리는 초 (이 사이에서 무작위). 평판·러시·눈·업그레이드 배율이 곱해짐")]
         public float spawnIntervalMin = 6f;
         public float spawnIntervalMax = 12f;
-        [Tooltip("자리가 꽉 찼다가 한 자리가 났을 때, 새 손님이 오기까지 걸리는 초 (같은 배율이 곱해짐)")]
-        public float seatRefillDelay = 4f;
-        [Tooltip("떠날 때 자리에서 사라지기까지 걸리는 초 (반응 표시용)")]
+        [Tooltip("자리가 꽉 찼다가 한 자리가 났을 때, 새 손님이 출발하기까지 걸리는 초 (같은 배율이 곱해짐). 걸어오는 2~3초가 더해짐")]
+        public float seatRefillDelay = 2f;
+        [Tooltip("떠날 때 자리가 비기까지 걸리는 초 (반응 표시용). 걸어 나가면 그만큼 더 보임")]
         public float leaveDelay = 1.2f;
+
+        [Header("걸어오고 걸어 나가기")]
+        [Tooltip("끄면 자리에 바로 나타나고 바로 사라짐")]
+        public bool walkEnabled = true;
+        [Tooltip("나타나고 사라지는 길 끝 (월드 x, 양쪽 대칭). 정면을 볼 때 화면 밖")]
+        public float walkEdgeX = 8.5f;
+        [Tooltip("걷는 속도 (m/초)")]
+        public float walkSpeed = 3f;
 
         [Header("가격")]
         public int basePrice = 1000;
@@ -76,6 +84,9 @@ namespace BungeoppangSim.Core
         [Range(0f, 1f)] public float specialChance = 0.25f;
         [Tooltip("특이 주문대로 주면 값 배율 (원래 깎이는 것(조금 탐·넘침)도 안 깎음)")]
         public float specialBonus = 1.3f;
+
+        /// <summary>자리에서 걸어오고 나갈 쪽: 옆자리는 가까운 쪽, 가운데는 무작위 (-1 왼쪽, 1 오른쪽)</summary>
+        public float SideFor(float seatX) => Mathf.Abs(seatX) > 0.1f ? Mathf.Sign(seatX) : Random.value < 0.5f ? -1f : 1f;
 
         /// <summary>그날 특이 주문 손님이 나올 수 있는지</summary>
         public bool SpecialAllowedOn(int day) => specialEnabled && day >= specialFromDay;

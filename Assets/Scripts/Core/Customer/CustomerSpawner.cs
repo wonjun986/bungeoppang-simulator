@@ -189,6 +189,7 @@ namespace BungeoppangSim.Core
             bool isPicky = picky ?? RollPicky();
             c.Init(Order.CreateRandom(settings.minOrder, settings.maxOrder, SweetPotatoOnMenu, settings.sweetPotatoShare),
                 isPicky, request ?? RollRequest(isPicky));
+            c.WalkIn(settings.SideFor(seats[seat].position.x));
             c.Left += OnCustomerLeft;
             occupants[seat] = c;
             CustomerArrived?.Invoke(c);
