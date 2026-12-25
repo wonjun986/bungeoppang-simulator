@@ -186,7 +186,10 @@ namespace BungeoppangSim.Core
             GamePause pause = ui.Pause;
             ButtonRow(("계속하기", s.accent, () => pause.Resume()),
                       ("처음부터 다시", s.bad, () => pause.RestartGame()));
-            if (inDay && ui.Presenter != null && ui.Presenter.Enabled)
+            bool presenter = ui.Presenter != null && ui.Presenter.Enabled;
+            if (presenter && d.Phase == GamePhase.GoingHome)
+                Line("발표자 단축키  F7 걷지 않고 바로 집 안으로", 22, s.cardText * 0.7f);
+            if (presenter && inDay)
                 Line("발표자 단축키  F1 오늘 장사 끝내기 · F2 오늘 목표 채우기 · F4 손님 부르기 · F5 까다로운 손님 · F6 특이 주문" +
                      (s.allowMoldDebug ? " · F3 틀 디버그 표시" : ""), 22, s.cardText * 0.7f);
         }

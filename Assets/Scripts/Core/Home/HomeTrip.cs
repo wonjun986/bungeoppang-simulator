@@ -104,7 +104,15 @@ namespace BungeoppangSim.Core
 
         private void OnDoorClicked(ClickSpot spot)
         {
-            if (!changing && dayManager.Phase == GamePhase.GoingHome) StartCoroutine(EnterHome());
+            GoInside();
+        }
+
+        /// <summary>집 안으로 들어감 (문을 눌렀거나 발표자 단축키 F7로 걷기를 건너뜀). 집에 가는 길이 아니거나 이미 들어가는 중이면 false</summary>
+        public bool GoInside()
+        {
+            if (!isActiveAndEnabled || changing || dayManager.Phase != GamePhase.GoingHome) return false;
+            StartCoroutine(EnterHome());
+            return true;
         }
 
         private void OnBedClicked(ClickSpot spot)
