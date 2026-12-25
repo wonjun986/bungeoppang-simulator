@@ -255,8 +255,8 @@ namespace BungeoppangSim.Core
             shine.rectTransform.offsetMin = new Vector2(8f, 0f);
             shine.rectTransform.offsetMax = new Vector2(-8f, -6f);
 
-            Text text = UIKit.Label(face, "Text", $"<b>{label}</b>\n<size=22>{caption}</size>", 42, Color.white).WithShadow(2f);
-            text.lineSpacing = 1f;
+            Text text = UIKit.Label(face, "Text", $"{label}\n<size=22>{caption}</size>", 42, Color.white).WithShadow(2f);
+            text.lineSpacing = 0.92f;
             text.rectTransform.Stretch(6f);
         }
 

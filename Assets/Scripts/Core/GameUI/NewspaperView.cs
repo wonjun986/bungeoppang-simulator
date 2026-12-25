@@ -79,13 +79,12 @@ namespace BungeoppangSim.Core
             float inner = Width - Margin * 2f;
             Write("Issue", s.issue, 22, Margin, 52f, 300f, 34f, TextAnchor.MiddleLeft);
             Write("Price", s.price, 22, Width - Margin - 300f, 52f, 300f, 34f, TextAnchor.MiddleRight);
-            Write("Name", s.paperName, 66, Margin, 14f, inner, 88f, TextAnchor.MiddleCenter, FontStyle.Bold).font = serif;
+            Serif(Write("Name", s.paperName, 66, Margin, 14f, inner, 88f, TextAnchor.MiddleCenter));
             Line(Margin, 110f, inner, 5f);
             Line(Margin, 119f, inner, 2f);
 
             // 큰 기사
-            Text head = Write("Headline", page.headline, 58, Margin, 126f, inner, 88f, TextAnchor.MiddleCenter, FontStyle.Bold);
-            head.font = serif;
+            Text head = Serif(Write("Headline", page.headline, 58, Margin, 126f, inner, 88f, TextAnchor.MiddleCenter));
             head.resizeTextForBestFit = true;
             head.resizeTextMinSize = 36;
             head.resizeTextMaxSize = 58;
@@ -117,15 +116,14 @@ namespace BungeoppangSim.Core
                     Rule(column);
                     Gap(column);
                 }
-                Text title = UIKit.Label(column, "Title", page.stories[i].title, 31, Ink, TextAnchor.UpperLeft, FontStyle.Bold);
-                title.font = serif;
+                Serif(UIKit.Label(column, "Title", page.stories[i].title, 31, Ink, TextAnchor.UpperLeft));
                 UIKit.Label(column, "Body", page.stories[i].body, 24, Ink, TextAnchor.UpperLeft);
             }
 
             // 맨 아래 한마디
             Line(Margin, bottom + 4f, inner, 2f);
             string by = page.review != null ? $"\n— {page.review.author} {UIKit.Stars(page.review.stars, Ink, new Color(Ink.r, Ink.g, Ink.b, 0.35f))}" : "";
-            Text quote = Write("Quote", $"<b>[{page.quoteTitle}]</b>  “{page.quote}”{by}", 23, Margin, bottom + 8f, inner, QuoteHeight, TextAnchor.MiddleCenter);
+            Text quote = Write("Quote", $"{UIKit.Bold($"[{page.quoteTitle}]")}  “{page.quote}”{by}", 23, Margin, bottom + 8f, inner, QuoteHeight, TextAnchor.MiddleCenter);
             quote.resizeTextForBestFit = true;
             quote.resizeTextMinSize = 17;
             quote.resizeTextMaxSize = 23;
@@ -146,9 +144,17 @@ namespace BungeoppangSim.Core
 
         private void Line(float x, float y, float w, float thick) => Block(sheet, "Line", Ink, x, y, w, thick);
 
-        private Text Write(string name, string text, int size, float x, float y, float w, float h, TextAnchor align, FontStyle style = FontStyle.Normal)
+        // 신문 제목: 굵은 명조 (UIKit.Label은 원래 굵은 글꼴이면 굵게를 끄므로 따로 켬)
+        private static Text Serif(Text t)
         {
-            Text t = UIKit.Label(sheet, name, text, size, Ink, align, style);
+            t.font = serif;
+            t.fontStyle = FontStyle.Bold;
+            return t;
+        }
+
+        private Text Write(string name, string text, int size, float x, float y, float w, float h, TextAnchor align)
+        {
+            Text t = UIKit.Label(sheet, name, text, size, Ink, align);
             At(t.rectTransform, x, y, w, h);
             return t;
         }

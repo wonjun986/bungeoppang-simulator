@@ -124,7 +124,7 @@ namespace BungeoppangSim.Core
                 Review r = list[at];
                 c.face.color = r.color;
                 c.initial.text = r.author.Substring(0, 1);
-                c.author.text = $"<b>{r.author}</b>   {UIKit.Stars(r.stars, s.golden, new Color(1f, 1f, 1f, 0.3f))}";
+                c.author.text = $"{UIKit.Bold(r.author)}   {UIKit.Stars(r.stars, s.golden, new Color(1f, 1f, 1f, 0.3f))}";
                 c.text.text = r.text;
                 bool changed = Mathf.Abs(r.reputation) >= 0.05f;
                 c.reputation.text = changed ? $"평판 {r.reputation:+0.0;-0.0}" : "";

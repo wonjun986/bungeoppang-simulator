@@ -27,6 +27,7 @@ namespace BungeoppangSim.Core
         private readonly Text dayText;
         private readonly RectTransform dayPanelRect;
         private readonly Text reputationText;
+        private readonly Image[] stars = new Image[5];
         private float pendingReputation;
         private int shownStars = -1;
         private readonly Text timeText;
@@ -34,7 +35,7 @@ namespace BungeoppangSim.Core
         private readonly Text salesText;
         private readonly Image salesFill;
         private readonly RectTransform salesPanel;
-        private readonly Image toolSwatch;
+        private readonly Image toolIcon;
         private readonly Text toolText;
         private readonly CanvasGroup banner;
         private readonly Image bannerPanel;
@@ -69,9 +70,16 @@ namespace BungeoppangSim.Core
                 new Vector2(250f, hasReputation ? 128f : 96f));
             dayText = UIKit.Label(dayPanel.transform, "Text", "", 40, s.text, TextAnchor.MiddleCenter, FontStyle.Bold);
             dayText.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(238f, 84f));
-            reputationText = UIKit.Label(dayPanel.transform, "Reputation", "", 26, s.text, TextAnchor.MiddleCenter);
-            reputationText.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(238f, 38f));
-            reputationText.gameObject.SetActive(hasReputation);
+            RectTransform reputation = UIKit.Rect("Reputation", dayPanel.transform)
+                .Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(214f, 34f));
+            for (int i = 0; i < stars.Length; i++)
+            {
+                stars[i] = UIKit.Icon(reputation, "Star", UIIcons.Get(UIIcon.Star));
+                stars[i].rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(i * 32f, 0f), new Vector2(32f, 32f));
+            }
+            reputationText = UIKit.Label(reputation, "Value", "", 28, s.text, TextAnchor.MiddleRight);
+            reputationText.rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(54f, 34f));
+            reputation.gameObject.SetActive(hasReputation);
 
             // 가운데 위: 남은 시간
             Image timePanel = UIKit.Panel(r, "Time", s.panel);
@@ -98,20 +106,22 @@ namespace BungeoppangSim.Core
             // 오른쪽 위: 오늘 매출 / 목표
             Image sales = UIKit.Panel(r, "Sales", s.panel);
             salesPanel = sales.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -30f), new Vector2(430f, 120f));
+            UIKit.Icon(sales.transform, "Coin", UIIcons.Get(UIIcon.Coin)).rectTransform
+                .Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -14f), new Vector2(66f, 66f));
             UIKit.Label(sales.transform, "Caption", "오늘 매출 / 목표", 22, s.text * 0.85f, TextAnchor.MiddleLeft)
-                .rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -8f), new Vector2(380f, 30f));
+                .rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(94f, -8f), new Vector2(320f, 30f));
             salesText = UIKit.Label(sales.transform, "Text", "", 36, s.text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            salesText.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -38f), new Vector2(390f, 46f));
+            salesText.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(94f, -38f), new Vector2(326f, 46f));
             salesFill = UIKit.Bar(sales.transform, "Bar", s.barBack, s.accent);
             ((RectTransform)salesFill.transform.parent).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(386f, 12f));
 
             // 왼쪽 아래: 손에 든 도구
             Image toolPanel = UIKit.Panel(r, "Tool", s.panel);
             toolPanel.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(30f, 70f), new Vector2(300f, 72f));
-            toolSwatch = UIKit.Panel(toolPanel.transform, "Swatch", Color.white);
-            toolSwatch.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f, 0f), new Vector2(40f, 40f));
+            toolIcon = UIKit.Icon(toolPanel.transform, "Icon", null);
+            toolIcon.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(56f, 56f));
             toolText = UIKit.Label(toolPanel.transform, "Text", "", 30, s.text, TextAnchor.MiddleLeft, FontStyle.Bold);
-            toolText.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(72f, 0f), new Vector2(220f, 60f));
+            toolText.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(78f, 0f), new Vector2(214f, 60f));
 
             // 아래 가운데: 거스름돈 주는 중
             Image changeBg = UIKit.Panel(r, "Change", s.panel);
@@ -267,11 +277,14 @@ namespace BungeoppangSim.Core
         {
             Reputation rep = ui.Reputation;
             if (rep == null) return;
-            int stars = rep.Stars;
-            reputationText.text = $"{UIKit.Stars(stars, s.accent, new Color(1f, 1f, 1f, 0.3f))}  <b>{Mathf.RoundToInt(rep.Value)}</b>";
-            // 별이 바뀌면 날짜 칸을 살짝 튀게
-            if (shownStars >= 0 && stars != shownStars) dayPanelRect.localScale = Vector3.one * 1.12f;
-            shownStars = stars;
+            reputationText.text = Mathf.RoundToInt(rep.Value).ToString();
+            if (rep.Stars != shownStars)
+            {
+                // 별이 바뀌면 날짜 칸을 살짝 튀게
+                if (shownStars >= 0) dayPanelRect.localScale = Vector3.one * 1.12f;
+                shownStars = rep.Stars;
+                for (int i = 0; i < stars.Length; i++) stars[i].color = i < shownStars ? s.golden : new Color(1f, 1f, 1f, 0.22f);
+            }
 
             int shown = Mathf.RoundToInt(pendingReputation);
             if (shown == 0) return;
@@ -299,15 +312,19 @@ namespace BungeoppangSim.Core
         private void UpdateTool()
         {
             HandTool tool = ui.Input.CurrentTool;
-            switch (tool)
-            {
-                case HandTool.Batter: toolText.text = "반죽"; toolSwatch.color = s.batterColor; break;
-                case HandTool.RedBean: toolText.text = "팥"; toolSwatch.color = s.redBeanColor; break;
-                case HandTool.Custard: toolText.text = "슈크림"; toolSwatch.color = s.custardColor; break;
-                case HandTool.SweetPotato: toolText.text = "고구마"; toolSwatch.color = s.sweetPotatoColor; break;
-                default: toolText.text = "빈손"; toolSwatch.color = new Color(1f, 1f, 1f, 0.25f); break;
-            }
-            if (ui.Input.IsDragging) toolText.text = "붕어빵 들고 있음";
+            FillingType filling = tool.ToFilling();
+            if (ui.Input.IsDragging) ShowTool("붕어빵 들고 있음", TitleArt.Fish());
+            else if (tool == HandTool.Batter) ShowTool("반죽", UIIcons.Get(UIIcon.Batter));
+            else if (filling != FillingType.None) ShowTool(GameUISettings.FillingName(filling), UIIcons.Get(UIIcons.Of(filling)));
+            else ShowTool("빈손", null);
+        }
+
+        // 그림이 없으면(빈손) 옅은 동그라미
+        private void ShowTool(string name, Sprite icon)
+        {
+            toolText.text = name;
+            toolIcon.sprite = icon != null ? icon : TitleArt.Circle();
+            toolIcon.color = icon != null ? Color.white : new Color(1f, 1f, 1f, 0.18f);
         }
 
         private void UpdateBanner(float dt)

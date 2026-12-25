@@ -44,7 +44,7 @@ namespace BungeoppangSim.Core
             overlay = dim.gameObject;
             title = new TitleScreen(ui, dim.transform); // 카드보다 먼저 만들어서 뒤에 그려짐
 
-            Image c = UIKit.Panel(dim.transform, "Card", s.card);
+            Image c = UIKit.Panel(dim.transform, "Card", s.card).AsCard();
             card = c.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 600f));
             UIKit.Column(c.gameObject, 22f, new RectOffset(70, 70, 56, 56));
             var fit = c.gameObject.AddComponent<ContentSizeFitter>();
@@ -118,7 +118,7 @@ namespace BungeoppangSim.Core
             if (last == null) return;
 
             Heading($"{last.day}일차 장사 끝!", 64, s.accent);
-            Line($"매출 <b>{UIKit.Won(last.sales)}</b>  /  목표 {UIKit.Won(last.target)}   <color=#{Hex(s.good)}><b>달성!</b></color>", 36, s.cardText);
+            Line($"매출 <b>{UIKit.Won(last.sales)}</b>  /  목표 {UIKit.Won(last.target)}   <color=#{Hex(s.good)}>{UIKit.Bold("달성!")}</color>", 36, s.cardText);
             Line($"만족한 손님 {last.happyCustomers}명  ·  화나서 간 손님 {last.angryCustomers}명", 28, s.cardText);
             if (last.uncollectedLost > 0)
                 Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}은 사라졌어요", 26, s.bad);
@@ -130,8 +130,8 @@ namespace BungeoppangSim.Core
             int next = last.day + 1;
             bool snowNext = ui.Weather != null && ui.Weather.IsSnowDay(next);
             bool menuNext = ui.NewMenu != null && ui.NewMenu.IsLaunchDay(next);
-            string forecast = (snowNext ? $"   <color=#{Hex(s.snow)}><b>내일은 눈 예보</b></color>" : "") +
-                              (menuNext ? $"   <color=#{Hex(s.sweetPotatoColor)}><b>내일 새 메뉴 고구마 출시</b></color>" : "");
+            string forecast = (snowNext ? $"   <color=#{Hex(s.snow)}>{UIKit.Bold("내일은 눈 예보")}</color>" : "") +
+                              (menuNext ? $"   <color=#{Hex(s.sweetPotatoColor)}>{UIKit.Bold("내일 새 메뉴 고구마 출시")}</color>" : "");
             Line($"다음은 {next}일차  ·  목표 {UIKit.Won(ui.DayManager.TargetFor(next))}{forecast}", 28, s.cardText * 0.8f);
             Spacer(4f);
 
@@ -268,7 +268,7 @@ namespace BungeoppangSim.Core
             if (rep == null) return;
             Spacer(4f);
             Line(UIKit.Stars(rep.Stars, s.accent, s.cardText * 0.25f), 64, s.cardText);
-            Line($"<b>{rep.Title}</b>  <size=26>평판 {Mathf.RoundToInt(rep.Value)}점</size>", 34, s.accent);
+            Line($"{UIKit.Bold(rep.Title)}  <size=26>평판 {Mathf.RoundToInt(rep.Value)}점</size>", 34, s.accent);
             StatRow("손님 만족", rep.Satisfaction01, $"{rep.HappyCustomers}명 만족 · {rep.AngryCustomers}명 화남");
             StatRow("붕어빵 품질", rep.Quality01, $"붕어빵 {rep.BreadsJudged}개");
             StatRow("특별 손님", rep.Special01, $"{rep.SpecialCustomers}명 중 {rep.SpecialSatisfied}명 만족");

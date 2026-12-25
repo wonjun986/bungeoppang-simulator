@@ -139,7 +139,8 @@ namespace BungeoppangSim.Core
             }
 
             molds = FindObjectsByType<Mold>(FindObjectsInactive.Exclude);
-            UIKit.UseFont(settings.font);
+            UIKit.UseFont(settings.font, settings.fontIsHeavy, settings.fontLineSpacing);
+            UIIcons.WarmUp();
             Canvas = BuildCanvas();
             EnsureEventSystem();
             var root = (RectTransform)Canvas.transform;

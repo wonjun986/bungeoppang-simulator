@@ -40,11 +40,13 @@ namespace BungeoppangSim.Core
 
             IReadOnlyList<StallPartInfo> parts = ui.Workshop != null ? ui.Workshop.Parts : new StallPartInfo[0];
             float listHeight = parts.Count * (RowHeight + RowGap);
-            Image card = UIKit.Panel(dim.transform, "Card", s.card);
+            Image card = UIKit.Panel(dim.transform, "Card", s.card).AsCard();
             card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Width, 190f + listHeight + 160f));
 
             Text title = UIKit.Label(card.transform, "Title", "포장마차 강화", 58, s.accent, TextAnchor.MiddleCenter, FontStyle.Bold);
             title.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(900f, 72f));
+            UIKit.Icon(card.transform, "Coin", UIIcons.Get(UIIcon.Coin)).rectTransform
+                .Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-150f, -110f), new Vector2(50f, 50f));
             savingsText = UIKit.Label(card.transform, "Savings", "", 34, s.cardText);
             savingsText.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -112f), new Vector2(900f, 48f));
 
@@ -80,11 +82,11 @@ namespace BungeoppangSim.Core
             ((RectTransform)b.transform).Place(new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-22f, 0f), new Vector2(230f, 76f));
             row.button = (Image)b.targetGraphic;
             row.price = UIKit.Label(b.transform, "Text", "", 32, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            row.price.rectTransform.Stretch(4f);
+            row.price.rectTransform.Lift(4f);
             return row;
         }
 
-        private static string Gear(StallPartInfo info, int level) => $"<b>{info.NameAt(level)}</b>   <size=26>{info.EffectAt(level)}</size>";
+        private static string Gear(StallPartInfo info, int level) => $"{UIKit.Bold(info.NameAt(level))}   <size=26>{info.EffectAt(level)}</size>";
 
         private void Buy(StallPart part)
         {
@@ -155,7 +157,7 @@ namespace BungeoppangSim.Core
                 string now = level == 0 ? r.info.NameAt(0) : $"{r.info.NameAt(level)} · {r.info.EffectAt(level)}";
                 if (locked)
                 {
-                    r.effect.text = $"<size=24>아직 잠겨 있어요</size>\n<b>{Find(r.info.needs).NameAt(r.info.needsLevel)}</b>까지 올리면 열려요";
+                    r.effect.text = $"<size=24>아직 잠겨 있어요</size>\n{UIKit.Bold(Find(r.info.needs).NameAt(r.info.needsLevel))}까지 올리면 열려요";
                     r.price.text = "잠김";
                     r.button.color = Disabled;
                     continue;

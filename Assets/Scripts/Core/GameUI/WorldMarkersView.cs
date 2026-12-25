@@ -12,14 +12,23 @@ namespace BungeoppangSim.Core
     /// </summary>
     internal class WorldMarkersView
     {
+        /// <summary>주문 한 칸: 속 아이콘 + 이름. 받으면 흐려지고 체크 표시</summary>
+        private class Chip
+        {
+            public Image back, icon, check;
+            public Text name;
+            public FillingType filling;
+            public int index;
+        }
+
         private class Bubble
         {
             public Customer customer;
             public readonly BubbleLayout.Item place = new BubbleLayout.Item();
             public RectTransform root;
             public GameObject orderPart;
-            public readonly List<(Image chip, FillingType filling, int index)> chips = new List<(Image, FillingType, int)>();
-            public Image patience;
+            public readonly List<Chip> chips = new List<Chip>();
+            public Image patience, heart;
             public Text leaveText;
             public bool leaveShown;
             public bool chipsDirty; // 진상 손님이 주문을 바꿈 → 칸을 다시 그림
@@ -40,11 +49,11 @@ namespace BungeoppangSim.Core
         }
 
         private const float FloaterSeconds = 1.3f;
-        private const float MoneyHeight = 0.42f;
+        private const float MoneyHeight = 0.2f; // 손님 말풍선 아래를 가리지 않게
         // 화면 위쪽 HUD(날짜·시간·매출) 높이: 말풍선이 그 밑으로만 오게
         private const float TopHudMargin = 162f;
         private const float ChipWidth = 78f;
-        private const float ChipHeight = 58f;
+        private const float ChipHeight = 70f;
         internal const float TagHeight = 36f; // 진상 손님·특이 주문 이름표 (말풍선 위로 튀어나옴)
 
         private readonly GameUI ui;
@@ -88,8 +97,10 @@ namespace BungeoppangSim.Core
             b.orderPart = UIKit.Rect("Order", bg.transform).Stretch().gameObject;
             BuildChips(b);
             b.patience = UIKit.Bar(b.orderPart.transform, "Patience", s.barBack, s.good);
-            ((RectTransform)b.patience.transform.parent).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f),
-                new Vector2(width - 28f, 12f));
+            ((RectTransform)b.patience.transform.parent).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(16f, 13f),
+                new Vector2(width - 60f, 12f));
+            b.heart = UIKit.Icon(b.orderPart.transform, "Heart", UIIcons.Get(UIIcon.Heart));
+            b.heart.rectTransform.Place(new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(12f, 4f), new Vector2(30f, 30f));
 
             b.leaveText = UIKit.Label(bg.transform, "Leave", "", 30, s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold);
             b.leaveText.rectTransform.Stretch(6f);
@@ -134,7 +145,7 @@ namespace BungeoppangSim.Core
         // 주문 칸: 팥 먼저, 그다음 슈크림
         private void BuildChips(Bubble b)
         {
-            foreach (var (chip, _, _) in b.chips) Object.Destroy(chip.gameObject);
+            foreach (Chip old in b.chips) Object.Destroy(old.back.gameObject);
             b.chips.Clear();
             Order order = b.customer.Order;
             int total = order.TotalRequested;
@@ -143,14 +154,18 @@ namespace BungeoppangSim.Core
             {
                 for (int i = 0; i < order.Requested(f); i++, n++)
                 {
-                    bool longName = f != FillingType.RedBean; // 슈크림·고구마는 글자가 길어서 작게
-                    bool darkChip = f != FillingType.Custard;
-                    Image chip = UIKit.Panel(b.orderPart.transform, "Chip", s.FillingColor(f));
+                    var chip = new Chip { filling = f, index = i, back = UIKit.Panel(b.orderPart.transform, "Chip", s.FillingColor(f)) };
                     float x = (n - (total - 1) * 0.5f) * (ChipWidth + 8f);
-                    chip.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, -12f), new Vector2(ChipWidth, ChipHeight));
-                    UIKit.Label(chip.transform, "Text", FillingName(f), longName ? 23 : 30,
-                        darkChip ? Color.white : s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
-                    b.chips.Add((chip, f, i));
+                    chip.back.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, -12f), new Vector2(ChipWidth, ChipHeight));
+                    chip.icon = UIKit.Icon(chip.back.transform, "Icon", UIIcons.Get(UIIcons.Of(f)));
+                    chip.icon.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -2f), new Vector2(46f, 46f));
+                    chip.name = UIKit.Label(chip.back.transform, "Text", FillingName(f), 20,
+                        f != FillingType.Custard ? Color.white : s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    chip.name.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 1f), new Vector2(ChipWidth, 24f));
+                    chip.check = UIKit.Icon(chip.back.transform, "Check", UIIcons.Get(UIIcon.Check));
+                    chip.check.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(52f, 52f));
+                    chip.check.enabled = false;
+                    b.chips.Add(chip);
                 }
             }
         }
@@ -172,9 +187,11 @@ namespace BungeoppangSim.Core
             }
             else
             {
-                rt.sizeDelta = new Vector2(150f, 44f);
+                rt.sizeDelta = new Vector2(160f, 46f);
+                UIKit.Icon(bg.transform, "Coin", UIIcons.Get(UIIcon.Coin)).rectTransform
+                    .Place(new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(5f, 0f), new Vector2(36f, 36f));
                 UIKit.Label(bg.transform, "Text", UIKit.Won(m.Amount), 26, s.text, TextAnchor.MiddleCenter, FontStyle.Bold)
-                    .rectTransform.Stretch(2f);
+                    .rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(112f, 42f));
             }
             moneyLabels.Add(new MoneyLabel { money = m, root = rt });
         }
@@ -311,20 +328,23 @@ namespace BungeoppangSim.Core
                 b.chipsDirty = false;
                 BuildChips(b);
             }
-            foreach ((Image chip, FillingType filling, int index) in b.chips)
+            foreach (Chip chip in b.chips)
             {
-                bool served = index < c.Order.Served(filling);
-                Color col = s.FillingColor(filling);
-                if (served) col.a = 0.22f;
-                chip.color = col;
+                bool served = chip.index < c.Order.Served(chip.filling);
+                chip.back.color = WithAlpha(chip.back.color, served ? 0.22f : 1f);
+                chip.icon.color = WithAlpha(chip.icon.color, served ? 0.3f : 1f);
+                chip.name.color = WithAlpha(chip.name.color, served ? 0.5f : 1f);
+                chip.check.enabled = served;
             }
 
             float p = c.Patience;
             UIKit.SetFill(b.patience, p);
             Color bar = p > 0.5f ? Color.Lerp(s.accent, s.good, (p - 0.5f) * 2f) : Color.Lerp(s.bad, s.accent, p * 2f);
             if (p < 0.25f) bar = Color.Lerp(bar, Color.white, Mathf.PingPong(Time.time * 3f, 0.6f));
-            b.patience.color = bar;
+            b.patience.color = b.heart.color = bar;
         }
+
+        private static Color WithAlpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
 
         // 월드 위치 → 화면 위치. 카메라 뒤면 숨기고, 멀면 조금 작게
         private void Follow(Camera cam, RectTransform rt, Vector3 world) => Follow(layer, cam, rt, world);

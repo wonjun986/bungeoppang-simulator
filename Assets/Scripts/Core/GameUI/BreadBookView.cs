@@ -57,7 +57,7 @@ namespace BungeoppangSim.Core
             IReadOnlyList<BreadEntry> entries = ui.BreadBoard != null ? ui.BreadBoard.Book.Entries : new BreadEntry[0];
             int rows = Mathf.Max(1, (entries.Count + Columns - 1) / Columns);
             var size = new Vector2(Side * 2f + Columns * CellWidth + (Columns - 1) * Gap, CellsTop + rows * CellHeight + (rows - 1) * Gap + Bottom);
-            Image body = UIKit.Panel(dim.transform, "Book", s.card);
+            Image body = UIKit.Panel(dim.transform, "Book", s.card).AsCard();
             body.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
 
             var top = new Vector2(0.5f, 1f);
@@ -134,7 +134,7 @@ namespace BungeoppangSim.Core
             foreach (BreadEntry e in added) names.Add(e.name.Replace(" 붕어빵", ""));
             toastPlate.color = last.plate;
             toastFish.sprite = TitleArt.Fish(last.body);
-            toastText.text = $"<size=22>도감에 추가!  {book.Found} / {book.Total}</size>\n<b>{string.Join(" · ", names)}</b>";
+            toastText.text = $"<size=22>도감에 추가!  {book.Found} / {book.Total}</size>\n{UIKit.Bold(string.Join(" · ", names))}";
             toastTimer = book.Settings.toastSeconds;
         }
 
