@@ -14,8 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.ToonSettings
   shadeThreshold: 0.05
   shadeSoftness: 0.02
-  shadowColor: {r: 0.55, g: 0.5, b: 0.68, a: 1}
-  ambientStrength: 0.6
+  shadowColor: {r: 0.52, g: 0.5, b: 0.74, a: 1}
+  ambientStrength: 0.8
   highlightStrength: 0.35
+  midTone: 0.86
+  occlusionStrength: 2.2
+  occlusionColor: {r: 0.28, g: 0.2, b: 0.36, a: 1}
+  rimColor: {r: 0.7, g: 0.8, b: 1, a: 0.5}
   outlineWidth: 2
-  outlineColor: {r: 0.13, g: 0.08, b: 0.07, a: 1}
+  outlineColor: {r: 0.17, g: 0.1, b: 0.12, a: 1}

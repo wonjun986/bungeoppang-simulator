@@ -6,7 +6,8 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 손님의 시각 표현 (색·표정). Customer의 getter만 읽음. 걷기·몸짓은 CustomerMotion.
-    /// - 외투 색이 인내심에 따라 파랑 → 빨강, 떠날 때 다 받았으면 초록, 못 받았으면 빨강
+    /// - 손님마다 머리 모양·모자와 외투 색을 무작위로 고름
+    /// - 외투 색이 인내심에 따라 원래 색 → 빨강, 떠날 때 다 받았으면 초록, 못 받았으면 빨강
     /// - 진상 손님: 웃는 입 대신 뾰로통한 입, 머리 옆에 화남 표시(두근두근 커졌다 작아짐)
     /// - (선택) orderAnchor·patienceBar를 연결하면 3D 주문 아이콘·인내심 막대도 그림 (예전 임시 표시).
     ///   지금 프리팹은 연결 안 함: 주문 말풍선·인내심은 GameUI(WorldMarkersView)가 화면에 그림 (T19)
@@ -36,6 +37,18 @@ namespace BungeoppangSim.Core
         [SerializeField] private GameObject frown;
         [Tooltip("진상 손님 화남 표시 (기다리는 동안, 화나서 떠날 때)")]
         [SerializeField] private Transform angerMark;
+
+        /// <summary>머리 모양 한 벌 (모자·머리카락). 손님마다 하나를 무작위로 켬</summary>
+        [Serializable]
+        public class Outfit
+        {
+            public GameObject[] parts;
+        }
+
+        [Header("옷차림")]
+        [SerializeField] private Outfit[] outfits = new Outfit[0];
+        [Tooltip("외투 색 (인내심이 가득일 때). 손님마다 하나. 비우면 calmColor")]
+        [SerializeField] private Color[] coatColors = new Color[0];
 
         [Header("색")]
         [SerializeField] private Color calmColor = new Color(0.6f, 0.75f, 0.95f);
@@ -78,7 +91,30 @@ namespace BungeoppangSim.Core
                 angerPivot = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.center : Vector3.zero;
             }
             block = new MaterialPropertyBlock();
+            PickOutfit();
             ApplyRandomTints();
+        }
+
+        private static int lastCoat = -1, lastOutfit = -1;
+
+        private void PickOutfit()
+        {
+            if (coatColors.Length > 0) calmColor = coatColors[lastCoat = PickOther(lastCoat, coatColors.Length)];
+            int pick = outfits.Length > 0 ? lastOutfit = PickOther(lastOutfit, outfits.Length) : -1;
+            for (int i = 0; i < outfits.Length; i++)
+            {
+                if (i == pick) continue;
+                foreach (GameObject part in outfits[i].parts) part.SetActive(false);
+            }
+            if (pick < 0) return;
+            foreach (GameObject part in outfits[pick].parts) part.SetActive(true); // 두 벌에 같이 쓰는 것
+        }
+
+        // 바로 앞 손님과 안 겹치게 고름
+        private static int PickOther(int last, int count)
+        {
+            if (count < 2 || last < 0 || last >= count) return UnityEngine.Random.Range(0, count);
+            return (last + UnityEngine.Random.Range(1, count)) % count;
         }
 
         private void ApplyRandomTints()
@@ -164,7 +200,7 @@ namespace BungeoppangSim.Core
             if (customer.State == CustomerState.Leaving)
                 body = customer.Result != null && (customer.Result.completed || customer.Result.dismissed) ? happyColor : angryColor;
             else
-                body = Color.Lerp(angryColor, calmColor, customer.Patience);
+                body = Color.Lerp(angryColor, calmColor, Mathf.InverseLerp(0f, 0.7f, customer.Patience)); // 넉넉할 때는 제 색
 
             if (bodyRenderer != null) SetColor(bodyRenderer, body);
             foreach (Renderer r in coatRenderers) SetColor(r, body);

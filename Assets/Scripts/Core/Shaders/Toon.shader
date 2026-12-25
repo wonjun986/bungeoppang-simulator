@@ -1,6 +1,9 @@
 // 붕어빵 시뮬레이터 툰 셰이더 (URP)
 // - 2단 명암: 메인 라이트 기준 밝은 면 / 그림자 면 (경계는 _ToonShadeThreshold, _ToonShadeSoftness)
 // - 추가 조명(전구·가로등 같은 점광원)도 같은 2단 명암으로 더함. Forward / Forward+ 둘 다 (T21)
+// - 중간 명암: 빛을 비스듬히 받는 면은 밝은 면보다 살짝 어둡게 (_ToonMidTone, 1이면 없음)
+// - 구석 그림자: 렌더러의 SSAO를 읽어서 물건이 맞닿은 곳을 어둡게 (_ToonOcclusionStrength, 0이면 없음)
+// - 테두리 빛: 옆으로 선 면의 가장자리에 하늘색 빛 (_ToonRimColor.a가 세기). 바닥·책상처럼 누운 면은 빼서 번쩍이지 않게
 // - 외곽선: 메시를 법선 방향으로 부풀려 뒷면만 그리는 방식 (픽셀 단위 두께)
 //   로우폴리 메시는 면마다 법선이 달라 모서리가 갈라지므로, UV3(TEXCOORD3)에 넣어둔 부드러운 법선을 씀
 // - 공통 수치(명암 경계, 그림자 색, 외곽선 두께·색)는 전역 값: ToonLook 컴포넌트가 ToonSettings에서 넣어줌
@@ -35,6 +38,10 @@ Shader "BungeoppangSim/Toon"
         half4 _ToonShadowColor;
         half _ToonAmbientStrength;
         half _ToonHighlightStrength;
+        half _ToonMidTone;
+        half _ToonOcclusionStrength;
+        half4 _ToonOcclusionColor;
+        half4 _ToonRimColor;
         half _ToonOutlineWidth;
         half4 _ToonOutlineColor;
         ENDHLSL
@@ -54,6 +61,7 @@ Shader "BungeoppangSim/Toon"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
@@ -88,6 +96,14 @@ Shader "BungeoppangSim/Toon"
                 return o;
             }
 
+            // 빛을 받는 정도 → 그림자(shadow) / 중간 / 밝음(1)
+            half3 ToonShade(half lit, half soft, half3 shadow)
+            {
+                half band = smoothstep(_ToonShadeThreshold - soft, _ToonShadeThreshold + soft, lit);
+                half full = smoothstep(_ToonShadeThreshold + 0.42h - soft, _ToonShadeThreshold + 0.42h + soft, lit);
+                return lerp(shadow, lerp(_ToonMidTone, 1.0h, full).xxx, band);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -101,7 +117,7 @@ Shader "BungeoppangSim/Toon"
                 half band = smoothstep(_ToonShadeThreshold - soft, _ToonShadeThreshold + soft, lit);
 
                 half3 base = _BaseColor.rgb;
-                half3 direct = light.color * lerp(_ToonShadowColor.rgb, half3(1, 1, 1), band);
+                half3 direct = light.color * ToonShade(lit, soft, _ToonShadowColor.rgb);
                 half3 ambient = SampleSH(n) * _ToonAmbientStrength;
                 half3 color = base * (direct + ambient);
 
@@ -121,11 +137,19 @@ Shader "BungeoppangSim/Toon"
                 LIGHT_LOOP_BEGIN(lightCount)
                     Light al = GetAdditionalLight(lightIndex, input.positionWS, half4(1, 1, 1, 1));
                     half alLit = dot(n, al.direction) * al.shadowAttenuation;
-                    half alBand = smoothstep(_ToonShadeThreshold - soft, _ToonShadeThreshold + soft, alLit);
-                    half3 alShade = lerp(_ToonShadowColor.rgb * 0.35h, half3(1, 1, 1), alBand);
+                    half3 alShade = ToonShade(alLit, soft, _ToonShadowColor.rgb * 0.35h);
                     color += base * al.color * al.distanceAttenuation * alShade;
                 LIGHT_LOOP_END
                 #endif
+
+                // 테두리 빛 (옆으로 선 면만)
+                half edge = 1.0h - saturate(dot(n, v));
+                color += base * _ToonRimColor.rgb * (_ToonRimColor.a * smoothstep(0.55h, 0.8h, edge) * (1.0h - n.y * n.y));
+
+                // 구석 그림자
+                AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(input.positionCS), false);
+                half open = pow(saturate(ao.indirectAmbientOcclusion), max(_ToonOcclusionStrength, 0.001h));
+                color *= lerp(_ToonOcclusionColor.rgb, half3(1, 1, 1), open);
 
                 color += _EmissionColor.rgb;
                 color = MixFog(color, input.fogFactor);
@@ -171,10 +195,11 @@ Shader "BungeoppangSim/Toon"
                 float3 nWS = TransformObjectToWorldNormal(nOS);
                 float2 nCS = mul((float3x3)UNITY_MATRIX_VP, nWS).xy;
                 float len = length(nCS);
-                float width = _ToonOutlineWidth * _OutlineScale;
+                float width = max(_ToonOutlineWidth * _ScreenParams.y / 1080.0, 1.0) * _OutlineScale;
+                if (_ToonOutlineWidth <= 0) width = 0;
                 if (len > 1e-5 && width > 0)
                 {
-                    // 화면에서 width 픽셀만큼 밀어냄 (거리와 무관하게 같은 두께)
+                    // 화면에서 width 픽셀만큼 밀어냄 (거리와 무관하게 같은 두께, 세로 1080 기준이라 창 크기가 달라도 같은 비율)
                     cs.xy += (nCS / len) * width * 2.0 / _ScreenParams.xy * cs.w;
                 }
                 else

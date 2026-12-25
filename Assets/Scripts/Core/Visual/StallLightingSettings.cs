@@ -18,9 +18,9 @@ namespace BungeoppangSim.Core
 
         [Header("환경광 · 하늘")]
         [Tooltip("위(하늘) 쪽 환경광")]
-        public Color ambientSky = new Color(0.22f, 0.25f, 0.42f);
+        public Color ambientSky = new Color(0.25f, 0.3f, 0.52f);
         [Tooltip("옆(지평선) 쪽 환경광")]
-        public Color ambientEquator = new Color(0.17f, 0.16f, 0.24f);
+        public Color ambientEquator = new Color(0.19f, 0.19f, 0.32f);
         [Tooltip("아래(땅) 쪽 환경광")]
         public Color ambientGround = new Color(0.08f, 0.07f, 0.08f);
         [Tooltip("카메라 배경(밤하늘) 색")]
@@ -41,16 +41,16 @@ namespace BungeoppangSim.Core
         [Tooltip("Play 안 할 때 에디터에서 보이는 정도 (0 = 해 질 녘, 1 = 밤)")]
         [Range(0f, 1f)] public float editorPreviewNight = 1f;
         [Tooltip("해 질 녘 햇빛 (메인 라이트)")]
-        public Color duskSunColor = new Color(1f, 0.63f, 0.42f);
+        public Color duskSunColor = new Color(1f, 0.72f, 0.5f);
         [Range(0f, 2f)] public float duskSunIntensity = 0.9f;
         public Vector2 duskSunAngles = new Vector2(16f, -55f);
-        public Color duskAmbientSky = new Color(0.5f, 0.38f, 0.5f);
-        public Color duskAmbientEquator = new Color(0.44f, 0.31f, 0.33f);
-        public Color duskAmbientGround = new Color(0.17f, 0.12f, 0.12f);
-        public Color duskSkyColor = new Color(0.66f, 0.42f, 0.46f);
-        public Color duskFogColor = new Color(0.62f, 0.42f, 0.46f);
+        public Color duskAmbientSky = new Color(0.46f, 0.44f, 0.66f);
+        public Color duskAmbientEquator = new Color(0.38f, 0.33f, 0.46f);
+        public Color duskAmbientGround = new Color(0.18f, 0.14f, 0.17f);
+        public Color duskSkyColor = new Color(0.6f, 0.45f, 0.6f);
+        public Color duskFogColor = new Color(0.55f, 0.43f, 0.57f);
         [Tooltip("해 질 녘 전구·가로등 밝기 배율 (아직 덜 어두워서 약하게)")]
-        [Range(0f, 1f)] public float duskBulbScale = 0.55f;
+        [Range(0f, 1f)] public float duskBulbScale = 0.85f;
         [Range(0f, 1f)] public float duskStreetLampScale = 0.25f;
 
         [Header("포장마차 전구")]

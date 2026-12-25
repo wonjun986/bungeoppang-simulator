@@ -15,8 +15,8 @@ MonoBehaviour:
   moonColor: {r: 0.62, g: 0.68, b: 0.95, a: 1}
   moonIntensity: 0.45
   moonAngles: {x: 55, y: -35}
-  ambientSky: {r: 0.22, g: 0.25, b: 0.42, a: 1}
-  ambientEquator: {r: 0.17, g: 0.16, b: 0.24, a: 1}
+  ambientSky: {r: 0.25, g: 0.3, b: 0.52, a: 1}
+  ambientEquator: {r: 0.19, g: 0.19, b: 0.32, a: 1}
   ambientGround: {r: 0.08, g: 0.07, b: 0.08, a: 1}
   skyColor: {r: 0.07, g: 0.09, b: 0.19, a: 1}
   fog: 1
@@ -27,15 +27,15 @@ MonoBehaviour:
   nightAt: 0.8
   blendSpeed: 0.6
   editorPreviewNight: 1
-  duskSunColor: {r: 1, g: 0.63, b: 0.42, a: 1}
+  duskSunColor: {r: 1, g: 0.72, b: 0.5, a: 1}
   duskSunIntensity: 0.9
   duskSunAngles: {x: 16, y: -55}
-  duskAmbientSky: {r: 0.5, g: 0.38, b: 0.5, a: 1}
-  duskAmbientEquator: {r: 0.44, g: 0.31, b: 0.33, a: 1}
-  duskAmbientGround: {r: 0.17, g: 0.12, b: 0.12, a: 1}
-  duskSkyColor: {r: 0.66, g: 0.42, b: 0.46, a: 1}
-  duskFogColor: {r: 0.62, g: 0.42, b: 0.46, a: 1}
-  duskBulbScale: 0.55
+  duskAmbientSky: {r: 0.46, g: 0.44, b: 0.66, a: 1}
+  duskAmbientEquator: {r: 0.38, g: 0.33, b: 0.46, a: 1}
+  duskAmbientGround: {r: 0.18, g: 0.14, b: 0.17, a: 1}
+  duskSkyColor: {r: 0.6, g: 0.45, b: 0.6, a: 1}
+  duskFogColor: {r: 0.55, g: 0.43, b: 0.57, a: 1}
+  duskBulbScale: 0.85
   duskStreetLampScale: 0.25
   bulbColor: {r: 1, g: 0.76, b: 0.45, a: 1}
   bulbIntensity: 5
