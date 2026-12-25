@@ -24,8 +24,8 @@ MonoBehaviour:
     effect: "\uBCF4\uC628\uD1B5 \uCE78 +{0}"
     effects: []
     perLevel: 2
-    prices: d0070000a00f0000581b0000i
-    demoPrices: 
+    prices: d00700008813000010270000i
+    demoPrices: f4010000e803000008070000i
     needs: 0
     needsLevel: 0
   - part: 1
@@ -38,7 +38,7 @@ MonoBehaviour:
     effect: "\uB531 \uC88B\uC740 \uC2DC\uAC04 +{0}%"
     effects: []
     perLevel: 20
-    prices: b80b00007017000010270000i
+    prices: b80b000010270000a8610000i
     demoPrices: f4010000e8030000dc050000i
     needs: 0
     needsLevel: 0
@@ -52,8 +52,8 @@ MonoBehaviour:
     effect: "\uC190\uB2D8 \uC778\uB0B4\uC2EC +{0}%"
     effects: []
     perLevel: 10
-    prices: b80b00007017000010270000i
-    demoPrices: 
+    prices: b80b000028230000204e0000i
+    demoPrices: 20030000dc050000c4090000i
     needs: 0
     needsLevel: 0
   - part: 3
@@ -66,8 +66,8 @@ MonoBehaviour:
     effect: "\uBD95\uC5B4\uBE75 \uAC12 +{0}%"
     effects: []
     perLevel: 10
-    prices: a00f0000401f0000e02e0000i
-    demoPrices: 
+    prices: a00f0000e02e0000606d0000i
+    demoPrices: e8030000d0070000b80b0000i
     needs: 0
     needsLevel: 0
   - part: 4
@@ -83,7 +83,7 @@ MonoBehaviour:
     - "\uB4A4\uC9D1\uAE30\uB3C4 \uC54C\uC544\uC11C \uD574\uC694"
     - "\uAEBC\uB0B4\uC11C \uBCF4\uC628\uD1B5\uC5D0 \uB123\uC5B4\uC694"
     perLevel: 0
-    prices: 88130000581b000028230000i
+    prices: 983a0000204e0000a8610000i
     demoPrices: f4010000bc02000020030000i
     needs: 1
     needsLevel: 3

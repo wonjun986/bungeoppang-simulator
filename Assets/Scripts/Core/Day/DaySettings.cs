@@ -14,7 +14,7 @@ namespace BungeoppangSim.Core
 
         [Header("목표 매출 (하루 수 = 배열 길이)")]
         [Tooltip("날마다 목표 매출. 못 채우면 폐업, 마지막 날까지 채우면 클리어")]
-        public int[] dailyTargets = { 6000, 9000, 12000, 15000, 18000 };
+        public int[] dailyTargets = { 6000, 8000, 10000, 12000, 14000 };
 
         [Header("시작")]
         [Tooltip("Play를 누르면 타이틀 없이 1일차를 바로 시작 (테스트용). 끄면 타이틀 화면의 장사 시작 버튼으로 시작")]
