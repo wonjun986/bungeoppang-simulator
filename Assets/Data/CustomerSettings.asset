@@ -30,6 +30,7 @@ MonoBehaviour:
   overflowMultiplier: 0.9
   sweetPotatoShare: 0.34
   sweetPotatoPriceScale: 1.2
+  goldenPriceScale: 3
   tipPatienceThreshold: 0.5
   tipRate: 0.1
   pickyEnabled: 1

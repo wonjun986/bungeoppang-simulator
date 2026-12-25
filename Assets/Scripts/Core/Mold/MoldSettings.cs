@@ -39,6 +39,15 @@ namespace BungeoppangSim.Core
         [Tooltip("한 번에 받는 보너스 최대 (원)")]
         public int comboMaxBonus = 500;
 
+        [Header("황금 붕어빵 (안 넘치고 양면 다 딱 좋을 때 꺼내면 가끔)")]
+        public bool goldenEnabled = true;
+        [Tooltip("황금 붕어빵이 될 확률. 값 배율은 CustomerSettings.goldenPriceScale")]
+        [Range(0f, 1f)] public float goldenChance = 0.15f;
+
+        /// <summary>황금 붕어빵이 될 수 있는 결과인지 (안 넘치고 양면 다 딱 좋음)</summary>
+        public bool CanBeGolden(BungeoppangData d) => goldenEnabled && !d.overflowed &&
+            GetCookLevel(d.frontDoneness) == CookLevel.Perfect && GetCookLevel(d.backDoneness) == CookLevel.Perfect;
+
         public CookLevel GetCookLevel(float doneness)
         {
             if (doneness < cookedMin) return CookLevel.Undercooked;

@@ -178,6 +178,7 @@ namespace BungeoppangSim.Core
                 frontDoneness = FrontDoneness,
                 backDoneness = BackDoneness
             };
+            data.golden = settings.CanBeGolden(data) && UnityEngine.Random.value < settings.goldenChance;
 
             Transform at = spawnPoint != null ? spawnPoint : transform;
             Bungeoppang spawned = Instantiate(bungeoppangPrefab, at.position + Vector3.up * 0.3f, at.rotation);

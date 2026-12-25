@@ -43,6 +43,10 @@ namespace BungeoppangSim.Core
         [Tooltip("고구마 붕어빵 값 배율 (기본가 × 이 값)")]
         public float sweetPotatoPriceScale = 1.2f;
 
+        [Header("황금 붕어빵 (나올 확률은 MoldSettings.goldenChance)")]
+        [Tooltip("황금 붕어빵 값 배율 (보통 값 × 이 값)")]
+        public float goldenPriceScale = 3f;
+
         [Header("팁 (주문을 다 받았을 때만)")]
         [Tooltip("인내심이 이 값 이상 남아 있으면 팁")]
         [Range(0f, 1f)] public float tipPatienceThreshold = 0.5f;
@@ -103,7 +107,7 @@ namespace BungeoppangSim.Core
                 : Mathf.Min(CookMultiplier(mold.GetCookLevel(b.FrontDoneness)), CookMultiplier(mold.GetCookLevel(b.BackDoneness)));
             if (b.IsCold) m *= coldMultiplier;
             if (b.Overflowed && request != SpecialRequest.Winged) m *= overflowMultiplier;
-            return Round(basePrice * m * specialBonus * FillingPriceScale(b.Filling));
+            return Round(basePrice * m * specialBonus * FillingPriceScale(b.Filling) * GoldenScale(b));
         }
 
         /// <summary>그날 진상 손님이 나올 수 있는지</summary>
@@ -141,7 +145,7 @@ namespace BungeoppangSim.Core
             }
         }
 
-        /// <summary>붕어빵 한 개 가격: 기본가 × 굽기(더 나쁜 면) × 식음 × 넘침</summary>
+        /// <summary>붕어빵 한 개 가격: 기본가 × 굽기(더 나쁜 면) × 식음 × 넘침 × 속 × 황금</summary>
         public int PriceFor(Bungeoppang b, MoldSettings mold)
         {
             float m = Mathf.Min(
@@ -149,8 +153,10 @@ namespace BungeoppangSim.Core
                 CookMultiplier(mold.GetCookLevel(b.BackDoneness)));
             if (b.IsCold) m *= coldMultiplier;
             if (b.Overflowed) m *= overflowMultiplier;
-            return Round(basePrice * m * FillingPriceScale(b.Filling));
+            return Round(basePrice * m * FillingPriceScale(b.Filling) * GoldenScale(b));
         }
+
+        private float GoldenScale(Bungeoppang b) => b.IsGolden ? goldenPriceScale : 1f;
 
         /// <summary>속 종류별 값 배율 (고구마 × sweetPotatoPriceScale)</summary>
         public float FillingPriceScale(FillingType f) => f == FillingType.SweetPotato ? sweetPotatoPriceScale : 1f;

@@ -73,6 +73,14 @@ namespace BungeoppangSim.Core
         public Vector2 sparkleLifetime = new Vector2(0.35f, 0.7f);
         public float sparkleSpeed = 1.1f;
 
+        [Header("황금 붕어빵 (돈 반짝임과 같은 모양·색)")]
+        [Tooltip("틀에서 황금 붕어빵이 나온 순간")]
+        public int goldenBurst = 26;
+        [Tooltip("황금 붕어빵 둘레에 초당 반짝임 개수")]
+        [Range(0f, 40f)] public float goldenSparkleRate = 9f;
+        [Tooltip("손님이 황금 붕어빵을 받은 순간")]
+        public int goldenServeBurst = 30;
+
         [Header("눈 (눈 오는 날, SnowFall)")]
         [Tooltip("눈송이 색 (알파 = 진하기)")]
         public Color snowColor = new Color(1f, 1f, 1f, 0.85f);
