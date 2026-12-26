@@ -123,6 +123,7 @@ namespace BungeoppangSim.Core
             if (last.uncollectedLost > 0)
                 Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}은 사라졌어요", 26, s.bad);
             ReputationToday();
+            ChallengeToday();
             RegularHearts();
             if (ui.Shop != null && ui.Shop.Enabled && ui.DayManager.HasHome)
                 Line($"저금 <b>{UIKit.Won(ui.Shop.Savings)}</b>{SavingsUse()}", 26, s.cardText);
@@ -182,6 +183,7 @@ namespace BungeoppangSim.Core
         private void Achievements()
         {
             var done = new List<string>();
+            if (ui.Challenge != null && ui.Challenge.TotalStarCount > 0) done.Add($"오늘의 도전 ★ {ui.Challenge.TotalStars} / {ui.Challenge.TotalStarCount}");
             if (ui.Shop != null && ui.Shop.OwnedCount > 0) done.Add($"집 꾸미기 {ui.Shop.OwnedCount} / {ui.Shop.Items.Count}");
             if (ui.Workshop != null && ui.Workshop.TotalLevel > 0) done.Add($"포장마차 강화 {ui.Workshop.TotalLevel} / {ui.Workshop.TotalMaxLevel}단계");
             if (ui.BreadBoard != null && ui.BreadBoard.Book.Enabled) done.Add($"붕어빵 도감 {ui.BreadBoard.Book.Found} / {ui.BreadBoard.Book.Total}");
@@ -234,6 +236,15 @@ namespace BungeoppangSim.Core
             if (presenter && inDay)
                 Line("발표자 단축키  F1 오늘 장사 끝내기 · F2 오늘 목표 채우기 · F4 손님 부르기 · F5 까다로운 손님 · F6 특이 주문" +
                      (s.allowMoldDebug ? " · F3 틀 디버그 표시" : ""), 22, s.cardText * 0.7f);
+        }
+
+        // 하루 결과: 오늘의 도전에서 받은 별과 저금
+        private void ChallengeToday()
+        {
+            DailyChallenge c = ui.Challenge;
+            if (c == null || c.Today == null) return;
+            string gift = c.EarnedToday > 0 ? $"  ·  저금 +{UIKit.Won(c.EarnedToday)}" : "";
+            Line($"오늘의 도전 {ChallengeView.Stars(c.Stars, c.StarCount, s.accent, s.cardText * 0.3f)}  {c.Today.label}{gift}", 26, s.cardText);
         }
 
         // 하루 결과: 단골마다 모은 ♥

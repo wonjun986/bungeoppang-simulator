@@ -261,13 +261,13 @@ namespace BungeoppangSim.Core
             if (escNotice.activeSelf != released) escNotice.SetActive(released);
         }
 
-        /// <summary>가운데 알림을 잠깐 띄움</summary>
-        public void ShowBanner(string message, Color color)
+        /// <summary>가운데 알림을 잠깐 띄움. seconds를 안 정하면 GameUISettings.bannerSeconds</summary>
+        public void ShowBanner(string message, Color color, float seconds = 0f)
         {
             bannerText.text = message;
-            bannerPanel.rectTransform.sizeDelta = new Vector2(1000f, message.Contains("\n") ? 150f : 110f); // 두 줄이면 판도 높게
+            bannerPanel.rectTransform.sizeDelta = new Vector2(1000f, 110f + 40f * (message.Split('\n').Length - 1)); // 줄이 늘면 판도 높게
             bannerPanel.color = new Color(color.r * 0.55f, color.g * 0.55f, color.b * 0.55f, 0.9f);
-            bannerTimer = Mathf.Max(0.1f, s.bannerSeconds);
+            bannerTimer = Mathf.Max(0.1f, seconds > 0f ? seconds : s.bannerSeconds);
         }
 
         /// <summary>평판이 바뀜 → 같은 프레임에 바뀐 것을 모아서 날짜 칸 아래에 +/− 표시</summary>
