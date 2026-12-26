@@ -27,6 +27,14 @@ namespace BungeoppangSim.Core
         [Tooltip("이 입력이 꺼져 있으면 커서를 보여주고 회전하지 않음")]
         [SerializeField] private InteractionController input;
 
+        private const string LookSpeedKey = "Bungeoppang.LookSpeed";
+
+        public CameraSettings Settings => settings;
+        /// <summary>플레이어가 고른 마우스 빠르기 배율 (1 = CameraSettings.sensitivity 그대로). 이 컴퓨터에 저장돼서 다시 켜도 그대로</summary>
+        public float LookSpeed { get; private set; } = 1f;
+        /// <summary>마우스 빠르기가 바뀜 (새 배율)</summary>
+        public event Action<float> LookSpeedChanged;
+
         /// <summary>false면 회전하지 않고 커서를 보여줌 (UI에서 직접 끌 때)</summary>
         public bool RotationEnabled { get; set; } = true;
         /// <summary>false면 Esc로 커서를 풀지 않음 (GamePause가 Esc를 일시정지로 씀)</summary>
@@ -80,6 +88,18 @@ namespace BungeoppangSim.Core
             if (pitch > 180f) pitch -= 360f;
             Pitch = targetPitch = pitch;
             Yaw = targetYaw = 0f;
+            if (settings != null) LookSpeed = settings.ClampLookSpeed(PlayerPrefs.GetFloat(LookSpeedKey, 1f));
+        }
+
+        /// <summary>마우스 빠르기 바꾸기 (배율, CameraSettings.lookSpeedRange 안에서)</summary>
+        public void SetLookSpeed(float speed)
+        {
+            if (settings == null) return;
+            speed = settings.ClampLookSpeed(speed);
+            if (Mathf.Approximately(speed, LookSpeed)) return;
+            LookSpeed = speed;
+            PlayerPrefs.SetFloat(LookSpeedKey, speed);
+            LookSpeedChanged?.Invoke(speed);
         }
 
         private void OnDisable()
@@ -151,8 +171,9 @@ namespace BungeoppangSim.Core
         /// <summary>마우스가 움직인 만큼 고개를 돌림 (픽셀). 좌우는 제한 없음</summary>
         private void Turn(Vector2 mouseMove)
         {
-            targetYaw += mouseMove.x * settings.sensitivity;
-            targetPitch = Mathf.Clamp(targetPitch - mouseMove.y * settings.sensitivity,
+            mouseMove *= settings.sensitivity * LookSpeed;
+            targetYaw += mouseMove.x;
+            targetPitch = Mathf.Clamp(targetPitch - mouseMove.y,
                 zone != null ? zone.minPitch : settings.minPitch, zone != null ? zone.maxPitch : settings.maxPitch);
         }
 

@@ -16,6 +16,7 @@ MonoBehaviour:
   startPitch: 30
   fieldOfView: 60
   sensitivity: 0.12
+  lookSpeedRange: {x: 0.3, y: 3}
   minPitch: -60
   maxPitch: 75
   smoothing: 80

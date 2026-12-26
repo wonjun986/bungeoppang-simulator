@@ -10,7 +10,7 @@ namespace BungeoppangSim.Core
     /// - 하루 결과 (집이 있으면 집 안에서): 매출·목표·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 버튼
     /// - 클리어: 신문 (NewspaperView) → "가게 성적 보기"를 누르면 성적 (신문이 꺼져 있으면 바로 성적)
     /// - 폐업: 폐업 신문 → "가게 성적 보기"를 누르면 폐업 화면 (처음부터 → RestartGame)
-    /// - 장사 중·집에 가는 길·집 안 일시정지(GamePause.IsPaused): 계속하기 / 처음부터 다시
+    /// - 장사 중·집에 가는 길·집 안 일시정지(GamePause.IsPaused): 마우스 빠르기 막대, 계속하기 / 처음부터 다시
     /// </summary>
     internal class ScreenView
     {
@@ -224,7 +224,9 @@ namespace BungeoppangSim.Core
             bool inDay = d.Phase == GamePhase.Open || d.Phase == GamePhase.Closing;
             Line($"{d.Day}일차  ·  {time}  ·  매출 {UIKit.Won(d.TodaySales)} / {UIKit.Won(d.TodayTarget)}", 30, s.cardText);
             Line(inDay ? "굽기·식기·손님 인내심이 모두 멈춰 있어요. Esc를 누르면 이어서 해요" : "Esc를 누르면 이어서 해요", 26, s.cardText * 0.8f);
-            Spacer(10f);
+            Spacer(2f);
+            LookSpeedRow();
+            Spacer(2f);
             GamePause pause = ui.Pause;
             ButtonRow(("계속하기", s.accent, () => pause.Resume()),
                       ("처음부터 다시", s.bad, () => pause.RestartGame()));
@@ -237,6 +239,27 @@ namespace BungeoppangSim.Core
                 Line("발표자 단축키  F1 오늘 장사 끝내기 · F2 오늘 목표 채우기 · F4 손님 부르기 · F5 까다로운 손님 · F6 특이 주문" +
                      (s.allowMoldDebug ? " · F3 틀 디버그 표시" : ""), 22, s.cardText * 0.7f);
         }
+
+        // 일시정지: 마우스 빠르기 (바로 적용)
+        private void LookSpeedRow()
+        {
+            FirstPersonCamera look = ui.Look;
+            if (look == null || look.Settings == null) return;
+            RectTransform row = UIKit.Rect("LookSpeed", card);
+            UIKit.Row(row.gameObject, 24f, expandWidth: false);
+            row.Layout(preferredHeight: 48f);
+
+            UIKit.Label(row, "Label", "마우스 빠르기", 28, s.cardText, TextAnchor.MiddleRight, FontStyle.Bold).Layout(preferredWidth: 190f);
+            Text percent = null;
+            UIKit.Slider(row, "Slider", s.barBack * 0.6f, s.accent, look.Settings.SliderOf(look.LookSpeed), v =>
+            {
+                look.SetLookSpeed(look.Settings.LookSpeedAt(v));
+                percent.text = Percent(look.LookSpeed);
+            }).Layout(preferredWidth: 400f);
+            percent = UIKit.Label(row, "Value", Percent(look.LookSpeed), 28, s.cardText, TextAnchor.MiddleLeft, FontStyle.Bold).Layout(preferredWidth: 100f);
+        }
+
+        private static string Percent(float value) => $"{Mathf.RoundToInt(value * 100f)}%";
 
         // 하루 결과: 오늘의 도전에서 받은 별과 저금
         private void ChallengeToday()
