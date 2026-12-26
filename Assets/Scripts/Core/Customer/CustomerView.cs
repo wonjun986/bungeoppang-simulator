@@ -9,7 +9,8 @@ namespace BungeoppangSim.Core
     /// - 손님마다 머리 모양·모자, 외투(코트·패딩·떡볶이 코트)와 외투 색, 몸 폭을 무작위로 고름
     /// - 외투 색이 인내심에 따라 원래 색 → 빨강, 떠날 때 다 받았으면 초록, 못 받았으면 빨강
     /// - 단골손님: 정해진 모습 (regularLooks)
-    /// - 진상 손님: 웃는 입 대신 뾰로통한 입, 머리 옆에 화남 표시(두근두근 커졌다 작아짐)
+    /// - 진상 손님, 화나서 떠나는 손님: 웃는 얼굴 대신 찡그린 얼굴
+    /// - 진상 손님: 머리 옆에 화남 표시(두근두근 커졌다 작아짐)
     /// - (선택) orderAnchor·patienceBar를 연결하면 3D 주문 아이콘·인내심 막대도 그림 (예전 임시 표시).
     ///   지금 프리팹은 연결 안 함: 주문 말풍선·인내심은 GameUI(WorldMarkersView)가 화면에 그림 (T19)
     /// </summary>
@@ -34,7 +35,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private Renderer patienceBarRenderer;
         [Header("표정 (없어도 됨)")]
         [SerializeField] private GameObject smile;
-        [Tooltip("진상 손님일 때 웃는 입 대신")]
+        [Tooltip("진상 손님이거나 화나서 떠날 때 웃는 얼굴 대신")]
         [SerializeField] private GameObject frown;
         [Tooltip("진상 손님 화남 표시 (기다리는 동안, 화나서 떠날 때)")]
         [SerializeField] private Transform angerMark;
@@ -229,11 +230,12 @@ namespace BungeoppangSim.Core
         private void UpdateFace()
         {
             bool picky = customer.IsPicky;
-            if (smile != null && smile.activeSelf == picky) smile.SetActive(!picky);
-            if (frown != null && frown.activeSelf != picky) frown.SetActive(picky);
+            bool leftAngry = customer.Result != null && !customer.Result.completed && !customer.Result.dismissed;
+            bool upset = picky || leftAngry;
+            if (smile != null && smile.activeSelf == upset) smile.SetActive(!upset);
+            if (frown != null && frown.activeSelf != upset) frown.SetActive(upset);
             if (angerMark == null) return;
-            bool angry = picky && (customer.State == CustomerState.Waiting ||
-                                   (customer.Result != null && !customer.Result.completed && !customer.Result.dismissed));
+            bool angry = picky && (customer.State == CustomerState.Waiting || leftAngry);
             if (angerMark.gameObject.activeSelf != angry) angerMark.gameObject.SetActive(angry);
             if (!angry) return;
             // 인내심이 줄수록 빨리 두근거림
