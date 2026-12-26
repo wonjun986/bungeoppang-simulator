@@ -6,20 +6,20 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 손님이 놓고 간 돈. 클릭하면 돈통으로 날아가 매출에 더해짐.
-    /// 클릭 판정용 Collider 필요. 금액에 따라 동전 더미 높이가 바뀜 (coinStack).
+    /// 클릭 판정용 Collider 필요. 금액만큼 동전이 쌓여 보임 (coins).
     /// 지폐로 낸 손님의 돈(NeedsChange): 클릭하면 ChangeMaker가 거스름돈 미니게임을 시작하고, 다 거슬러 주면 날아감.
     /// </summary>
     public class Money : MonoBehaviour
     {
         [SerializeField] private MoneySettings settings;
-        [Tooltip("동전 더미. Y 스케일이 동전 개수만큼 커짐 (밑면 기준으로 쌓이게 위치도 조정)")]
-        [SerializeField] private Transform coinStack;
+        [Tooltip("동전 더미 전체 (지폐로 내면 숨김)")]
+        [SerializeField] private GameObject coinStack;
+        [Tooltip("동전 낱개, 아래부터 차례로. 금액만큼만 보임 (개수는 MoneySettings)")]
+        [SerializeField] private GameObject[] coins;
         [Tooltip("지폐로 냈을 때 보이는 지폐 (없어도 됨)")]
         [SerializeField] private GameObject bill;
 
         private MoneyBox target;
-        private Vector3 coinBaseScale;
-        private Vector3 coinBasePos;
 
         /// <summary>돈통에 들어갈 금액 (거스름돈을 다 주면 바뀜)</summary>
         public int Amount { get; private set; }
@@ -36,15 +36,6 @@ namespace BungeoppangSim.Core
         /// <summary>클릭해서 날아가기 시작할 때</summary>
         public event Action<Money> CollectStarted;
 
-        private void Awake()
-        {
-            if (coinStack != null)
-            {
-                coinBaseScale = coinStack.localScale;
-                coinBasePos = coinStack.localPosition;
-            }
-        }
-
         public void Init(int amount, MoneyBox box) => Init(amount, box, 0, 0);
 
         /// <summary>paidWith = 손님이 낸 지폐, changeDue = 거슬러 줄 돈 (둘 다 0이면 딱 맞게 낸 돈)</summary>
@@ -56,14 +47,13 @@ namespace BungeoppangSim.Core
             ChangeDue = Mathf.Max(0, changeDue);
             // 지폐로 냈으면 동전 대신 지폐가 보임
             if (bill != null) bill.SetActive(ChangeDue > 0);
-            if (bill != null && coinStack != null) coinStack.gameObject.SetActive(ChangeDue <= 0);
+            if (bill != null && coinStack != null) coinStack.SetActive(ChangeDue <= 0);
 
-            if (coinStack != null && settings != null)
+            if (coins != null && settings != null)
             {
-                int coins = settings.CoinCount(amount);
-                coinStack.localScale = new Vector3(coinBaseScale.x, coinBaseScale.y * coins, coinBaseScale.z);
-                // 원기둥은 가운데 기준이라 밑면이 그대로 있게 올려줌 (Cylinder 높이 = 2 × scale.y)
-                coinStack.localPosition = coinBasePos + Vector3.up * coinBaseScale.y * (coins - 1);
+                int count = settings.CoinCount(amount);
+                for (int i = 0; i < coins.Length; i++)
+                    if (coins[i] != null) coins[i].SetActive(i < count);
             }
         }
 

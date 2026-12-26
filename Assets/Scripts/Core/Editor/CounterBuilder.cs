@@ -17,9 +17,9 @@ namespace BungeoppangSim.Core.EditorTools
 
         public static void Build(Transform counter, Transform sweetPotatoStation)
         {
-            Material dark = L.Mat("CounterTop", L.CounterTop);
+            Material dark = L.Mat("CounterFrame", L.CounterTop);
             L.Part("Body", counter, L.Cube, L.Mat("CounterGap", new Color(0.26f, 0.17f, 0.12f), outline: 0f), new Vector3(0f, -0.55f, 0f), scale: new Vector3(8.9f, 0.9f, 2.28f));
-            L.Part("Top", counter, L.CounterPlanks, dark);
+            TabletopBuilder.CounterTop(counter);
             for (int i = 0; i < Boards.Length; i++)
             {
                 Material wood = L.Mat($"CounterBoard{i}", Boards[i], outline: 0.5f);
@@ -85,7 +85,7 @@ namespace BungeoppangSim.Core.EditorTools
                 scale: new Vector3(C.MenuWidth - 0.06f, C.MenuHeight - 0.06f, 0.02f));
             Material chalk = L.Mat("CounterChalk", new Color(0.96f, 0.95f, 0.9f), outline: 0f);
             L.Part("Chalk", t, C.MenuChalk(false), chalk, new Vector3(0f, 0f, -0.004f));
-            L.Part("Title", t, L.Fish, L.Mat("Bungeoppang", L.Baked, 0.3f), new Vector3(0f, 0.592f, -0.004f), EquipmentModels.FacingFish, new Vector3(0.13f, 0.08f, 0.13f));
+            L.Part("Title", t, L.Fish, L.Mat("Bungeoppang", L.Baked, 0.2f), new Vector3(0f, 0.592f, -0.004f), EquipmentModels.FacingFish, new Vector3(0.13f, 0.08f, 0.13f));
             MenuFish(t, 0, new Color(0.7f, 0.28f, 0.24f));
             MenuFish(t, 1, L.Custard);
 

@@ -303,10 +303,10 @@ namespace BungeoppangSim.Core.EditorTools
 
             Transform stations = Empty("Stations", stall, Vector3.zero);
             // 네 통을 한 줄로 (고구마 통은 새 메뉴 날까지 NewMenu가 숨김)
-            BuildStation(stations, "BatterStation", HandTool.Batter, new Vector3(3.25f, 0f, -0.84f), L.Batter);
-            BuildStation(stations, "RedBeanStation", HandTool.RedBean, new Vector3(3.25f, 0f, -0.28f), L.RedBean);
-            BuildStation(stations, "CustardStation", HandTool.Custard, new Vector3(3.25f, 0f, 0.28f), L.Custard);
-            BuildStation(stations, "SweetPotatoStation", HandTool.SweetPotato, new Vector3(3.25f, 0f, 0.84f), L.SweetPotato);
+            BuildStation(stations, "BatterStation", HandTool.Batter, new Vector3(3.25f, 0f, -0.84f));
+            BuildStation(stations, "RedBeanStation", HandTool.RedBean, new Vector3(3.25f, 0f, -0.28f));
+            BuildStation(stations, "CustardStation", HandTool.Custard, new Vector3(3.25f, 0f, 0.28f));
+            BuildStation(stations, "SweetPotatoStation", HandTool.SweetPotato, new Vector3(3.25f, 0f, 0.84f));
             CounterBuilder.Build(counter, stations.Find("SweetPotatoStation"));
 
             return BuildMoneyBox(stall, new Vector3(4.05f, 0f, 0f));
@@ -321,22 +321,10 @@ namespace BungeoppangSim.Core.EditorTools
         {
             Transform stall = GameObject.Find("Stall").transform;
             Transform root = Empty("ChangeTray", stall, new Vector3(1.25f, 0f, 0.97f));
-            L.Part("Tray", root, L.Cube, L.Mat("Wood", L.Wood), new Vector3(0f, 0.015f, 0f), scale: new Vector3(0.98f, 0.03f, 0.4f));
-
-            Material blue = L.Mat("BillBlue", L.BillBlue, 0.2f);
-            Material silver = L.Mat("Silver", L.Silver, 0.6f);
-            Transform thousand = ChangeStack(root, "Change1000", 1000, -0.33f);
-            for (int i = 0; i < 5; i++)
-                L.Part("Bill", thousand, L.Cube, blue, new Vector3(0f, 0.04f + i * 0.022f, 0f), new Vector3(0f, i * 6f - 12f, 0f),
-                    new Vector3(0.25f, 0.02f, 0.14f));
-            Transform five = ChangeStack(root, "Change500", 500, 0f);
-            for (int i = 0; i < 4; i++)
-                L.Part("Coin", five, L.Cylinder10, silver, new Vector3(i % 2 == 0 ? -0.035f : 0.04f, 0.045f + (i / 2) * 0.05f, i % 2 == 0 ? 0f : 0.03f),
-                    scale: new Vector3(0.15f, 0.024f, 0.15f));
-            Transform hundred = ChangeStack(root, "Change100", 100, 0.33f);
-            for (int i = 0; i < 6; i++)
-                L.Part("Coin", hundred, L.Cylinder10, silver, new Vector3(i % 2 == 0 ? -0.03f : 0.035f, 0.04f + (i / 2) * 0.036f, i % 2 == 0 ? 0f : 0.025f),
-                    scale: new Vector3(0.11f, 0.018f, 0.11f));
+            TabletopBuilder.ChangeTray(root);
+            TabletopBuilder.Bills(ChangeStack(root, "Change1000", 1000, -0.32f));
+            TabletopBuilder.SilverCoins(ChangeStack(root, "Change500", 500, 0.01f), 3, 0.078f, 0.024f);
+            TabletopBuilder.SilverCoins(ChangeStack(root, "Change100", 100, 0.33f), 4, 0.058f, 0.018f);
 
             var maker = root.gameObject.AddComponent<ChangeMaker>();
             var so = new SerializedObject(maker);
@@ -363,7 +351,7 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // ---- 돈 ----
-        /// <summary>돈통: 초록 금고 상자 + 동전 구멍 + 돈이 날아와 들어가는 지점</summary>
+        /// <summary>돈통: 초록 금고 상자(TabletopBuilder) + 돈이 날아와 들어가는 지점</summary>
         private static MoneyBox BuildMoneyBox(Transform parent, Vector3 pos)
         {
             Transform root = Empty("MoneyBox", parent, pos);
@@ -371,10 +359,7 @@ namespace BungeoppangSim.Core.EditorTools
             var boxCol = boxT.gameObject.AddComponent<BoxCollider>();
             boxCol.center = new Vector3(0f, 0.15f, 0f);
             boxCol.size = new Vector3(0.6f, 0.3f, 0.6f);
-            L.Part("Body", boxT, L.CashBoxBody, L.Mat("CashBox", L.CashBox, 0.3f));
-            L.Part("Lid", boxT, L.CashBoxLidMesh, L.Mat("CashBoxLid", L.CashBoxLid, 0.3f));
-            L.Part("Slot", boxT, L.Cube, L.Mat("Dark", L.Dark, outline: 0f), new Vector3(0f, 0.3f, 0f), scale: new Vector3(0.28f, 0.01f, 0.05f));
-            L.Part("Trim", boxT, L.CashBoxTrim, L.Mat("MoldIron", L.Iron, 0.35f));
+            TabletopBuilder.CashBox(boxT);
             Transform drop = Empty("DropPoint", root, new Vector3(0f, 0.35f, 0f));
             var box = root.gameObject.AddComponent<MoneyBox>();
 
@@ -384,7 +369,7 @@ namespace BungeoppangSim.Core.EditorTools
             return box;
         }
 
-        /// <summary>돈 프리팹: 동전 더미(원기둥). 금액이 클수록 높게 쌓임</summary>
+        /// <summary>돈 프리팹: 동전 더미. 금액이 클수록 높게 쌓임</summary>
         private static Money BuildMoneyPrefab(MoneySettings settings)
         {
             var root = new GameObject("Money");
@@ -393,21 +378,19 @@ namespace BungeoppangSim.Core.EditorTools
             col.size = new Vector3(0.45f, 0.3f, 0.45f);
             var money = root.AddComponent<Money>();
 
-            // 기본 Cylinder와 같은 크기의 10각 기둥이라 Money의 높이 조절이 그대로 맞음
-            GameObject coins = L.Part("CoinStack", root.transform, L.Cylinder10, L.Mat("Coin", L.Coin, 0.55f),
-                new Vector3(0f, 0.025f, 0f), scale: new Vector3(0.36f, 0.025f, 0.36f));
+            // 동전 낱개: 금액만큼만 보임 (Money가 켜고 끔)
+            Transform stack = Empty("CoinStack", root.transform, Vector3.zero);
+            GameObject[] coins = TabletopBuilder.Coins(stack, Mathf.Max(1, settings.maxCoins));
 
-            // 지폐로 낸 돈: 동전 대신 접힌 지폐 (Money가 켜고 끔)
+            // 지폐로 낸 돈: 동전 대신 지폐
             Transform bill = Empty("Bill", root.transform, Vector3.zero);
-            L.Part("Paper", bill, L.Cube, L.Mat("Bill", L.Bill, 0.2f), new Vector3(0f, 0.012f, 0f), new Vector3(0f, 12f, 0f),
-                new Vector3(0.38f, 0.024f, 0.19f));
-            L.Part("Ink", bill, L.Cube, L.Mat("BillInk", L.BillInk, 0.2f, outline: 0f), new Vector3(0f, 0.025f, 0f), new Vector3(0f, 12f, 0f),
-                new Vector3(0.12f, 0.004f, 0.12f));
+            TabletopBuilder.Bill(bill);
             bill.gameObject.SetActive(false);
 
             var so = new SerializedObject(money);
             Prop(so, "settings").objectReferenceValue = settings;
-            Prop(so, "coinStack").objectReferenceValue = coins.transform;
+            Prop(so, "coinStack").objectReferenceValue = stack.gameObject;
+            SetArray(Prop(so, "coins"), new System.Collections.Generic.List<GameObject>(coins));
             Prop(so, "bill").objectReferenceValue = bill.gameObject;
             so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -432,11 +415,12 @@ namespace BungeoppangSim.Core.EditorTools
 
             // 반죽: 부모 Y 스케일이 반죽량에 따라 바뀜 (MoldView)
             Transform batter = Empty("Batter", root, new Vector3(0f, 0.13f, 0f));
-            GameObject body = L.Part("Body", batter, L.Fish, L.Mat("Batter", L.Batter), scale: new Vector3(1f, 0.8f, 0.98f));
+            var batterScale = new Vector3(1f, 0.8f, 1f);
+            GameObject body = L.Part("Body", batter, L.Fish, L.Mat("Batter", L.Batter), scale: batterScale);
+            GameObject crust = L.Part("Crust", batter, L.FishCrust, L.Mat("BatterCrust", L.Batter, outline: 0f), scale: batterScale);
             batter.gameObject.SetActive(false);
 
-            GameObject filling = L.Part("Filling", root, L.Sphere, L.Mat("Filling", L.RedBean),
-                new Vector3(0f, 0.17f, 0.08f), scale: new Vector3(0.25f, 0.08f, 0.3f));
+            GameObject filling = L.Part("Filling", root, LowPolyTabletop.FillingBlob, L.Mat("Filling", L.RedBean, outline: 0.6f), new Vector3(0f, 0.155f, 0.04f));
             filling.SetActive(false);
 
             var moldSo = new SerializedObject(mold);
@@ -450,6 +434,7 @@ namespace BungeoppangSim.Core.EditorTools
             SerializedProperty renderers = Prop(viewSo, "batterRenderers");
             renderers.arraySize = 1;
             renderers.GetArrayElementAtIndex(0).objectReferenceValue = body.GetComponent<Renderer>();
+            Prop(viewSo, "crustRenderer").objectReferenceValue = crust.GetComponent<Renderer>();
             Prop(viewSo, "fillingRenderer").objectReferenceValue = filling.GetComponent<Renderer>();
             viewSo.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -477,28 +462,14 @@ namespace BungeoppangSim.Core.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>재료 통: 도자기 그릇 + 내용물(색). 반죽 통에는 국자</summary>
-        private static void BuildStation(Transform parent, string name, HandTool tool, Vector3 pos, Color color)
+        /// <summary>재료 통: 누르는 영역 + 도자기 그릇과 내용물(TabletopBuilder)</summary>
+        private static void BuildStation(Transform parent, string name, HandTool tool, Vector3 pos)
         {
             Transform root = Empty(name, parent, pos);
             var col = root.gameObject.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, 0.2f, 0f);
             col.size = new Vector3(0.52f, 0.4f, 0.52f);
-            L.Part("Bowl", root, L.Bowl, L.Mat("Ceramic", L.Ceramic, 0.45f));
-            L.Part("Band", root, L.BowlBand, L.Mat("BowlBlue", L.BowlBlue, 0.45f, outline: 0f));
-            L.Part("Fill", root, L.BowlFill, L.Mat($"{name}Fill", color, 0.3f, outline: 0f), new Vector3(0f, 0.26f, 0f));
-            if (tool == HandTool.RedBean)
-                L.Part("Beans", root, L.BeanTopping, L.Mat("BeanDark", L.BeanDark, 0.4f, outline: 0f), new Vector3(0f, 0.27f, 0f));
-            if (tool == HandTool.SweetPotato)
-                L.Part("Chunks", root, L.BeanTopping, L.Mat("SweetPotatoChunk", L.SweetPotatoChunk, 0.3f, outline: 0f), new Vector3(0f, 0.27f, 0f),
-                    new Vector3(0f, 40f, 0f), new Vector3(1.3f, 1.4f, 1.3f));
-            if (tool == HandTool.Batter)
-            {
-                L.Part("Ladle", root, L.Rod6, L.Mat("Wood", L.Wood), new Vector3(0.1f, 0.42f, 0.02f), new Vector3(0f, 0f, -35f),
-                    new Vector3(0.035f, 0.42f, 0.035f));
-                L.Part("LadleCup", root, L.Sphere, L.Mat("WarmerSteel", L.Steel, 0.5f), new Vector3(-0.02f, 0.27f, 0.02f),
-                    scale: new Vector3(0.11f, 0.06f, 0.11f));
-            }
+            TabletopBuilder.Station(root, tool);
             var station = root.gameObject.AddComponent<ToolStation>();
             var so = new SerializedObject(station);
             Prop(so, "tool").enumValueIndex = (int)tool;
@@ -579,7 +550,7 @@ namespace BungeoppangSim.Core.EditorTools
                 L.Part("Shoe", legs[i], L.CustomerShoe, L.Mat("Door", L.Door));
             }
             // 받은 붕어빵: 손끝에 머리를 위로 해서 듦
-            GameObject bread = L.Part("HeldBread", arms[1], L.Fish, L.Mat("Bungeoppang", L.Baked, 0.3f),
+            GameObject bread = L.Part("HeldBread", arms[1], L.Fish, L.Mat("Bungeoppang", L.Baked, 0.2f),
                 new Vector3(0f, -0.71f, -0.17f), new Vector3(0f, 0f, 90f), Vector3.one * 0.36f);
             bread.SetActive(false);
 
@@ -914,13 +885,15 @@ namespace BungeoppangSim.Core.EditorTools
             var b = root.AddComponent<Bungeoppang>();
             root.AddComponent<BungeoppangView>();
 
-            // 물고기 몸통(굽기 색) + 눈(색 안 바뀜)
-            GameObject body = L.Part("Body", root.transform, L.Fish, L.Mat("Bungeoppang", L.Baked, 0.3f));
+            // 물고기 몸통(굽기 색) + 더 바삭한 테두리와 비늘 끝(조금 더 진한 색) + 눈(색 안 바뀜)
+            GameObject body = L.Part("Body", root.transform, L.Fish, L.Mat("Bungeoppang", L.Baked, 0.2f));
+            GameObject crust = L.Part("Crust", root.transform, L.FishCrust, L.Mat("BungeoppangCrust", L.Baked * 0.75f, 0.2f, outline: 0f));
             L.Part("Eyes", root.transform, L.FishEyes, L.Mat("Dark", L.Dark, outline: 0f));
             var viewSo = new SerializedObject(root.GetComponent<BungeoppangView>());
             SerializedProperty bodies = Prop(viewSo, "bodyRenderers");
             bodies.arraySize = 1;
             bodies.GetArrayElementAtIndex(0).objectReferenceValue = body.GetComponent<Renderer>();
+            Prop(viewSo, "crustRenderer").objectReferenceValue = crust.GetComponent<Renderer>();
             viewSo.ApplyModifiedPropertiesWithoutUndo();
 
             var so = new SerializedObject(b);

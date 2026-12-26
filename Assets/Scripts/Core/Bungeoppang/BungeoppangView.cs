@@ -14,6 +14,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private Bungeoppang bungeoppang;
         [Tooltip("비워두면 자식 Renderer 전부")]
         [SerializeField] private Renderer[] bodyRenderers;
+        [Tooltip("더 바삭한 테두리와 비늘 끝 (조금 더 진한 색, 없어도 됨)")]
+        [SerializeField] private Renderer crustRenderer;
         [Tooltip("굽기 색 기준 최대값 (MoldSettings.maxDoneness와 맞추기)")]
         [SerializeField] private float maxDoneness = 1.5f;
         [SerializeField] private Gradient donenessColor = DonenessColors.CreateDefault();
@@ -44,14 +46,17 @@ namespace BungeoppangSim.Core
             Color glow = golden ? goldenGlow * (0.65f + 0.35f * Mathf.Sin(Time.time * 4f)) : Color.black;
             Color c = Color.Lerp(baked, coldTint, (1f - bungeoppang.Temperature) * maxColdBlend);
 
-            foreach (Renderer r in bodyRenderers)
-            {
-                if (r == null) continue;
-                r.GetPropertyBlock(block);
-                block.SetColor(BaseColorId, c);
-                if (golden) block.SetColor(EmissionColorId, glow);
-                r.SetPropertyBlock(block);
-            }
+            foreach (Renderer r in bodyRenderers) Paint(r, c, golden, glow);
+            Paint(crustRenderer, DonenessColors.Crust(c, bungeoppang.FrontDoneness / maxDoneness), golden, glow * 0.6f);
+        }
+
+        private void Paint(Renderer r, Color c, bool golden, Color glow)
+        {
+            if (r == null) return;
+            r.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, c);
+            if (golden) block.SetColor(EmissionColorId, glow);
+            r.SetPropertyBlock(block);
         }
     }
 }

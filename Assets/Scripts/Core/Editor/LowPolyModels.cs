@@ -24,12 +24,12 @@ namespace BungeoppangSim.Core.EditorTools
         public static readonly Color SweetPotato = new Color(0.6f, 0.35f, 0.65f);
         public static readonly Color SweetPotatoChunk = new Color(0.95f, 0.78f, 0.38f); // 자색 고구마 사이 노란 덩어리
         public static readonly Color Iron = new Color(0.2f, 0.2f, 0.22f);
-        public static readonly Color IronLight = new Color(0.3f, 0.3f, 0.33f);
+        public static readonly Color IronLight = new Color(0.38f, 0.37f, 0.41f);
         public static readonly Color BowlBlue = new Color(0.32f, 0.47f, 0.72f);
         public static readonly Color Cheek = new Color(1f, 0.62f, 0.6f);
         public static readonly Color BeanDark = new Color(0.25f, 0.07f, 0.06f);
         public static readonly Color Door = new Color(0.3f, 0.22f, 0.18f);
-        public static readonly Color Cavity = new Color(0.08f, 0.08f, 0.09f);
+        public static readonly Color Cavity = new Color(0.14f, 0.13f, 0.15f);
         public static readonly Color Wood = new Color(0.55f, 0.36f, 0.2f);
         public static readonly Color CounterTop = new Color(0.5f, 0.34f, 0.21f);
         public static readonly Color Steel = new Color(0.72f, 0.74f, 0.77f);
@@ -166,93 +166,12 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // ---- 메시 ----
-        // 붕어빵 몸통 단면: (몸 길이 방향 z, 폭 반지름, 두께 반지름). 머리 +Z, 꼬리 -Z. 윗면 무늬 높이 계산에도 씀
-        private static readonly Vector3[] FishBody =
-        {
-            new Vector3(-0.30f, 0.05f, 0.035f), new Vector3(-0.25f, 0.09f, 0.05f), new Vector3(-0.18f, 0.14f, 0.066f),
-            new Vector3(-0.10f, 0.18f, 0.076f), new Vector3(-0.02f, 0.21f, 0.082f), new Vector3(0.06f, 0.228f, 0.086f),
-            new Vector3(0.14f, 0.235f, 0.087f), new Vector3(0.22f, 0.225f, 0.084f), new Vector3(0.29f, 0.2f, 0.078f),
-            new Vector3(0.35f, 0.165f, 0.068f), new Vector3(0.40f, 0.12f, 0.054f), new Vector3(0.44f, 0.07f, 0.036f),
-            new Vector3(0.465f, 0.02f, 0.012f), new Vector3(0.47f, 0f, 0f),
-        };
-
-        /// <summary>몸통 윗면 높이 (몸 가운데 y 0 기준). 몸통 밖이면 0</summary>
-        private static float FishTop(float x, float z)
-        {
-            for (int i = 0; i < FishBody.Length - 1; i++)
-            {
-                Vector3 a = FishBody[i], b = FishBody[i + 1];
-                if (z < a.x || z > b.x) continue;
-                float t = (z - a.x) / Mathf.Max(1e-5f, b.x - a.x);
-                float rx = Mathf.Lerp(a.y, b.y, t), rz = Mathf.Lerp(a.z, b.z, t);
-                float k = rx > 0f ? 1f - (x / rx) * (x / rx) : 0f;
-                return k > 0f ? rz * Mathf.Sqrt(k) : 0f;
-            }
-            return 0f;
-        }
-
-        /// <summary>
-        /// 붕어빵 물고기: 길이 약 0.97 (머리 +Z, 꼬리 -Z), 폭 약 0.55(지느러미 포함), 높이 0.17, 가운데 기준.
-        /// 몸통 + 두 갈래 꼬리 + 등·배 지느러미 + 윗면·아랫면 무늬(아가미 곡선, 비늘 반달, 꼬리 줄).
-        /// 붕어빵·틀 반죽·틀 홈이 같이 씀
-        /// </summary>
-        public static Mesh Fish => Save("Fish", m =>
-        {
-            var along = new LowPolyMesh(); // 세로(Y)로 만들고 눕힘
-            along.Loft(FishBody, 12, Vector3.zero, capTop: false, angleOffsetDeg: 15f);
-            m.Append(along, Vector3.zero, new Vector3(90f, 0f, 0f), Vector3.one);
-
-            // 꼬리지느러미: 가운데가 파인 두 갈래 판
-            m.Slab(new[]
-            {
-                new Vector2(-0.06f, -0.26f), new Vector2(0.06f, -0.26f), new Vector2(0.2f, -0.44f), new Vector2(0.22f, -0.5f),
-                new Vector2(0.12f, -0.49f), new Vector2(0f, -0.42f), new Vector2(-0.12f, -0.49f), new Vector2(-0.22f, -0.5f),
-                new Vector2(-0.2f, -0.44f),
-            }, new Vector2(0f, -0.34f), 0f, 0.032f, 0.55f);
-            // 등지느러미(+X 가장자리), 배지느러미(-X)
-            m.Slab(new[] { new Vector2(0.17f, -0.16f), new Vector2(0.21f, 0.08f), new Vector2(0.27f, 0.03f), new Vector2(0.29f, -0.05f), new Vector2(0.25f, -0.14f) },
-                new Vector2(0.22f, -0.04f), 0f, 0.02f, 0.55f);
-            m.Slab(new[] { new Vector2(-0.15f, -0.14f), new Vector2(-0.19f, -0.02f), new Vector2(-0.25f, -0.07f), new Vector2(-0.24f, -0.15f) },
-                new Vector2(-0.2f, -0.09f), 0f, 0.018f, 0.55f);
-            m.Slab(new[] { new Vector2(-0.2f, 0.13f), new Vector2(-0.19f, 0.22f), new Vector2(-0.25f, 0.2f), new Vector2(-0.26f, 0.14f) },
-                new Vector2(-0.22f, 0.17f), 0f, 0.016f, 0.55f);
-
-            // 앞면·뒷면 무늬 (뒤집어도 같게)
-            foreach (float sign in new[] { 1f, -1f })
-            {
-                const float w = 0.014f, h = 0.014f;
-                Vector3 On(float x, float z, float lift = 0f) => new Vector3(x, sign * (FishTop(x, z) * 0.95f + h * 0.2f + lift), z);
-                // 아가미: 머리 쪽으로 볼록한 곡선
-                for (int i = 0; i < 6; i++)
-                {
-                    float x0 = -0.17f + 0.34f * i / 6f, x1 = -0.17f + 0.34f * (i + 1) / 6f;
-                    m.Bar(On(x0, 0.235f - 1.3f * x0 * x0), On(x1, 0.235f - 1.3f * x1 * x1), w, h);
-                }
-                // 비늘: 머리 쪽으로 볼록한 작은 반달
-                foreach (Vector2 c in FishScales)
-                {
-                    const float r = 0.05f;
-                    for (int k = 0; k < 4; k++)
-                    {
-                        float a0 = Mathf.Lerp(-75f, 75f, k / 4f) * Mathf.Deg2Rad, a1 = Mathf.Lerp(-75f, 75f, (k + 1) / 4f) * Mathf.Deg2Rad;
-                        Vector2 p0 = c + new Vector2(Mathf.Sin(a0), Mathf.Cos(a0) - 1f) * r;
-                        Vector2 p1 = c + new Vector2(Mathf.Sin(a1), Mathf.Cos(a1) - 1f) * r;
-                        m.Bar(On(p0.x, p0.y), On(p1.x, p1.y), w * 0.8f, h * 0.8f);
-                    }
-                }
-                // 꼬리 줄
-                foreach (float x in new[] { -0.13f, 0f, 0.13f })
-                    m.Bar(new Vector3(x * 0.25f, sign * 0.03f, -0.29f), new Vector3(x, sign * 0.026f, -0.45f), w * 0.8f, h * 0.7f);
-            }
-        });
-
-        // 비늘 반달 가운데 (x, z)
-        private static readonly Vector2[] FishScales =
-        {
-            new Vector2(-0.08f, 0.12f), new Vector2(0.06f, 0.13f),
-            new Vector2(-0.13f, 0.02f), new Vector2(0f, 0.03f), new Vector2(0.13f, 0.02f),
-            new Vector2(-0.06f, -0.08f), new Vector2(0.07f, -0.08f),
-        };
+        /// <summary>붕어빵 (모양은 LowPolyBread). 간판·메뉴판·인형처럼 한 가지 색으로 쓰는 곳이 많음</summary>
+        public static Mesh Fish => LowPolyBread.Fish;
+        /// <summary>더 바삭한 테두리와 비늘 끝. Fish와 같은 자리에 겹쳐 놓음</summary>
+        public static Mesh FishCrust => LowPolyBread.Crust;
+        /// <summary>붕어빵 눈 (윗면·아랫면)</summary>
+        public static Mesh FishEyes => LowPolyBread.Eyes;
 
         /// <summary>반지름 0.5 구 (기본 Sphere와 같은 크기라 스케일 그대로 교체 가능)</summary>
         public static Mesh Sphere => Save("Sphere", m => m.Sphere(Vector3.zero, Vector3.one * 0.5f, 8, 5));
@@ -265,54 +184,6 @@ namespace BungeoppangSim.Core.EditorTools
 
         /// <summary>1×1×1 상자</summary>
         public static Mesh Cube => Save("Cube", m => m.Box(Vector3.zero, Vector3.one));
-
-        /// <summary>틀 쇠판: 1 × 0.1 × 1.4, 바닥 y 0</summary>
-        public static Mesh MoldPlate => Save("MoldPlate", m =>
-            m.TaperBox(Vector3.zero, new Vector2(1f, 1.4f), new Vector2(0.92f, 1.32f), 0.1f));
-
-        /// <summary>보온통: 1.4 × 0.3 × 1.8, 바닥 y 0. 테두리가 있는 쟁반 모양</summary>
-        public static Mesh WarmerBody => Save("WarmerBody", m =>
-        {
-            m.TaperBox(Vector3.zero, new Vector2(1.4f, 1.8f), new Vector2(1.36f, 1.76f), 0.26f);
-            m.Box(new Vector3(0f, 0.28f, -0.86f), new Vector3(1.36f, 0.04f, 0.04f));
-            m.Box(new Vector3(0f, 0.28f, 0.86f), new Vector3(1.36f, 0.04f, 0.04f));
-            m.Box(new Vector3(-0.66f, 0.28f, 0f), new Vector3(0.04f, 0.04f, 1.76f));
-            m.Box(new Vector3(0.66f, 0.28f, 0f), new Vector3(0.04f, 0.04f, 1.76f));
-        });
-
-        /// <summary>그릇: 바닥 y 0, 높이 0.3, 위 반지름 0.26 (양면이라 안쪽도 보임)</summary>
-        public static Mesh Bowl => Save("Bowl", m =>
-        {
-            m.Loft(new[] { new Vector3(0f, 0.15f, 0.15f), new Vector3(0.02f, 0.17f, 0.17f), new Vector3(0.08f, 0.215f, 0.215f),
-                new Vector3(0.2f, 0.25f, 0.25f), new Vector3(0.3f, 0.26f, 0.26f) }, 12, Vector3.zero, capTop: false, doubleSided: true);
-            // 두툼한 테두리
-            m.Loft(new[] { new Vector3(0.28f, 0.262f, 0.262f), new Vector3(0.3f, 0.275f, 0.275f), new Vector3(0.32f, 0.262f, 0.262f) },
-                12, Vector3.zero, capBottom: false, capTop: false);
-        });
-
-        /// <summary>그릇 무늬 띠 (파란 줄)</summary>
-        public static Mesh BowlBand => Save("BowlBand", m =>
-            m.Loft(new[] { new Vector3(0.17f, 0.247f, 0.247f), new Vector3(0.21f, 0.256f, 0.256f) }, 12, Vector3.zero, false, false));
-
-        /// <summary>팥 그릇 위 팥알</summary>
-        public static Mesh BeanTopping => Save("BeanTopping", m =>
-        {
-            var rnd = new System.Random(7);
-            for (int i = 0; i < 16; i++)
-            {
-                float a = (float)rnd.NextDouble() * Mathf.PI * 2f, r = Mathf.Sqrt((float)rnd.NextDouble()) * 0.19f;
-                m.Sphere(new Vector3(Mathf.Cos(a) * r, 0.012f, Mathf.Sin(a) * r), new Vector3(0.028f, 0.02f, 0.022f), 6, 3);
-            }
-        });
-
-        /// <summary>그릇 속 내용물 (납작한 원판)</summary>
-        public static Mesh BowlFill => Save("BowlFill", m => m.Cylinder(Vector3.zero, 0.24f, 0.02f, 12));
-
-        /// <summary>돈통: 0.6 × 0.3 × 0.6, 바닥 y 0. 뚜껑·동전 구멍 포함</summary>
-        public static Mesh CashBoxBody => Save("CashBoxBody", m =>
-            m.TaperBox(Vector3.zero, new Vector2(0.6f, 0.6f), new Vector2(0.56f, 0.56f), 0.24f));
-        public static Mesh CashBoxLidMesh => Save("CashBoxLid", m =>
-            m.TaperBox(new Vector3(0f, 0.24f, 0f), new Vector2(0.62f, 0.62f), new Vector2(0.54f, 0.54f), 0.06f));
 
         /// <summary>다리 (엉덩이 y -0.4 기준, 아래로 늘어짐)</summary>
         public static Mesh CustomerLeg => Save("CustomerLeg", m =>
@@ -429,74 +300,7 @@ namespace BungeoppangSim.Core.EditorTools
             }
         });
 
-        /// <summary>붕어빵 눈 (머리 쪽 윗면·아랫면, 등지느러미 쪽)</summary>
-        public static Mesh FishEyes => Save("FishEyes", m =>
-        {
-            const float x = 0.075f, z = 0.33f;
-            float y = FishTop(x, z) * 0.95f + 0.006f;
-            m.Sphere(new Vector3(x, y, z), new Vector3(0.033f, 0.014f, 0.033f), 8, 4);
-            m.Sphere(new Vector3(x, -y, z), new Vector3(0.033f, 0.014f, 0.033f), 8, 4);
-        });
-
-        // ---- 틀·보온통·돈통 디테일 ----
-        /// <summary>틀 판 모서리 볼트 4개 + 양옆 귀(손잡이 받침)</summary>
-        public static Mesh MoldBolts => Save("MoldBolts", m =>
-        {
-            foreach (float x in new[] { -0.4f, 0.4f })
-            foreach (float z in new[] { -0.58f, 0.58f })
-                m.Cylinder(new Vector3(x, 0.105f, z), 0.035f, 0.025f, 6);
-            foreach (float x in new[] { -0.52f, 0.52f })
-                m.TaperBox(new Vector3(x, 0f, 0f), new Vector2(0.06f, 0.3f), new Vector2(0.05f, 0.26f), 0.07f);
-        });
-
-        /// <summary>나무 손잡이 끝 쇠고리 2개</summary>
-        public static Mesh HandleRings => Save("HandleRings", m =>
-        {
-            m.Cylinder(Vector3.zero, 0.05f, 0.04f, 8);
-            m.Cylinder(new Vector3(0f, 0.37f, 0f), 0.05f, 0.04f, 8);
-        });
-
-        /// <summary>보온통 철망 (안쪽 바닥 위) + 양옆 손잡이</summary>
-        public static Mesh WarmerRack => Save("WarmerRack", m =>
-        {
-            const float y = 0.285f, w = 0.018f;
-            for (int i = 0; i <= 10; i++)
-            {
-                float z = -0.8f + 1.6f * i / 10f;
-                m.Bar(new Vector3(-0.62f, y, z), new Vector3(0.62f, y, z), w, w);
-            }
-            foreach (float x in new[] { -0.45f, -0.15f, 0.15f, 0.45f })
-                m.Bar(new Vector3(x, y - w, -0.82f), new Vector3(x, y - w, 0.82f), w, w);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                Vector3 a = new Vector3(s * 0.7f, 0.2f, -0.3f), b = new Vector3(s * 0.79f, 0.2f, -0.3f);
-                Vector3 c = new Vector3(s * 0.79f, 0.2f, 0.3f), d = new Vector3(s * 0.7f, 0.2f, 0.3f);
-                m.Bar(a, b, 0.035f, 0.035f); m.Bar(b, c, 0.035f, 0.035f); m.Bar(c, d, 0.035f, 0.035f);
-            }
-        });
-
-        /// <summary>돈통 경첩·잠금쇠·발</summary>
-        public static Mesh CashBoxTrim => Save("CashBoxTrim", m =>
-        {
-            m.Bar(new Vector3(-0.22f, 0.25f, 0.31f), new Vector3(0.22f, 0.25f, 0.31f), 0.035f, 0.035f);
-            m.Box(new Vector3(0f, 0.23f, -0.305f), new Vector3(0.1f, 0.08f, 0.025f));
-            foreach (float x in new[] { -0.24f, 0.24f })
-            foreach (float z in new[] { -0.24f, 0.24f })
-                m.Box(new Vector3(x, -0.01f, z), new Vector3(0.06f, 0.02f, 0.06f));
-        });
-
-        /// <summary>가판대 윗면 판자 5장 (사이에 틈)</summary>
-        public static Mesh CounterPlanks => Save("CounterPlanks", m =>
-        {
-            const int count = 5;
-            float depth = 2.5f, gap = 0.025f, plank = depth / count - gap;
-            for (int i = 0; i < count; i++)
-            {
-                float z = -depth * 0.5f + (i + 0.5f) * depth / count;
-                m.TaperBox(new Vector3(0f, -0.1f, z), new Vector2(9.1f, plank), new Vector2(9.08f, plank - 0.01f), 0.1f);
-            }
-        });
-
+        // ---- 가로등 ----
         /// <summary>가로등 기둥 + 팔 (바닥 y -1)</summary>
         public static Mesh StreetLamp => Save("StreetLamp", m =>
         {

@@ -158,6 +158,76 @@ namespace BungeoppangSim.Core.EditorTools
             return this;
         }
 
+        /// <summary>
+        /// 돌려 깎은 모양 (그릇·동전·손잡이). profile = (반지름, 높이)를 겉면을 따라 적은 것: 아래 가운데 → 바깥 → 위 순서면 겉이 바깥을 봄.
+        /// 테두리를 넘어 안쪽까지 이어 적으면 두께가 있는 그릇이 됨
+        /// </summary>
+        public LowPolyMesh Lathe(IList<Vector2> profile, int sides, Vector3 offset = default, float angleOffsetDeg = 0f)
+        {
+            Vector3 P(int s, int k)
+            {
+                float a = (angleOffsetDeg + 360f * (k % sides) / sides) * Mathf.Deg2Rad;
+                return offset + new Vector3(Mathf.Cos(a) * profile[s].x, profile[s].y, Mathf.Sin(a) * profile[s].x);
+            }
+            for (int s = 0; s < profile.Count - 1; s++)
+            {
+                Vector2 d = profile[s + 1] - profile[s];
+                for (int k = 0; k < sides; k++)
+                {
+                    float a = (angleOffsetDeg + 360f * (k + 0.5f) / sides) * Mathf.Deg2Rad;
+                    Quad(P(s, k), P(s, k + 1), P(s + 1, k + 1), P(s + 1, k), new Vector3(Mathf.Cos(a) * d.y, -d.x, Mathf.Sin(a) * d.y));
+                }
+            }
+            return this;
+        }
+
+        /// <summary>위를 보는 동그란 면. 높이는 height(가운데 0 ~ 가장자리 1, 각도 라디안) (그릇 속 내용물)</summary>
+        public LowPolyMesh Disc(Vector3 center, float radius, int rings, int sides, System.Func<float, float, float> height)
+        {
+            Vector3 P(int r, int k)
+            {
+                float t = r / (float)rings, a = Mathf.PI * 2f * (k % sides) / sides;
+                return center + new Vector3(Mathf.Cos(a) * t * radius, height(t, r == 0 ? 0f : a), Mathf.Sin(a) * t * radius);
+            }
+            for (int r = 0; r < rings; r++)
+            for (int k = 0; k < sides; k++)
+                Quad(P(r, k), P(r, k + 1), P(r + 1, k + 1), P(r + 1, k), Vector3.up);
+            return this;
+        }
+
+        /// <summary>
+        /// 겉면에 도드라진 선 (비늘 가장자리·아가미·지느러미 줄). Bar를 이어 붙인 것과 달리 꺾인 곳에 틈이 없음.
+        /// path는 겉면 위의 점들, up은 겉면이 보는 쪽. tip = 양 끝의 굵기 비율 (작을수록 뾰족)
+        /// </summary>
+        public LowPolyMesh Ridge(IList<Vector3> path, float width, float height, Vector3 up, float tip = 0.4f, bool closed = false)
+        {
+            int n = path.Count;
+            var lines = new Vector3[n, 4]; // 왼쪽 바닥, 왼쪽 위, 오른쪽 위, 오른쪽 바닥
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 before = path[closed ? (i + n - 1) % n : Mathf.Max(0, i - 1)], after = path[closed ? (i + 1) % n : Mathf.Min(n - 1, i + 1)];
+                Vector3 side = Vector3.Cross(up, after - before).normalized;
+                float k = closed || n < 3 ? 1f : Mathf.Lerp(tip, 1f, Mathf.Sin(Mathf.PI * i / (n - 1f)));
+                Vector3 w = side * width * 0.5f * k, h = up * height * k, sink = up * height * 0.6f;
+                lines[i, 0] = path[i] - w - sink;
+                lines[i, 1] = path[i] - w * 0.5f + h;
+                lines[i, 2] = path[i] + w * 0.5f + h;
+                lines[i, 3] = path[i] + w - sink;
+            }
+            for (int i = 0; i < (closed ? n : n - 1); i++)
+            {
+                int j = (i + 1) % n;
+                Vector3 side = (lines[i, 3] - lines[i, 0]).normalized;
+                Quad(lines[i, 0], lines[j, 0], lines[j, 1], lines[i, 1], up * 0.3f - side);
+                Quad(lines[i, 1], lines[j, 1], lines[j, 2], lines[i, 2], up);
+                Quad(lines[i, 2], lines[j, 2], lines[j, 3], lines[i, 3], up * 0.3f + side);
+            }
+            if (closed) return this;
+            Quad(lines[0, 0], lines[0, 1], lines[0, 2], lines[0, 3], path[0] - path[1]);
+            Quad(lines[n - 1, 0], lines[n - 1, 1], lines[n - 1, 2], lines[n - 1, 3], path[n - 1] - path[n - 2]);
+            return this;
+        }
+
         /// <summary>다른 메시를 변환해서 합침</summary>
         public LowPolyMesh Append(LowPolyMesh other, Matrix4x4 m)
         {

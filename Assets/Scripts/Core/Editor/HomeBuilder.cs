@@ -180,7 +180,7 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("Top", t, H.LowTable, wood);
             Transform items = GameSceneBuilder.Empty("Items", t, new Vector3(0f, 0.34f, 0f));
             L.Part("Plate", items, H.Plate, L.Mat("Ceramic", L.Ceramic, 0.45f), new Vector3(-0.12f, 0f, -0.12f));
-            Material baked = L.Mat("Bungeoppang", L.Baked, 0.3f);
+            Material baked = L.Mat("Bungeoppang", L.Baked, 0.2f);
             L.Part("Bungeoppang", items, L.Fish, baked, new Vector3(-0.17f, 0.055f, -0.12f), new Vector3(0f, 25f, 0f), Vector3.one * 0.36f);
             L.Part("Bungeoppang", items, L.Fish, baked, new Vector3(-0.07f, 0.075f, -0.13f), new Vector3(0f, -20f, 8f), Vector3.one * 0.36f);
             L.Part("Kettle", items, H.KettleMesh, L.Mat("RoomKettle", H.Kettle, 0.5f), new Vector3(0.22f, 0f, 0.18f), new Vector3(0f, 35f, 0f));
