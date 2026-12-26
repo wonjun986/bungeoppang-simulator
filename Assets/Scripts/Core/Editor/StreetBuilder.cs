@@ -174,8 +174,8 @@ namespace BungeoppangSim.Core.EditorTools
             return view;
         }
 
-        // 재질마다 메시 하나로 붙임. 외곽선이 있는 것만 그림자를 만듦. body = 차마다 다른 몸통 색
-        private static void Assemble(StreetParts t, string row, Transform parent, Dictionary<string, Paint> paints, Material body = null)
+        // 재질마다 메시 하나로 붙임. 외곽선이 있는 것만 그림자를 만듦. body = 차마다 다른 몸통 색, prefix = 재질 파일 이름 앞에 붙는 말
+        internal static void Assemble(StreetParts t, string row, Transform parent, Dictionary<string, Paint> paints, Material body = null, string prefix = "Street")
         {
             foreach (string key in t.Keys)
             {
@@ -183,12 +183,12 @@ namespace BungeoppangSim.Core.EditorTools
                 if (key == "Dark") { Deco(key, parent, mesh, L.Mat("Dark", L.Dark, outline: 0f)); continue; }
                 if (key == "Body") { L.Part(key, parent, mesh, body); continue; }
                 Paint p = paints[key];
-                Material mat = L.Mat("Street" + p.name, p.color, p.smooth, emissive: p.glow > 0f, emission: p.glow, outline: p.outline ? 1f : 0f);
+                Material mat = L.Mat(prefix + p.name, p.color, p.smooth, emissive: p.glow > 0f, emission: p.glow, outline: p.outline ? 1f : 0f);
                 if (p.outline) L.Part(key, parent, mesh, mat); else Deco(key, parent, mesh, mat);
             }
         }
 
-        private readonly struct Paint
+        internal readonly struct Paint
         {
             public readonly string name;
             public readonly Color color;

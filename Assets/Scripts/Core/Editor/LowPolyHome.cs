@@ -4,12 +4,11 @@ using S = BungeoppangSim.Core.EditorTools.LowPolyShapes;
 
 namespace BungeoppangSim.Core.EditorTools
 {
-    /// <summary>집 색과 겉모습 메시 (지붕·박공·창문·화분). 방 안 물건은 LowPolyRoom과 LowPolyFurniture. HomeBuilder와 RoomBuilder가 사용</summary>
+    /// <summary>집 색과 크기, 문틀·화분 메시. 겉모습은 LowPolyHouse, 방 안 물건은 LowPolyRoom과 LowPolyFurniture</summary>
     public static class LowPolyHome
     {
         // ---- 색 ----
         public static readonly Color Wall = new Color(0.86f, 0.76f, 0.62f);
-        public static readonly Color WallBase = new Color(0.5f, 0.42f, 0.38f);
         public static readonly Color RoofTile = new Color(0.27f, 0.36f, 0.45f);
         public static readonly Color DoorWood = new Color(0.62f, 0.3f, 0.2f);
         public static readonly Color Frame = new Color(0.36f, 0.24f, 0.17f);
@@ -39,58 +38,10 @@ namespace BungeoppangSim.Core.EditorTools
         public static readonly Color NightBuilding = new Color(0.05f, 0.06f, 0.13f);
         public static readonly Color Moon = new Color(1f, 0.95f, 0.75f);
 
-        // ---- 겉모습 (바닥 y 0, 앞면(문) x 0, 집은 +X 쪽. 폭 z ±HalfWidth) ----
-        public const float Depth = 5f, HalfWidth = 3.3f, WallHeight = 2.7f, RidgeHeight = 4.1f;
+        // ---- 겉모습 (집 크기. 모양은 LowPolyHouse) ----
+        public const float Depth = 5f, HalfWidth = 3.3f, WallHeight = 2.95f, RidgeHeight = 4.55f;
 
-        /// <summary>박공 벽: 지붕 밑 세모 (양 끝)</summary>
-        public static Mesh HouseGable => L.Save("HouseGable", m =>
-        {
-            var a = new Vector3(0f, WallHeight, 0f);
-            var b = new Vector3(Depth, WallHeight, 0f);
-            var c = new Vector3(Depth * 0.5f, RidgeHeight - 0.05f, 0f);
-            foreach (float z in new[] { -HalfWidth, HalfWidth })
-            {
-                Vector3 o = Vector3.forward * z;
-                m.Tri(a + o, b + o, c + o, Vector3.forward * z);
-            }
-        });
-
-        /// <summary>기와 지붕: 두께 있는 판 두 장 + 기와 골 + 용마루</summary>
-        public static Mesh HouseRoof => L.Save("HouseRoof", m =>
-        {
-            const float over = 0.45f, thick = 0.12f;
-            float halfZ = HalfWidth + 0.35f, slope = (RidgeHeight - WallHeight) / (Depth * 0.5f);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                // 처마 끝 → 용마루
-                float eaveX = Depth * 0.5f + side * (Depth * 0.5f + over);
-                var eave = new Vector3(eaveX, WallHeight - over * slope, 0f);
-                var ridge = new Vector3(Depth * 0.5f, RidgeHeight, 0f);
-                m.Bar(eave, ridge, halfZ * 2f, thick);
-                const int ribs = 13;
-                for (int i = 0; i < ribs; i++)
-                {
-                    float z = Mathf.Lerp(-halfZ + 0.08f, halfZ - 0.08f, i / (ribs - 1f));
-                    Vector3 o = new Vector3(0f, thick * 0.75f, z);
-                    m.Bar(eave + o, ridge + o, 0.12f, 0.08f);
-                }
-            }
-            m.Bar(new Vector3(Depth * 0.5f, RidgeHeight + 0.1f, -halfZ - 0.05f), new Vector3(Depth * 0.5f, RidgeHeight + 0.1f, halfZ + 0.05f), 0.3f, 0.2f);
-        });
-
-        /// <summary>창틀 (폭 1.3 × 높이 1.0, 가운데 기준, 앞면이 -X) + 십자 창살</summary>
-        public static Mesh WindowFrameSide => L.Save("HouseWindowFrame", m =>
-        {
-            const float w = 0.65f, h = 0.5f, t = 0.08f;
-            m.Box(new Vector3(0f, h, 0f), new Vector3(t, t, w * 2f + t));
-            m.Box(new Vector3(0f, -h, 0f), new Vector3(t * 1.8f, t, w * 2f + t * 2f));
-            m.Box(new Vector3(0f, 0f, -w), new Vector3(t, h * 2f, t));
-            m.Box(new Vector3(0f, 0f, w), new Vector3(t, h * 2f, t));
-            m.Box(Vector3.zero, new Vector3(t * 0.6f, h * 2f, t * 0.6f));
-            m.Box(Vector3.zero, new Vector3(t * 0.6f, t * 0.6f, w * 2f));
-        });
-
-        /// <summary>문틀 (폭 1.0 × 높이 2.1, 바닥 가운데 기준, 앞면이 -X)</summary>
+        /// <summary>방 안 문틀 (폭 1.0 × 높이 2.1, 바닥 가운데 기준, 앞면이 -X)</summary>
         public static Mesh DoorFrame => L.Save("HouseDoorFrame", m =>
         {
             const float w = 0.52f, h = 2.1f, t = 0.1f;
