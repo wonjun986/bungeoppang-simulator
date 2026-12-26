@@ -38,54 +38,49 @@ namespace BungeoppangSim.Core.EditorTools
 
         private static void BuildModel(Transform root, StallHelper helper, HelperAdvice advice)
         {
-            const float waist = -0.42f, neck = 0.42f, eyeLine = 0.592f; // 손님과 같은 관절 자리
             Transform model = GameSceneBuilder.Empty("Model", root, Vector3.zero);
             model.localEulerAngles = new Vector3(0f, 50f, 0f); // 사장님 쪽
             Transform body = GameSceneBuilder.Empty("Body", model, new Vector3(0f, Scale, 0f)); // 발(y -1)이 바닥에
             body.localScale = Vector3.one * Scale;
-            Transform torso = GameSceneBuilder.Empty("Torso", body, new Vector3(0f, waist, 0f));
-            Transform torsoParts = GameSceneBuilder.Empty("Parts", torso, new Vector3(0f, -waist, 0f));
-            Transform head = GameSceneBuilder.Empty("Head", torsoParts, new Vector3(0f, neck, 0f));
-            Transform headParts = GameSceneBuilder.Empty("Parts", head, new Vector3(0f, -neck, 0f));
-            Transform eyes = GameSceneBuilder.Empty("Eyes", headParts, new Vector3(0f, eyeLine, 0f));
+            PersonBuilder.Joints(body, out Transform torso, out Transform torsoParts, out Transform head, out Transform headParts, out Transform eyes);
 
             Material shirt = L.Mat("HelperShirt", new Color(0.97f, 0.94f, 0.86f));
             Material apron = L.Mat("HelperApron", new Color(0.93f, 0.42f, 0.18f));
-            Material glove = L.Mat("HelperGlove", Color.white);
+            Material trim = L.Mat("HelperTrim", new Color(1f, 0.93f, 0.78f), outline: 0f);
+            Material cotton = L.Mat("HelperGlove", Color.white);
+            Material palm = L.Mat("HelperPalm", new Color(0.86f, 0.24f, 0.2f));
             Material dark = L.Mat("Dark", L.Dark, outline: 0f);
             Material baked = L.Mat("Baked", L.Baked);
-            L.Part("Shirt", torsoParts, LowPolyCoats.CoatBody, shirt);
-            L.Part("Collar", torsoParts, LowPolyCoats.CoatCollar, shirt);
+            L.Part("Shirt", torsoParts, H.Sweater, shirt);
+            L.Part("Kerchief", torsoParts, H.Kerchief, L.Mat("HelperKerchief", new Color(0.24f, 0.45f, 0.72f)));
             L.Part("Apron", torsoParts, H.Apron, apron);
+            L.Part("ApronTrim", torsoParts, H.ApronTrim, trim);
+            L.Part("Towel", torsoParts, H.TowelCloth, cotton);
             // 앞치마 가운데 붕어빵 그림 (납작하게 세움)
-            L.Part("ApronFish", torsoParts, L.Fish, baked, new Vector3(0f, 0.12f, LowPolyCoats.Front(0f, 0.12f, 0.03f)),
-                Quaternion.LookRotation(Vector3.right, Vector3.back).eulerAngles, new Vector3(0.27f, 0.16f, 0.27f));
+            L.Part("ApronFish", torsoParts, L.Fish, baked, new Vector3(0f, 0.115f, H.Front(0f, 0.115f, 0.03f)),
+                Quaternion.LookRotation(Vector3.right, Vector3.back).eulerAngles, new Vector3(0.25f, 0.14f, 0.25f));
 
             var arms = new Transform[2];
             var legs = new Transform[2];
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? -1f : 1f;
-                string lr = i == 0 ? "L" : "R";
-                arms[i] = GameSceneBuilder.Empty($"Arm{lr}", torsoParts, new Vector3(side * LowPolyCoats.ShoulderX, LowPolyCoats.ShoulderY, 0f));
-                arms[i].localEulerAngles = new Vector3(0f, 0f, side * 10f);
-                L.Part("Sleeve", arms[i], LowPolyCoats.CoatSleeve, shirt);
-                L.Part("Glove", arms[i], LowPolyCoats.Mitten(side), glove);
-                legs[i] = GameSceneBuilder.Empty($"Leg{lr}", body, new Vector3(side * 0.12f, -0.4f, 0f));
-                L.Part("Pants", legs[i], L.CustomerLeg, L.Mat("Pants", L.Pants));
-                L.Part("Shoe", legs[i], L.CustomerShoe, apron);
+                arms[i] = PersonBuilder.Arm(torsoParts, i);
+                L.Part("Sleeve", arms[i], H.Sleeve, shirt);
+                L.Part("Glove", arms[i], LowPolyCoats.Mitten(side), cotton);
+                L.Part("Palm", arms[i], H.GlovePalm(side), palm);
+                legs[i] = PersonBuilder.Leg(body, i);
+                L.Part("Pants", legs[i], LowPolyLegs.Pants, L.Mat("Pants", L.Pants));
+                L.Part("Shoe", legs[i], LowPolyLegs.Sneaker, apron);
+                L.Part("ShoeTrim", legs[i], LowPolyLegs.SneakerTrim, L.Mat("SneakerTrim", new Color(0.97f, 0.96f, 0.94f), outline: 0.6f));
             }
 
-            L.Part("Face", headParts, L.CustomerHead, L.Mat("Skin", L.Skin));
-            L.Part("Nose", headParts, L.CustomerNose, L.Mat("Nose", new Color(1f, 0.74f, 0.62f), outline: 0f));
-            L.Part("Cheeks", headParts, L.CustomerCheeks, L.Mat("Cheek", L.Cheek, outline: 0f));
-            L.Part("Smile", headParts, L.CustomerSmile, dark);
-            L.Part("Shine", eyes, L.CustomerEyeShine, L.Mat("EyeShine", Color.white, emissive: true, outline: 0f, emission: 0.6f), new Vector3(0f, -eyeLine, 0f));
-            L.Part("Mesh", eyes, L.CustomerEyes, dark, new Vector3(0f, -eyeLine, 0f));
             Material hair = L.Mat("HelperHair", new Color(0.36f, 0.22f, 0.15f));
-            L.Part("Hair", headParts, LowPolyOutfits.ShortHair, hair);
-            L.Part("Bangs", headParts, LowPolyOutfits.Bangs, hair);
-            L.Part("HeadBand", headParts, H.HeadBand, apron);
+            PersonBuilder.Face(headParts, eyes, hair, true, out _, out _);
+            L.Part("Hair", headParts, LowPolyHair.ShortHair, hair);
+            L.Part("Bangs", headParts, LowPolyHair.Bangs, hair);
+            L.Part("HeadBand", headParts, H.Cap, apron);
+            L.Part("CapTrim", headParts, H.CapTrim, trim);
             // 붕어빵 모자: 옆으로 눕힌 붕어빵을 앞으로 기울여서 앞에서도 물고기 모양이 보이게
             Transform hat = GameSceneBuilder.Empty("FishHat", headParts, new Vector3(0f, 0.915f, -0.02f));
             hat.localRotation = Quaternion.Euler(-42f, 0f, 0f) * Quaternion.Euler(0f, 82f, 0f);

@@ -27,7 +27,6 @@ namespace BungeoppangSim.Core.EditorTools
         private const string GameScenePath = "Assets/Scenes/SampleScene.unity";
         private const string DataFolder = "Assets/Data";
         private const string BungeoppangPrefabPath = "Assets/Prefabs/Bungeoppang.prefab";
-        private const string CustomerPrefabPath = "Assets/Prefabs/Customer.prefab";
         private const string MoneyPrefabPath = "Assets/Prefabs/Money.prefab";
 
         /// <summary>이 스크립트가 관리하는 최상위 오브젝트 이름. 다시 적용하면 이것만 지우고 새로 만듦</summary>
@@ -85,7 +84,7 @@ namespace BungeoppangSim.Core.EditorTools
             var trafficSettings = LoadOrCreate<TrafficSettings>($"{DataFolder}/TrafficSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
-            Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
+            Customer customerPrefab = CustomerBuilder.BuildPrefab(customerSettings, moldSettings);
             Money moneyPrefab = BuildMoneyPrefab(moneySettings);
             if (moldSettings == null || cooling == null || customerSettings == null || moneySettings == null || daySettings == null || upgradeSettings == null || cameraSettings == null || toonSettings == null || soundSettings == null || uiSettings == null || lightingSettings == null || effectSettings == null ||
                 bungeoppangPrefab == null || customerPrefab == null || moneyPrefab == null)
@@ -515,134 +514,6 @@ namespace BungeoppangSim.Core.EditorTools
             return dropper;
         }
 
-        /// <summary>손님 프리팹: 털모자 쓴 사람(외투 색 = 기분). 주문 말풍선·인내심은 GameUI가 화면에 그림 (T19)</summary>
-        private static Customer BuildCustomerPrefab(CustomerSettings settings, MoldSettings moldSettings)
-        {
-            var root = new GameObject("Customer");
-            var col = root.AddComponent<CapsuleCollider>();
-            col.radius = 0.4f;
-            col.height = 2f;
-            var customer = root.AddComponent<Customer>();
-            var view = root.AddComponent<CustomerView>();
-
-            // 발 y -1 ~ 모자 꼭대기 약 0.93 (Collider 캡슐 안). 관절(CustomerMotion이 돌림): 몸통(허리)·머리(목)·팔(어깨)·다리(엉덩이)
-            const float waist = -0.42f, neck = 0.42f, eyeLine = 0.592f;
-            Transform model = Empty("Model", root.transform, Vector3.zero);
-            Transform torso = Empty("Torso", model, new Vector3(0f, waist, 0f));
-            Transform torsoParts = Empty("Parts", torso, new Vector3(0f, -waist, 0f)); // 메시는 손님 가운데 기준
-            Transform head = Empty("Head", torsoParts, new Vector3(0f, neck, 0f));
-            Transform headParts = Empty("Parts", head, new Vector3(0f, -neck, 0f));
-            Transform eyes = Empty("Eyes", headParts, new Vector3(0f, eyeLine, 0f));
-
-            Material coat = L.Mat("Coat", L.Coat), knit = L.Mat("Beanie", L.Beanie), dark = L.Mat("Dark", L.Dark, outline: 0f);
-            Transform figure = Empty("Figure", torsoParts, Vector3.zero); // 체형만큼 늘임 (머리·팔은 밖)
-            GameObject scarf = L.Part("Scarf", figure, L.CustomerScarf, L.Mat("Scarf", L.Scarf));
-            var arms = new Transform[2];
-            var legs = new Transform[2];
-            var mittens = new GameObject[2];
-            var pants = new GameObject[2];
-            for (int i = 0; i < 2; i++)
-            {
-                float side = i == 0 ? -1f : 1f;
-                string lr = i == 0 ? "L" : "R";
-                arms[i] = Empty($"Arm{lr}", torsoParts, new Vector3(side * LowPolyCoats.ShoulderX, LowPolyCoats.ShoulderY, 0f));
-                arms[i].localEulerAngles = new Vector3(0f, 0f, side * 10f);
-                mittens[i] = L.Part("Mitten", arms[i], LowPolyCoats.Mitten(side), knit);
-                legs[i] = Empty($"Leg{lr}", model, new Vector3(side * 0.12f, -0.4f, 0f));
-                pants[i] = L.Part("Pants", legs[i], L.CustomerLeg, L.Mat("Pants", L.Pants));
-                L.Part("Shoe", legs[i], L.CustomerShoe, L.Mat("Door", L.Door));
-            }
-            // 받은 붕어빵: 손끝에 머리를 위로 해서 듦
-            GameObject bread = L.Part("HeldBread", arms[1], L.Fish, L.Mat("Bungeoppang", L.Baked, 0.2f),
-                new Vector3(0f, -0.71f, -0.17f), new Vector3(0f, 0f, 90f), Vector3.one * 0.36f);
-            bread.SetActive(false);
-
-            L.Part("Face", headParts, L.CustomerHead, L.Mat("Skin", L.Skin));
-            L.Part("Nose", headParts, L.CustomerNose, L.Mat("Nose", new Color(1f, 0.74f, 0.62f), outline: 0f));
-            L.Part("Cheeks", headParts, L.CustomerCheeks, L.Mat("Cheek", L.Cheek, outline: 0f));
-            // 옷차림: 비니 + 짧은 머리 / 비니 + 긴 머리 / 귀마개 + 긴 머리 / 귀마개 + 짧은 머리 / 군밤 모자
-            Material hairMat = L.Mat("Hair", new Color(0.24f, 0.17f, 0.14f));
-            GameObject beanie = L.Part("Beanie", headParts, L.CustomerBeanie, knit);
-            GameObject shortHair = L.Part("ShortHair", headParts, LowPolyOutfits.ShortHair, hairMat);
-            GameObject longHair = L.Part("LongHair", headParts, LowPolyOutfits.LongHair, hairMat);
-            GameObject bangs = L.Part("Bangs", headParts, LowPolyOutfits.Bangs, hairMat);
-            GameObject nape = L.Part("NapeHair", headParts, LowPolyOutfits.NapeHair, hairMat);
-            GameObject muffs = L.Part("EarMuffs", headParts, LowPolyOutfits.EarMuffs, knit);
-            GameObject trapper = L.Part("TrapperHat", headParts, LowPolyOutfits.TrapperHat, L.Mat("TrapperHat", new Color(0.42f, 0.3f, 0.22f)));
-            GameObject trapperFur = L.Part("TrapperFur", headParts, LowPolyOutfits.TrapperFur, L.Mat("TrapperFur", new Color(0.9f, 0.82f, 0.68f)));
-            L.Part("Shine", eyes, L.CustomerEyeShine, L.Mat("EyeShine", Color.white, emissive: true, outline: 0f, emission: 0.6f), new Vector3(0f, -eyeLine, 0f));
-            L.Part("Mesh", eyes, L.CustomerEyes, dark, new Vector3(0f, -eyeLine, 0f));
-            GameObject smile = L.Part("Smile", headParts, L.CustomerSmile, dark);
-            // 진상 손님만: 뾰로통한 입 + 화남 표시 (CustomerView가 켬)
-            GameObject frown = L.Part("Frown", headParts, L.CustomerFrown, dark);
-            GameObject anger = L.Part("AngerMark", headParts, L.CustomerAngerMark,
-                L.Mat("Anger", new Color(0.92f, 0.13f, 0.12f), emissive: true, outline: 0f, emission: 0.5f));
-            frown.SetActive(false);
-            anger.SetActive(false);
-
-            var so = new SerializedObject(customer);
-            Prop(so, "settings").objectReferenceValue = settings;
-            Prop(so, "moldSettings").objectReferenceValue = moldSettings;
-            Prop(so, "body").objectReferenceValue = model;
-            Prop(so, "dropArea").objectReferenceValue = col;
-            so.ApplyModifiedPropertiesWithoutUndo();
-
-            var motionSo = new SerializedObject(root.AddComponent<CustomerMotion>());
-            Prop(motionSo, "customer").objectReferenceValue = customer;
-            Prop(motionSo, "model").objectReferenceValue = model;
-            Prop(motionSo, "torso").objectReferenceValue = torso;
-            Prop(motionSo, "head").objectReferenceValue = head;
-            Prop(motionSo, "eyes").objectReferenceValue = eyes;
-            Prop(motionSo, "armL").objectReferenceValue = arms[0];
-            Prop(motionSo, "armR").objectReferenceValue = arms[1];
-            Prop(motionSo, "legL").objectReferenceValue = legs[0];
-            Prop(motionSo, "legR").objectReferenceValue = legs[1];
-            Prop(motionSo, "heldBread").objectReferenceValue = bread.GetComponent<Renderer>();
-            motionSo.ApplyModifiedPropertiesWithoutUndo();
-
-            var viewSo = new SerializedObject(view);
-            Prop(viewSo, "customer").objectReferenceValue = customer;
-            CoatParts coatParts = CoatBuilder.AddCoats(viewSo, figure, arms, coat, dark, scarf);
-            Prop(viewSo, "smile").objectReferenceValue = smile;
-            Prop(viewSo, "frown").objectReferenceValue = frown;
-            Prop(viewSo, "angerMark").objectReferenceValue = anger.transform;
-            // 손님마다 모자·장갑 / 목도리 / 바지 색을 무작위로
-            SetTints(Prop(viewSo, "randomTints"), new[]
-            {
-                (new[] { beanie, muffs, mittens[0], mittens[1] }, new[] { L.Beanie, new Color(0.3f, 0.6f, 0.4f), new Color(0.35f, 0.45f, 0.8f), new Color(0.6f, 0.35f, 0.7f), new Color(0.93f, 0.91f, 0.86f) }),
-                (new[] { scarf }, new[] { L.Scarf, new Color(0.95f, 0.95f, 0.92f), new Color(0.95f, 0.55f, 0.65f), new Color(0.5f, 0.8f, 0.85f) }),
-                (new[] { shortHair, longHair, bangs, nape }, new[] { new Color(0.24f, 0.17f, 0.14f), new Color(0.13f, 0.11f, 0.12f), new Color(0.5f, 0.31f, 0.18f), new Color(0.72f, 0.7f, 0.68f) }),
-                (pants, new[] { L.Pants, new Color(0.38f, 0.28f, 0.22f), new Color(0.35f, 0.36f, 0.38f) }),
-            });
-            GameObject[][] outfits =
-            {
-                new[] { beanie, shortHair }, new[] { beanie, longHair }, new[] { muffs, longHair, bangs }, new[] { muffs, shortHair, bangs }, new[] { trapper, trapperFur, nape }
-            };
-            SerializedProperty outfitProp = Prop(viewSo, "outfits");
-            outfitProp.arraySize = outfits.Length;
-            for (int i = 0; i < outfits.Length; i++)
-            {
-                SerializedProperty parts = outfitProp.GetArrayElementAtIndex(i).FindPropertyRelative("parts");
-                parts.arraySize = outfits[i].Length;
-                for (int k = 0; k < outfits[i].Length; k++) parts.GetArrayElementAtIndex(k).objectReferenceValue = outfits[i][k];
-            }
-            // 외투: 하늘, 겨자, 청록, 낙타, 연보라, 남색, 크림 (기쁨 = 초록, 화남 = 빨강과 안 겹치게)
-            Color[] coatTints =
-            {
-                new Color(0.6f, 0.78f, 1f), new Color(0.95f, 0.76f, 0.34f), new Color(0.32f, 0.66f, 0.7f), new Color(0.8f, 0.6f, 0.42f),
-                new Color(0.78f, 0.64f, 0.92f), new Color(0.36f, 0.44f, 0.75f), new Color(0.96f, 0.92f, 0.84f)
-            };
-            SerializedProperty coatProp = Prop(viewSo, "coatColors");
-            coatProp.arraySize = coatTints.Length;
-            for (int i = 0; i < coatTints.Length; i++) coatProp.GetArrayElementAtIndex(i).colorValue = coatTints[i];
-            RegularBuilder.AddLooks(viewSo, figure, headParts, shortHair, bangs, scarf, coatParts);
-            viewSo.ApplyModifiedPropertiesWithoutUndo();
-
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, CustomerPrefabPath);
-            Object.DestroyImmediate(root);
-            return prefab.GetComponent<Customer>();
-        }
-
         private static InteractionController BuildInput(Camera cam)
         {
             Transform root = Empty("Input", null, Vector3.zero);
@@ -934,23 +805,6 @@ namespace BungeoppangSim.Core.EditorTools
         {
             prop.arraySize = items.Count;
             for (int i = 0; i < items.Count; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
-        }
-
-        private static void SetTints(SerializedProperty prop, (GameObject[] parts, Color[] colors)[] groups)
-        {
-            prop.arraySize = groups.Length;
-            for (int i = 0; i < groups.Length; i++)
-            {
-                SerializedProperty g = prop.GetArrayElementAtIndex(i);
-                SerializedProperty rs = g.FindPropertyRelative("renderers");
-                rs.arraySize = groups[i].parts.Length;
-                for (int k = 0; k < groups[i].parts.Length; k++)
-                    rs.GetArrayElementAtIndex(k).objectReferenceValue = groups[i].parts[k].GetComponent<Renderer>();
-                SerializedProperty cs = g.FindPropertyRelative("colors");
-                cs.arraySize = groups[i].colors.Length;
-                for (int k = 0; k < groups[i].colors.Length; k++)
-                    cs.GetArrayElementAtIndex(k).colorValue = groups[i].colors[k];
-            }
         }
 
         internal static Transform Empty(string name, Transform parent, Vector3 localPos)
