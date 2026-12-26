@@ -142,7 +142,7 @@ namespace BungeoppangSim.Core.EditorTools
             return mat;
         }
 
-        /// <summary>메시를 만들어 저장 (같은 이름이면 덮어써서 참조 유지). LowPolyHome도 씀</summary>
+        /// <summary>메시를 만들어 저장 (같은 이름이면 덮어써서 참조 유지)</summary>
         internal static Mesh Save(string name, System.Action<LowPolyMesh> build)
         {
             if (cache.TryGetValue(name, out Mesh cached)) return cached;
@@ -181,121 +181,6 @@ namespace BungeoppangSim.Core.EditorTools
 
         /// <summary>1×1×1 상자</summary>
         public static Mesh Cube => Save("Cube", m => m.Box(Vector3.zero, Vector3.one));
-
-        /// <summary>다리 (엉덩이 y -0.4 기준, 아래로 늘어짐)</summary>
-        public static Mesh CustomerLeg => Save("CustomerLeg", m =>
-            m.Loft(new[] { new Vector3(-0.6f, 0.098f, 0.106f), new Vector3(-0.53f, 0.102f, 0.11f), new Vector3(-0.525f, 0.09f, 0.098f), new Vector3(-0.28f, 0.1f, 0.104f), new Vector3(0.04f, 0.118f, 0.118f) }, 8, Vector3.zero)); // 밑단을 접음
-
-        /// <summary>신발 한 짝 (다리와 같은 기준)</summary>
-        public static Mesh CustomerShoe => Save("CustomerShoe", m =>
-        {
-            m.TaperBox(new Vector3(0f, -0.6f, -0.02f), new Vector2(0.17f, 0.24f), new Vector2(0.15f, 0.2f), 0.07f);
-            m.Sphere(new Vector3(0f, -0.565f, -0.13f), new Vector3(0.085f, 0.045f, 0.07f), 8, 4);
-        });
-
-        /// <summary>신발 두 짝 (둥근 앞코). 집 현관 장식</summary>
-        public static Mesh CustomerShoes => Save("CustomerShoes", m =>
-        {
-            foreach (float x in new[] { -0.12f, 0.12f })
-            {
-                m.TaperBox(new Vector3(x, -1f, -0.02f), new Vector2(0.17f, 0.24f), new Vector2(0.15f, 0.2f), 0.07f);
-                m.Sphere(new Vector3(x, -0.965f, -0.13f), new Vector3(0.085f, 0.045f, 0.07f), 8, 4);
-            }
-        });
-
-        /// <summary>얼굴 + 코 + 귀</summary>
-        public static Mesh CustomerHead => Save("CustomerHead", m =>
-        {
-            m.Sphere(new Vector3(0f, 0.6f, 0f), new Vector3(0.2f, 0.22f, 0.2f), 12, 7);
-            m.Sphere(new Vector3(-0.2f, 0.6f, 0f), new Vector3(0.03f, 0.05f, 0.04f), 6, 4);
-            m.Sphere(new Vector3(0.2f, 0.6f, 0f), new Vector3(0.03f, 0.05f, 0.04f), 6, 4);
-        });
-
-        public static Mesh CustomerNose => Save("CustomerNose", m => m.Sphere(new Vector3(0f, 0.55f, -0.2f), new Vector3(0.026f, 0.023f, 0.022f), 8, 5));
-
-        /// <summary>볼 (분홍 원판)</summary>
-        public static Mesh CustomerCheeks => Save("CustomerCheeks", m =>
-        {
-            m.Sphere(new Vector3(-0.122f, 0.527f, -0.158f), new Vector3(0.036f, 0.024f, 0.012f), 8, 3);
-            m.Sphere(new Vector3(0.122f, 0.527f, -0.158f), new Vector3(0.036f, 0.024f, 0.012f), 8, 3);
-        });
-
-        public static Mesh CustomerBeanie => Save("CustomerBeanie", m =>
-        {
-            m.Loft(new[]
-            {
-                new Vector3(0f, 0.222f, 0.222f), new Vector3(0.08f, 0.216f, 0.22f), new Vector3(0.14f, 0.185f, 0.188f),
-                new Vector3(0.19f, 0.115f, 0.115f), new Vector3(0.21f, 0f, 0f),
-            }, 12, new Vector3(0f, 0.675f, 0.02f), capTop: false);
-            // 접은 단
-            m.Loft(new[] { new Vector3(-0.01f, 0.228f, 0.232f), new Vector3(0.025f, 0.236f, 0.24f), new Vector3(0.06f, 0.228f, 0.232f) },
-                12, new Vector3(0f, 0.675f, 0.012f), capBottom: false, capTop: false);
-            // 방울
-            m.Sphere(new Vector3(0f, 0.915f, 0f), Vector3.one * 0.075f, 8, 5);
-        });
-
-        public static Mesh CustomerScarf => Save("CustomerScarf", m =>
-        {
-            m.Loft(new[] { new Vector3(0.325f, 0.18f, 0.155f), new Vector3(0.35f, 0.21f, 0.186f), new Vector3(0.4f, 0.212f, 0.19f), new Vector3(0.45f, 0.175f, 0.152f) },
-                12, Vector3.zero, angleOffsetDeg: 15f);
-            // 코트 앞으로 늘어뜨린 자락과 술
-            LowPolyCoats.FrontBand(m, 0.1f, 0.105f, 0.03f, 0.028f, 0.05f, 0.12f, 0.22f, 0.3f, 0.36f);
-            foreach (float x in new[] { 0.065f, 0.1f, 0.135f })
-                m.Box(new Vector3(x, 0.03f, LowPolyCoats.Front(x, 0.05f, 0.026f)), new Vector3(0.018f, 0.045f, 0.022f));
-        });
-
-        public static Mesh CustomerEyes => Save("CustomerEyes", m =>
-        {
-            m.Sphere(new Vector3(-0.076f, 0.592f, -0.184f), new Vector3(0.026f, 0.036f, 0.014f), 8, 5);
-            m.Sphere(new Vector3(0.076f, 0.592f, -0.184f), new Vector3(0.026f, 0.036f, 0.014f), 8, 5);
-        });
-
-        /// <summary>눈동자 반짝임 (흰 점)</summary>
-        public static Mesh CustomerEyeShine => Save("CustomerEyeShine", m =>
-        {
-            foreach (float x in new[] { -0.068f, 0.084f }) m.Sphere(new Vector3(x, 0.605f, -0.197f), new Vector3(0.008f, 0.01f, 0.005f), 6, 4);
-        });
-
-        // 입 곡선: 끝(endY)에서 가운데(midY)로 휘는 선. 얼굴 겉면을 따라감
-        private static void MouthArc(LowPolyMesh m, float half, float endY, float midY)
-        {
-            const int n = 6;
-            Vector3 At(int i)
-            {
-                float t = i / (float)n * 2f - 1f, y = Mathf.Lerp(midY, endY, t * t), x = t * half;
-                float dx = x / 0.2f, dy = (y - 0.6f) / 0.22f;
-                return new Vector3(x, y, -0.2f * Mathf.Sqrt(1f - dx * dx - dy * dy) - 0.006f);
-            }
-            for (int i = 0; i < n; i++) m.Bar(At(i), At(i + 1), 0.0095f, 0.012f, Vector3.back);
-        }
-
-        /// <summary>입: 작게 웃음 (보통 손님)</summary>
-        public static Mesh CustomerSmile => Save("CustomerSmile", m =>
-        {
-            MouthArc(m, 0.038f, 0.515f, 0.49f);
-        });
-
-        /// <summary>입: 뾰로통 (진상 손님, 웃는 입을 뒤집은 모양)</summary>
-        public static Mesh CustomerFrown => Save("CustomerFrown", m =>
-        {
-            MouthArc(m, 0.034f, 0.485f, 0.508f);
-            // 찌푸린 눈썹
-            foreach (float s in new[] { -1f, 1f }) m.Bar(new Vector3(s * 0.11f, 0.652f, -0.176f), new Vector3(s * 0.045f, 0.63f, -0.196f), 0.016f, 0.012f, Vector3.back);
-        });
-
-        /// <summary>화남 표시 (만화의 핏대): 모자 오른쪽 위에 뜬 ㄱ자 네 개, 꺾인 곳이 가운데를 봄</summary>
-        public static Mesh CustomerAngerMark => Save("CustomerAngerMark", m =>
-        {
-            var c = new Vector3(0.25f, 0.82f, -0.1f);
-            const float gap = 0.022f, arm = 0.055f;
-            foreach (float sx in new[] { -1f, 1f })
-            foreach (float sy in new[] { -1f, 1f })
-            {
-                Vector3 corner = c + new Vector3(sx * gap, sy * gap, 0f);
-                m.Bar(corner, corner + new Vector3(sx * arm, 0f, 0f), 0.024f, 0.014f, Vector3.back);
-                m.Bar(corner, corner + new Vector3(0f, sy * arm, 0f), 0.024f, 0.014f, Vector3.back);
-            }
-        });
 
         // ---- 가로등 ----
         /// <summary>가로등 기둥 + 팔 (바닥 y -1)</summary>

@@ -10,9 +10,8 @@ namespace BungeoppangSim.Core.EditorTools
     internal static class RegularBuilder
     {
         /// <summary>손님 프리팹에 단골 전용 머리·안경·옷을 꺼 둔 채로 붙이고 CustomerView에 연결 (RegularLook 순서)</summary>
-        public static void AddLooks(SerializedObject view, Transform torso, Transform head, GameObject shortHair, GameObject bangs, GameObject scarf, CoatParts coat)
+        public static void AddLooks(SerializedObject view, Transform torso, Transform head, Transform[] legs, GameObject shortHair, GameObject bangs, GameObject scarf, CoatParts coat)
         {
-            Material hair = L.Mat("Hair", new Color(0.24f, 0.17f, 0.14f));
             Material glasses = L.Mat("RegularGlasses", new Color(0.2f, 0.17f, 0.2f), outline: 0f);
             GameObject Off(GameObject go)
             {
@@ -20,30 +19,38 @@ namespace BungeoppangSim.Core.EditorTools
                 return go;
             }
 
-            GameObject perm = Off(L.Part("PermHair", head, R.PermHair, L.Mat("RegularPerm", new Color(0.74f, 0.72f, 0.74f))));
+            GameObject perm = Off(L.Part("PermHair", head, LowPolyHair.PermHair, L.Mat("RegularPerm", new Color(0.74f, 0.72f, 0.74f))));
             GameObject round = Off(L.Part("RoundGlasses", head, R.RoundGlasses, glasses));
             GameObject vest = Off(L.Part("Vest", torso, R.Vest, L.Mat("RegularVest", new Color(0.98f, 0.7f, 0.76f))));
             GameObject trim = Off(L.Part("VestTrim", torso, R.VestTrim, L.Mat("RegularVestTrim", new Color(0.97f, 0.93f, 0.86f))));
             GameObject flowers = Off(L.Part("VestFlowers", torso, R.VestFlowers, L.Mat("RegularFlower", new Color(0.86f, 0.3f, 0.45f), outline: 0f)));
 
+            var flowerPants = new GameObject[2];
+            for (int i = 0; i < 2; i++) flowerPants[i] = Off(L.Part("Flowers", legs[i], LowPolyLegs.PantsFlowers, L.Mat("RegularPantsFlower", new Color(0.93f, 0.72f, 0.8f), outline: 0f)));
+
             GameObject bag = Off(L.Part("Backpack", torso, R.Backpack, L.Mat("RegularBag", new Color(0.98f, 0.74f, 0.2f))));
+            L.Part("Trim", bag.transform, R.BackpackTrim, L.Mat("RegularBagTrim", new Color(0.45f, 0.3f, 0.2f), outline: 0.6f));
+            L.Part("KeyRing", bag.transform, L.Fish, L.Mat("Baked", L.Baked), R.KeyRing, new Vector3(0f, 90f, 90f), new Vector3(0.1f, 0.1f, 0.1f));
             GameObject tag = Off(L.Part("NameTag", torso, R.NameTag, L.Mat("RegularNameTag", new Color(1f, 0.97f, 0.85f), outline: 0f)));
 
-            GameObject swept = Off(L.Part("SweptBangs", head, R.SweptBangs, hair));
+            GameObject swept = Off(L.Part("SweptBangs", head, LowPolyHair.SweptBangs, L.Mat("RegularBlackHair", new Color(0.14f, 0.12f, 0.13f))));
             GameObject square = Off(L.Part("SquareGlasses", head, R.SquareGlasses, glasses));
             GameObject shirt = Off(L.Part("Shirt", torso, R.Shirt, L.Mat("RegularShirt", new Color(0.97f, 0.97f, 0.96f), outline: 0f)));
             GameObject tie = Off(L.Part("Necktie", torso, R.Necktie, L.Mat("RegularTie", new Color(0.2f, 0.36f, 0.66f), outline: 0f)));
             GameObject lapels = Off(L.Part("Lapels", torso, R.Lapels, L.Mat("RegularLapels", new Color(0.3f, 0.33f, 0.4f), outline: 0f)));
 
+            GameObject lanyard = Off(L.Part("Lanyard", torso, R.Lanyard, L.Mat("RegularLanyard", new Color(0.92f, 0.45f, 0.25f), outline: 0f)));
+            L.Part("Card", lanyard.transform, R.IdCard, L.Mat("RegularNameTag", new Color(1f, 0.97f, 0.85f), outline: 0f));
+
             var black = new Color(0.14f, 0.12f, 0.13f);
             SerializedProperty looks = GameSceneBuilder.Prop(view, "regularLooks");
             looks.arraySize = 3;
             // 색 순서: 모자·장갑, 목도리, 머리, 바지
-            Set(looks.GetArrayElementAtIndex((int)RegularLook.Grandma), new[] { perm, round, vest, trim, flowers }, new[] { coat.buttons, coat.placket, coat.pockets },
+            Set(looks.GetArrayElementAtIndex((int)RegularLook.Grandma), new[] { perm, round, vest, trim, flowers, flowerPants[0], flowerPants[1], coat.snowBoots[0], coat.snowBoots[1] }, new[] { coat.buttons, coat.placket, coat.pockets, coat.boots[0], coat.boots[1] },
                 new Color(0.93f, 0.91f, 0.86f), new Color(0.95f, 0.8f, 0.45f), new Color(0.74f, 0.72f, 0.74f), new Color(0.45f, 0.34f, 0.42f));
-            Set(looks.GetArrayElementAtIndex((int)RegularLook.Student), new[] { shortHair, bangs, bag, tag }, new[] { scarf },
+            Set(looks.GetArrayElementAtIndex((int)RegularLook.Student), new[] { shortHair, bangs, bag, tag, coat.collar, coat.sneakers[0], coat.sneakers[1] }, new[] { scarf, coat.boots[0], coat.boots[1] },
                 new Color(0.98f, 0.74f, 0.2f), Color.white, black, new Color(0.38f, 0.4f, 0.45f));
-            Set(looks.GetArrayElementAtIndex((int)RegularLook.Worker), new[] { shortHair, swept, square, shirt, tie, lapels }, new[] { scarf, coat.buttons, coat.placket, coat.collar },
+            Set(looks.GetArrayElementAtIndex((int)RegularLook.Worker), new[] { shortHair, swept, square, shirt, tie, lapels, lanyard }, new[] { scarf, coat.buttons, coat.placket },
                 new Color(0.22f, 0.2f, 0.22f), Color.white, black, new Color(0.24f, 0.26f, 0.32f));
         }
 

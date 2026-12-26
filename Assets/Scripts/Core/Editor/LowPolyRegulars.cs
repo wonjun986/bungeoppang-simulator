@@ -1,36 +1,20 @@
 using UnityEngine;
+using K = BungeoppangSim.Core.EditorTools.LowPolyCoats;
 using L = BungeoppangSim.Core.EditorTools.LowPolyModels;
+using S = BungeoppangSim.Core.EditorTools.LowPolyShapes;
 
 namespace BungeoppangSim.Core.EditorTools
 {
-    /// <summary>단골손님 머리·안경·옷 메시 (손님 가운데 기준, 앞이 -Z)와 선물 모델 메시 (바닥 가운데 기준, 앞이 -Z)</summary>
-    public static class LowPolyRegulars
+    /// <summary>단골손님 안경·옷·가방 메시 (손님 가운데 기준, 앞이 -Z. 머리카락은 LowPolyHair)와 선물 모델 메시 (바닥 가운데 기준, 앞이 -Z)</summary>
+    internal static class LowPolyRegulars
     {
         // ---- 할머니 ----
-        /// <summary>뽀글 파마머리</summary>
-        public static Mesh PermHair => L.Save("RegularPermHair", m =>
-        {
-            var c = new Vector3(0f, 0.65f, 0.03f);
-            m.Sphere(c, new Vector3(0.215f, 0.195f, 0.2f), 12, 7);
-            foreach ((float up, int count, float faceHalf) in new[] { (-18f, 12, 75f), (8f, 12, 62f), (34f, 10, 0f), (60f, 6, 0f), (88f, 1, 0f) })
-            {
-                for (int i = 0; i < count; i++)
-                {
-                    float az = 360f * (i + (count == 10 ? 0.5f : 0f)) / count; // 0 = 앞(-Z)
-                    if (Mathf.Abs(Mathf.DeltaAngle(0f, az)) < faceHalf) continue; // 얼굴은 비움
-                    float a = az * Mathf.Deg2Rad, e = up * Mathf.Deg2Rad;
-                    var p = c + new Vector3(Mathf.Sin(a) * Mathf.Cos(e) * 0.215f, Mathf.Sin(e) * 0.2f, -Mathf.Cos(a) * Mathf.Cos(e) * 0.2f);
-                    m.Sphere(p, Vector3.one * 0.064f, 7, 5);
-                }
-            }
-        });
-
         /// <summary>동그란 안경</summary>
         public static Mesh RoundGlasses => L.Save("RegularRoundGlasses", m =>
         {
             foreach (float s in new[] { -1f, 1f })
             {
-                const int n = 10;
+                const int n = 14;
                 Vector3 At(int i)
                 {
                     float a = 2f * Mathf.PI * i / n;
@@ -45,61 +29,82 @@ namespace BungeoppangSim.Core.EditorTools
         /// <summary>누빔 조끼 (외투 위에 덧입음)</summary>
         public static Mesh Vest => L.Save("RegularVest", m =>
         {
-            LowPolyCoats.Layer(m, 0.02f, -0.3f, -0.2f, -0.02f, 0.12f, 0.22f, 0.3f, 0.335f);
+            foreach ((float from, float to) in new[] { (-0.3f, -0.18f), (-0.18f, -0.06f), (-0.06f, 0.06f), (0.06f, 0.18f), (0.18f, 0.29f) }) // 칸마다 가운데가 부풂
+            {
+                Vector3 a = K.At(from, 0.016f), b = K.At(Mathf.Lerp(from, to, 0.25f), 0.029f), c = K.At(Mathf.Lerp(from, to, 0.75f), 0.029f), d = K.At(to, 0.016f);
+                K.Rings(m, false, false, a, b, c, d);
+            }
+            K.Layer(m, 0.018f, 0.29f, 0.3f, 0.34f);
         });
 
-        /// <summary>조끼 가장자리 털과 앞섶</summary>
+        /// <summary>조끼 밑단 털과 앞섶, 꽃 가운데</summary>
         public static Mesh VestTrim => L.Save("RegularVestTrim", m =>
         {
-            Vector3 a = LowPolyCoats.At(-0.33f, 0.018f), b = LowPolyCoats.At(-0.3f, 0.04f), c = LowPolyCoats.At(-0.27f, 0.018f);
-            m.Loft(new[] { a, b, c }, 12, Vector3.zero, capBottom: false, capTop: false, angleOffsetDeg: 15f);
-            LowPolyCoats.FrontBand(m, 0f, 0.05f, 0.026f, 0.022f, -0.28f, -0.2f, -0.02f, 0.12f, 0.22f, 0.3f);
+            Vector3 hem = K.At(-0.3f, 0.018f);
+            S.Hoop(m, new Vector3(0f, -0.3f, 0f), hem.y, hem.z, 0.026f, 0f, 36, 7, 0.16f);
+            K.FrontBand(m, 0f, 0.05f, 0.03f, 0.028f, -0.29f, -0.2f, -0.02f, 0.12f, 0.22f, 0.3f);
+            foreach (Vector2 p in Flowers) m.Sphere(new Vector3(p.x, p.y, K.Front(p.x, p.y, 0.036f)), new Vector3(0.012f, 0.012f, 0.009f), 7, 4);
         });
+
+        private static readonly Vector2[] Flowers = { new Vector2(-0.14f, 0.13f), new Vector2(-0.09f, 0.01f), new Vector2(-0.19f, -0.08f), new Vector2(0.13f, -0.05f), new Vector2(-0.1f, -0.2f), new Vector2(0.18f, -0.2f), new Vector2(0.2f, 0.08f) };
 
         /// <summary>조끼 꽃무늬</summary>
         public static Mesh VestFlowers => L.Save("RegularVestFlowers", m =>
         {
-            foreach (Vector2 p in new[] { new Vector2(-0.13f, 0.14f), new Vector2(0.15f, 0.06f), new Vector2(-0.17f, -0.06f), new Vector2(0.12f, -0.14f), new Vector2(-0.1f, -0.2f) })
-            {
-                float z = LowPolyCoats.Front(p.x, p.y, 0.024f);
+            foreach (Vector2 p in Flowers)
                 for (int i = 0; i < 5; i++)
                 {
-                    float a = 2f * Mathf.PI * i / 5f;
-                    m.Sphere(new Vector3(p.x + Mathf.Cos(a) * 0.02f, p.y + Mathf.Sin(a) * 0.02f, z), new Vector3(0.014f, 0.014f, 0.01f), 6, 3);
+                    float a = 2f * Mathf.PI * i / 5f + p.x * 20f, x = p.x + Mathf.Cos(a) * 0.022f, y = p.y + Mathf.Sin(a) * 0.022f;
+                    m.Sphere(new Vector3(x, y, K.Front(x, y, 0.03f)), new Vector3(0.016f, 0.016f, 0.01f), 7, 4);
                 }
-            }
         });
 
         // ---- 학생 ----
-        /// <summary>책가방 + 어깨끈</summary>
+        /// <summary>둥근 책가방 + 어깨끈</summary>
         public static Mesh Backpack => L.Save("RegularBackpack", m =>
         {
-            m.TaperBox(new Vector3(0f, -0.24f, 0.31f), new Vector2(0.42f, 0.22f), new Vector2(0.36f, 0.18f), 0.56f);
-            m.Sphere(new Vector3(0f, 0.32f, 0.3f), new Vector3(0.18f, 0.06f, 0.09f), 8, 4);
-            m.TaperBox(new Vector3(0f, -0.2f, 0.43f), new Vector2(0.3f, 0.08f), new Vector2(0.27f, 0.05f), 0.24f); // 앞주머니
+            S.Panel(m, 0f, 0.03f, 0.16f, 0.42f, 0.56f, 0.24f, 0.11f, 0.05f, backward: true);
+            S.Panel(m, 0f, -0.11f, 0.385f, 0.32f, 0.22f, 0.075f, 0.055f, 0.03f, backward: true); // 앞주머니
             foreach (float s in new[] { -1f, 1f })
             {
+                S.Panel(m, s * 0.2f, -0.13f, 0.2f, 0.07f, 0.2f, 0.14f, 0.018f, 0.012f, backward: true); // 옆주머니
                 var line = new[]
                 {
-                    new Vector3(s * 0.15f, 0.34f, 0.2f), new Vector3(s * 0.15f, 0.405f, 0.02f), new Vector3(s * 0.155f, 0.34f, -0.135f),
-                    new Vector3(s * 0.165f, 0.2f, -0.19f), new Vector3(s * 0.185f, 0f, -0.188f), new Vector3(s * 0.23f, -0.14f, -0.165f),
+                    new Vector3(s * 0.15f, 0.27f, 0.215f), new Vector3(s * 0.143f, 0.355f, 0.15f), new Vector3(s * 0.13f, 0.385f, 0.02f), new Vector3(s * 0.13f, 0.345f, -0.104f),
+                    new Vector3(s * 0.15f, 0.26f, -0.174f), new Vector3(s * 0.17f, 0.12f, -0.188f), new Vector3(s * 0.19f, -0.02f, -0.185f), new Vector3(s * 0.235f, -0.14f, -0.165f), new Vector3(s * 0.29f, -0.18f, -0.08f)
                 };
-                for (int i = 0; i + 1 < line.Length; i++) m.Bar(line[i], line[i + 1], 0.055f, 0.022f, i < 2 ? Vector3.up : Vector3.back);
+                var up = new[]
+                {
+                    new Vector3(0f, 0.3f, 1f), new Vector3(0f, 0.8f, 0.6f), new Vector3(0f, 1f, -0.1f), new Vector3(0f, 0.7f, -0.7f), new Vector3(s * 0.3f, 0.1f, -1f), new Vector3(s * 0.4f, 0f, -1f), new Vector3(s * 0.5f, 0f, -1f), new Vector3(s * 0.8f, 0f, -0.8f), new Vector3(s, 0f, -0.4f)
+                };
+                S.Ribbon(m, line, up, 0.06f, 0.022f);
             }
         });
 
-        /// <summary>가슴 이름표</summary>
-        public static Mesh NameTag => L.Save("RegularNameTag", m => m.Box(new Vector3(-0.098f, 0.17f, LowPolyCoats.Front(-0.098f, 0.17f, 0.008f)), new Vector3(0.07f, 0.035f, 0.014f)));
-
-        // ---- 회사원 ----
-        /// <summary>옆으로 넘긴 앞머리</summary>
-        public static Mesh SweptBangs => L.Save("RegularSweptBangs", m =>
+        /// <summary>책가방의 지퍼 줄, 손잡이, 어깨끈 조리개</summary>
+        public static Mesh BackpackTrim => L.Save("RegularBackpackTrim", m =>
         {
-            m.Sphere(new Vector3(0.05f, 0.765f, -0.12f), new Vector3(0.15f, 0.06f, 0.085f), 9, 5);
-            m.Sphere(new Vector3(-0.12f, 0.745f, -0.105f), new Vector3(0.075f, 0.05f, 0.07f), 8, 5);
-            m.Sphere(new Vector3(0.155f, 0.72f, -0.095f), new Vector3(0.05f, 0.055f, 0.06f), 7, 5);
+            const int n = 12;
+            var zip = new Vector3[n + 1];
+            for (int i = 0; i <= n; i++) // 위쪽을 따라 도는 지퍼
+            {
+                float a = Mathf.PI * i / n;
+                zip[i] = new Vector3(Mathf.Cos(a) * 0.17f, 0.06f + Mathf.Sin(a) * 0.19f, 0.403f);
+            }
+            m.Ridge(zip, 0.02f, 0.006f, Vector3.forward, 0.9f);
+            m.Ridge(new[] { new Vector3(-0.12f, -0.04f, 0.462f), new Vector3(0f, -0.036f, 0.462f), new Vector3(0.12f, -0.04f, 0.462f) }, 0.018f, 0.006f, Vector3.forward, 0.9f);
+            m.Box(new Vector3(0.12f, -0.062f, 0.468f), new Vector3(0.014f, 0.04f, 0.01f));
+            S.Tube(m, S.Smooth(new[] { new Vector3(-0.055f, 0.3f, 0.25f), new Vector3(-0.045f, 0.36f, 0.26f), new Vector3(0.045f, 0.36f, 0.26f), new Vector3(0.055f, 0.3f, 0.25f) }, 3), new[] { 0.012f, 0.012f, 0.012f, 0.012f, 0.012f, 0.012f, 0.012f, 0.012f, 0.012f, 0.012f }, 6);
+            foreach (float s in new[] { -1f, 1f }) m.Append(new LowPolyMesh().Box(Vector3.zero, new Vector3(0.072f, 0.03f, 0.02f)), new Vector3(s * 0.172f, 0.09f, -0.194f), new Vector3(0f, -s * 22f, 0f), Vector3.one);
         });
 
+        /// <summary>붕어빵 열쇠고리를 매단 자리</summary>
+        public static readonly Vector3 KeyRing = new Vector3(-0.17f, -0.06f, 0.46f);
+
+        /// <summary>가슴 이름표</summary>
+        public static Mesh NameTag => L.Save("RegularNameTag", m => K.Patch(m, -0.105f, 0.17f, new Vector3(0.075f, 0.036f, 0.016f), 0.006f));
+
+        // ---- 회사원 ----
         /// <summary>네모 안경</summary>
         public static Mesh SquareGlasses => L.Save("RegularSquareGlasses", m =>
         {
@@ -116,13 +121,24 @@ namespace BungeoppangSim.Core.EditorTools
         /// <summary>코트 사이로 보이는 흰 셔츠와 옷깃</summary>
         public static Mesh Shirt => L.Save("RegularShirt", m =>
         {
+            const int n = 6;
             for (int i = 0; i < OpenRows.Length - 1; i++) // 앞이 V자로 열림
+            for (int k = 0; k < n; k++)
             {
-                Vector3 P(int row, float s) => new Vector3(s * OpenHalf(OpenRows[row]), OpenRows[row], LowPolyCoats.Front(s * OpenHalf(OpenRows[row]), OpenRows[row], 0.008f));
-                m.Quad(P(i, -1f), P(i, 0f), P(i + 1, 0f), P(i + 1, -1f), Vector3.back);
-                m.Quad(P(i, 0f), P(i, 1f), P(i + 1, 1f), P(i + 1, 0f), Vector3.back);
+                Vector3 P(int row, int c)
+                {
+                    float x = (c * 2f / n - 1f) * OpenHalf(OpenRows[row]);
+                    return new Vector3(x, OpenRows[row], K.Front(x, OpenRows[row], 0.008f));
+                }
+                m.Quad(P(i, k), P(i, k + 1), P(i + 1, k + 1), P(i + 1, k), Vector3.back);
             }
-            m.Loft(new[] { new Vector3(0.315f, 0.2f, 0.172f), new Vector3(0.36f, 0.194f, 0.176f), new Vector3(0.43f, 0.145f, 0.134f) }, 12, Vector3.zero, angleOffsetDeg: 15f);
+            K.Rings(m, true, true, new Vector3(0.315f, 0.2f, 0.172f), new Vector3(0.355f, 0.186f, 0.166f), new Vector3(0.425f, 0.14f, 0.128f));
+            foreach (float s in new[] { -1f, 1f }) // 접힌 옷깃
+                S.Sheet(m, 3, 2, 0.01f, (i, j) =>
+                {
+                    float a = (s > 0f ? Mathf.Lerp(5f, 62f, i / 3f) : Mathf.Lerp(-62f, -5f, i / 3f)) * Mathf.Deg2Rad, t = j / 2f, near = 1f - Mathf.Abs(a) * Mathf.Rad2Deg / 62f;
+                    return new Vector3(Mathf.Sin(a) * Mathf.Lerp(0.148f, 0.205f, t), Mathf.Lerp(0.43f, 0.365f - 0.045f * near, t), -Mathf.Cos(a) * Mathf.Lerp(0.136f, 0.19f, t));
+                });
         });
 
         // 코트가 열린 자리: 아래 0에서 위로 갈수록 벌어짐
@@ -132,9 +148,9 @@ namespace BungeoppangSim.Core.EditorTools
         /// <summary>넥타이</summary>
         public static Mesh Necktie => L.Save("RegularNecktie", m =>
         {
-            m.Box(new Vector3(0f, 0.35f, -0.172f), new Vector3(0.055f, 0.05f, 0.03f));
-            LowPolyCoats.FrontBand(m, 0f, 0.042f, 0.016f, 0.016f, 0.13f, 0.22f, 0.3f, 0.345f);
-            LowPolyCoats.FrontBand(m, 0f, 0.056f, 0.016f, 0.018f, 0.055f, 0.12f, 0.15f);
+            m.TaperBox(new Vector3(0f, 0.322f, -0.186f), new Vector2(0.034f, 0.026f), new Vector2(0.054f, 0.032f), 0.046f); // 매듭
+            K.FrontBand(m, 0f, 0.042f, 0.016f, 0.016f, 0.13f, 0.22f, 0.3f, 0.345f);
+            K.FrontBand(m, 0f, 0.056f, 0.016f, 0.018f, 0.055f, 0.12f, 0.15f);
         });
 
         /// <summary>코트 깃 (V자)</summary>
@@ -145,10 +161,29 @@ namespace BungeoppangSim.Core.EditorTools
                 {
                     // 열린 자리 가장자리에서 바깥으로 접힌 깃 (아래로 갈수록 좁아짐)
                     Vector3 P(int row, float o) => new Vector3(s * (OpenHalf(OpenRows[row]) + o * (0.03f + 0.09f * OpenRows[row])), OpenRows[row], 0f);
-                    Vector3 Z(Vector3 p) => new Vector3(p.x, p.y, LowPolyCoats.Front(p.x, p.y, 0.014f));
+                    Vector3 Z(Vector3 p) => new Vector3(p.x, p.y, K.Front(p.x, p.y, 0.014f));
                     m.DoubleQuad(Z(P(i, 0f)), Z(P(i, 1f)), Z(P(i + 1, 1f)), Z(P(i + 1, 0f)), Vector3.back);
                 }
         });
+
+        /// <summary>목에 건 사원증 끈</summary>
+        public static Mesh Lanyard => L.Save("RegularLanyard", m =>
+        {
+            foreach (float s in new[] { -1f, 1f })
+            {
+                const int n = 6;
+                var line = new Vector3[n + 1];
+                for (int i = 0; i <= n; i++)
+                {
+                    float t = i / (float)n, x = s * Mathf.Lerp(0.15f, 0.008f, t), y = Mathf.Lerp(0.335f, -0.03f, t);
+                    line[i] = new Vector3(x, y, K.Front(x, y, 0.028f));
+                }
+                S.Ribbon(m, line, System.Array.ConvertAll(line, _ => Vector3.back), 0.016f, 0.008f);
+            }
+        });
+
+        /// <summary>사원증</summary>
+        public static Mesh IdCard => L.Save("RegularIdCard", m => S.Panel(m, 0f, -0.085f, K.Front(0f, -0.085f, 0.02f), 0.078f, 0.108f, 0.016f, 0.012f, 0.005f));
 
         // ---- 선물 ----
         /// <summary>목도리: 세 겹으로 접어 놓고 한쪽 끝을 앞으로 늘어뜨림</summary>

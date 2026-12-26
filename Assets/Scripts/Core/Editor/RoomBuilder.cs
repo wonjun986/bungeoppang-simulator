@@ -180,7 +180,7 @@ namespace BungeoppangSim.Core.EditorTools
             L.Part("Border", mat, F.DoorMat(true), L.Mat("RoomRug2", H.RugCream, outline: 0f));
             L.Part("SlipperSoles", mat, F.SlipperSoles, Cream, new Vector3(-0.32f, 0.018f, 0.02f), new Vector3(0f, 180f, 0f));
             L.Part("SlipperTops", mat, F.SlipperTops, L.Mat("Tarp", L.Tarp), new Vector3(-0.32f, 0.018f, 0.02f), new Vector3(0f, 180f, 0f));
-            L.Part("Shoes", room, L.CustomerShoes, L.Mat("Door", L.Door), new Vector3(0.75f, 1f, -2.25f));
+            L.Part("Shoes", room, LowPolyLegs.ShoePair, L.Mat("Door", L.Door), new Vector3(0.75f, 1f, -2.25f));
 
             Transform rack = GameSceneBuilder.Empty("Rack", room, new Vector3(1.9f, 1.75f, -2.5f));
             rack.localEulerAngles = new Vector3(0f, 180f, 0f);

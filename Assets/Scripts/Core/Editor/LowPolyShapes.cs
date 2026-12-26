@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace BungeoppangSim.Core.EditorTools
 {
-    /// <summary>여러 모델이 같이 쓰는 모양 도구 (에디터 전용): 구부러진 관, 울퉁불퉁한 공, 천, 푹신한 방석</summary>
+    /// <summary>여러 모델이 같이 쓰는 모양 도구 (에디터 전용): 구부러진 관, 울퉁불퉁한 공, 천, 끈, 니트, 푹신한 방석</summary>
     internal static class LowPolyShapes
     {
         /// <summary>점들을 지나는 부드러운 길 (점 사이를 steps로 나눔)</summary>
@@ -118,6 +118,58 @@ namespace BungeoppangSim.Core.EditorTools
             {
                 m.Quad(P(0, j), P(0, j + 1), Q(0, j + 1), Q(0, j), Vector3.left);
                 m.Quad(P(columns, j), P(columns, j + 1), Q(columns, j + 1), Q(columns, j), Vector3.right);
+            }
+        }
+
+        /// <summary>길을 따라 눕힌 납작한 끈 (어깨끈·목걸이 줄). normals = 점마다 겉쪽</summary>
+        public static void Ribbon(LowPolyMesh m, IList<Vector3> path, IList<Vector3> normals, float width, float thickness)
+        {
+            Sheet(m, 1, path.Count - 1, thickness, (i, j) =>
+            {
+                Vector3 along = path[Mathf.Min(j + 1, path.Count - 1)] - path[Mathf.Max(j - 1, 0)];
+                return path[j] + Vector3.Cross(along * 100f, normals[j]).normalized * ((i - 0.5f) * width);
+            });
+        }
+
+        /// <summary>세로 골이 있는 니트 통 (털모자·소매 단). rows = (높이, 가로 반지름, 앞뒤 반지름), depth = 골 깊이 비율</summary>
+        public static void Ribbed(LowPolyMesh m, Vector3 center, int ribs, float depth, bool capTop, params Vector3[] rows)
+        {
+            Vector3 P(int r, int k)
+            {
+                float a = Mathf.PI * k / ribs, s = k % 2 == 0 ? 1f : 1f - depth;
+                return center + new Vector3(Mathf.Sin(a) * rows[r].y * s, rows[r].x, -Mathf.Cos(a) * rows[r].z * s);
+            }
+            for (int r = 0; r + 1 < rows.Length; r++)
+            for (int k = 0; k < ribs * 2; k++)
+            {
+                float a = Mathf.PI * (k + 0.5f) / ribs;
+                Vector2 slope = new Vector2(rows[r + 1].x - rows[r].x, rows[r].y - rows[r + 1].y); // 위로 갈수록 좁아지면 위쪽을 봄
+                m.Quad(P(r, k), P(r, k + 1), P(r + 1, k + 1), P(r + 1, k), new Vector3(Mathf.Sin(a) * slope.x, slope.y, -Mathf.Cos(a) * slope.x));
+            }
+            int last = rows.Length - 1;
+            if (!capTop) return;
+            for (int k = 0; k < ribs * 2; k++) m.Tri(center + Vector3.up * rows[last].x, P(last, k), P(last, k + 1), Vector3.up);
+        }
+
+        /// <summary>눕힌 고리 (목에 두른 것). tilt = 앞이 내려오는 정도, ribs = 마디마다 가늘어지는 비율</summary>
+        public static void Hoop(LowPolyMesh m, Vector3 center, float rx, float rz, float radius, float tilt, int steps, int sides, float ribs = 0f)
+        {
+            Vector3 Middle(int i)
+            {
+                float a = Mathf.PI * 2f * i / steps;
+                return center + new Vector3(Mathf.Sin(a) * rx, -Mathf.Cos(a) * tilt, -Mathf.Cos(a) * rz);
+            }
+            Vector3 P(int i, int k)
+            {
+                i %= steps;
+                float a = Mathf.PI * 2f * i / steps, b = Mathf.PI * 2f * k / sides, r = radius * (i % 2 == 0 ? 1f : 1f - ribs);
+                return Middle(i) + new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Sin(b), -Mathf.Cos(a) * Mathf.Cos(b)) * r;
+            }
+            for (int i = 0; i < steps; i++)
+            for (int k = 0; k < sides; k++)
+            {
+                Vector3 a = P(i, k), b = P(i + 1, k), c = P(i + 1, k + 1), d = P(i, k + 1);
+                m.Quad(a, b, c, d, (a + b + c + d) * 0.25f - (Middle(i) + Middle((i + 1) % steps)) * 0.5f);
             }
         }
 
