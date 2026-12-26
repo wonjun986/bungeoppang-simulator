@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using S = BungeoppangSim.Core.EditorTools.LowPolyShapes;
 
 namespace BungeoppangSim.Core.EditorTools
 {
@@ -41,17 +42,17 @@ namespace BungeoppangSim.Core.EditorTools
             Around(5, 0.42f, 1.55f, 0.26f, "Leaf");
             Around(4, 0.27f, 1.82f, 0.26f, "LeafLight");
             clumps.Add(new Clump(new Vector3(Rand(-0.04f, 0.04f), 1.99f, 0f), Vector3.one * 0.21f, "LeafLight"));
-            foreach (Clump c in clumps) Blob(t[c.key], c.center, c.radius, rng, 0.09f);
+            foreach (Clump c in clumps) S.Blob(t[c.key], c.center, c.radius, rng, 0.09f);
 
             // 줄기와 가지
             float bend = Rand(-0.03f, 0.03f);
-            Tube(t["Bark"], new[] { Vector3.zero, new Vector3(0f, 0.07f, 0f), new Vector3(bend, 0.4f, 0f), new Vector3(-bend, 0.8f, bend), new Vector3(0f, 1.12f, 0f) },
+            S.Tube(t["Bark"], new[] { Vector3.zero, new Vector3(0f, 0.07f, 0f), new Vector3(bend, 0.4f, 0f), new Vector3(-bend, 0.8f, bend), new Vector3(0f, 1.12f, 0f) },
                 new[] { 0.135f, 0.088f, 0.07f, 0.064f, 0.055f }, 8);
             for (int i = 0; i < 4; i++)
             {
                 float a = (turn + 90f * i) * Mathf.Deg2Rad;
                 var out1 = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                Tube(t["Bark"], new[] { new Vector3(0f, 0.86f, 0f), out1 * 0.14f + Vector3.up * 1.05f, out1 * 0.34f + Vector3.up * 1.22f }, new[] { 0.045f, 0.034f, 0.02f }, 6);
+                S.Tube(t["Bark"], new[] { new Vector3(0f, 0.86f, 0f), out1 * 0.14f + Vector3.up * 1.05f, out1 * 0.34f + Vector3.up * 1.22f }, new[] { 0.045f, 0.034f, 0.02f }, 6);
             }
 
             // 짚과 새끼줄
@@ -65,7 +66,7 @@ namespace BungeoppangSim.Core.EditorTools
             {
                 float a = (90f + 120f * i) * Mathf.Deg2Rad;
                 var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                Tube(t["Stake"], new[] { dir * 0.29f, dir * 0.055f + Vector3.up * 0.86f }, new[] { 0.021f, 0.018f }, 6);
+                S.Tube(t["Stake"], new[] { dir * 0.29f, dir * 0.055f + Vector3.up * 0.86f }, new[] { 0.021f, 0.018f }, 6);
             }
             t["Rope"].Lathe(new[] { new Vector2(0.06f, 0.775f), new Vector2(0.115f, 0.78f), new Vector2(0.11f, 0.815f), new Vector2(0.06f, 0.82f) }, 8);
 
@@ -126,75 +127,6 @@ namespace BungeoppangSim.Core.EditorTools
                 if (D > 0f) far = Mathf.Max(far, (-B + Mathf.Sqrt(D)) / A);
             }
             return Heart + dir * (far + lift);
-        }
-
-        // ---- 도구 ----
-        // 꺾인 길을 따라가는 관 (줄기·가지)
-        private static void Tube(LowPolyMesh m, IList<Vector3> path, IList<float> radii, int sides)
-        {
-            Vector3 P(int i, int k)
-            {
-                Vector3 dir = (path[Mathf.Min(i + 1, path.Count - 1)] - path[Mathf.Max(i - 1, 0)]).normalized;
-                Vector3 x = Vector3.Cross(dir, Vector3.forward).normalized, z = Vector3.Cross(x, dir);
-                float a = Mathf.PI * 2f * (k % sides) / sides;
-                return path[i] + (x * Mathf.Cos(a) + z * Mathf.Sin(a)) * radii[i];
-            }
-            for (int i = 0; i < path.Count - 1; i++)
-            for (int k = 0; k < sides; k++)
-            {
-                Vector3 a = P(i, k), b = P(i, k + 1), c = P(i + 1, k + 1), d = P(i + 1, k);
-                m.Quad(a, b, c, d, (a + b + c + d) * 0.25f - (path[i] + path[i + 1]) * 0.5f);
-            }
-            int last = path.Count - 1;
-            for (int k = 0; k < sides; k++) m.Tri(path[last], P(last, k), P(last, k + 1), path[last] - path[last - 1]);
-        }
-
-        // 울퉁불퉁한 공 (이십면체를 한 번 나눔): 줄무늬가 안 보여서 잎 덩어리처럼 보임
-        private static void Blob(LowPolyMesh m, Vector3 center, Vector3 radius, System.Random rng, float rough)
-        {
-            var p = new Vector3[Ball.points.Count];
-            for (int i = 0; i < p.Length; i++)
-                p[i] = center + Vector3.Scale(Ball.points[i], radius) * (1f + rough * ((float)rng.NextDouble() * 2f - 1f));
-            foreach (Vector3Int f in Ball.faces) m.Tri(p[f.x], p[f.y], p[f.z], (p[f.x] + p[f.y] + p[f.z]) / 3f - center);
-        }
-
-        private static readonly (List<Vector3> points, List<Vector3Int> faces) Ball = MakeBall();
-
-        private static (List<Vector3>, List<Vector3Int>) MakeBall()
-        {
-            const float g = 1.618034f;
-            var points = new List<Vector3>();
-            foreach (float a in new[] { -1f, 1f })
-            foreach (float b in new[] { -g, g })
-            {
-                points.Add(new Vector3(0f, a, b).normalized);
-                points.Add(new Vector3(a, b, 0f).normalized);
-                points.Add(new Vector3(b, 0f, a).normalized);
-            }
-            // 서로 이웃한 (가장 가까운) 점 셋이 면 하나
-            float edge = 2f / Mathf.Sqrt(1f + g * g) * 1.01f;
-            var faces = new List<Vector3Int>();
-            bool Near(int i, int j) => Vector3.Distance(points[i], points[j]) < edge;
-            for (int i = 0; i < 12; i++)
-            for (int j = i + 1; j < 12; j++)
-            for (int k = j + 1; k < 12; k++)
-                if (Near(i, j) && Near(j, k) && Near(i, k)) faces.Add(new Vector3Int(i, j, k));
-
-            var middle = new Dictionary<Vector2Int, int>();
-            int Mid(int i, int j)
-            {
-                var key = new Vector2Int(Mathf.Min(i, j), Mathf.Max(i, j));
-                if (middle.TryGetValue(key, out int n)) return n;
-                points.Add(((points[i] + points[j]) * 0.5f).normalized);
-                return middle[key] = points.Count - 1;
-            }
-            var small = new List<Vector3Int>();
-            foreach (Vector3Int f in faces)
-            {
-                int a = Mid(f.x, f.y), b = Mid(f.y, f.z), c = Mid(f.z, f.x);
-                small.Add(new Vector3Int(f.x, a, c)); small.Add(new Vector3Int(a, f.y, b)); small.Add(new Vector3Int(c, b, f.z)); small.Add(new Vector3Int(a, b, c));
-            }
-            return (points, small);
         }
     }
 }

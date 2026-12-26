@@ -1,5 +1,6 @@
 using UnityEngine;
 using L = BungeoppangSim.Core.EditorTools.LowPolyModels;
+using S = BungeoppangSim.Core.EditorTools.LowPolyShapes;
 
 namespace BungeoppangSim.Core.EditorTools
 {
@@ -11,34 +12,6 @@ namespace BungeoppangSim.Core.EditorTools
         // 앞(-Z)을 보는 판. 앞쪽 모서리를 깎음. z = 뒷면
         private static void Board(LowPolyMesh m, Vector3 center, Vector2 size, float depth, float bevel, float roll = 0f) =>
             m.Append(new LowPolyMesh().TaperBox(Vector3.zero, size, size - Vector2.one * bevel * 2f, depth), center, new Vector3(-90f, 0f, 0f) + new Vector3(0f, roll, 0f), Vector3.one);
-
-        // 얇은 천·반죽: 앞면 격자 P(가로 i, 세로 j)에 두께를 줘서 닫힌 모양으로 (닫혀 있어야 외곽선이 깨끗함)
-        private static void Sheet(LowPolyMesh m, int columns, int rows, float thickness, System.Func<int, int, Vector3> P)
-        {
-            Vector3 Normal(int i, int j) // 가로 × 아래 = 겉쪽
-            {
-                Vector3 right = P(Mathf.Min(i + 1, columns), j) - P(Mathf.Max(i - 1, 0), j), down = P(i, Mathf.Min(j + 1, rows)) - P(i, Mathf.Max(j - 1, 0));
-                return Vector3.Cross(right * 100f, down * 100f).normalized;
-            }
-            Vector3 Q(int i, int j) => P(i, j) - Normal(i, j) * thickness;
-            for (int i = 0; i < columns; i++)
-            for (int j = 0; j < rows; j++)
-            {
-                Vector3 n = Normal(i, j) + Normal(i + 1, j + 1);
-                m.Quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), n);
-                m.Quad(Q(i, j), Q(i + 1, j), Q(i + 1, j + 1), Q(i, j + 1), -n);
-            }
-            for (int i = 0; i < columns; i++)
-            {
-                m.Quad(P(i, 0), P(i + 1, 0), Q(i + 1, 0), Q(i, 0), Vector3.up);
-                m.Quad(P(i, rows), P(i + 1, rows), Q(i + 1, rows), Q(i, rows), Vector3.down);
-            }
-            for (int j = 0; j < rows; j++)
-            {
-                m.Quad(P(0, j), P(0, j + 1), Q(0, j + 1), Q(0, j), Vector3.left);
-                m.Quad(P(columns, j), P(columns, j + 1), Q(columns, j + 1), Q(columns, j), Vector3.right);
-            }
-        }
 
         // ---- 나무 ----
         /// <summary>세로 나무판. 세 가지 색(tone 0~2)으로 나눠 만들고, 폭과 튀어나온 정도가 조금씩 다름. back = 손님 쪽</summary>
@@ -91,7 +64,7 @@ namespace BungeoppangSim.Core.EditorTools
             for (int i = odd ? 1 : 0; i < count; i += 2)
             {
                 int cell = i;
-                Sheet(m, steps, 2, 0.008f, (k, j) =>
+                S.Sheet(m, steps, 2, 0.008f, (k, j) =>
                 {
                     float u = k / (float)steps, wave = Mathf.Sin(u * Mathf.PI), down = j * 0.5f;
                     return new Vector3(-HalfWidth + (cell + 0.01f + u * 0.98f) * w, Mathf.Lerp(top, bottom - 0.065f * wave, down), z - down * (0.012f + 0.035f * wave));
@@ -122,7 +95,7 @@ namespace BungeoppangSim.Core.EditorTools
                 }
                 return y;
             }
-            Sheet(m, columns, 5, 0.004f, (i, j) =>
+            S.Sheet(m, columns, 5, 0.004f, (i, j) =>
             {
                 float t = i / (float)columns, x = Mathf.Lerp(x0, x1, t), edge = Mathf.Sin(t * Mathf.PI), len = Length(x);
                 float back = 0.03f + 0.06f * Mathf.Sqrt(Mathf.Max(0f, edge)) * (0.8f + 0.2f * Mathf.Sin(t * 14f)); // 윗면에 고인 자국
@@ -168,7 +141,7 @@ namespace BungeoppangSim.Core.EditorTools
                 }
                 return;
             }
-            Sheet(m, folds, front.Length - 1, 0.01f, (k, i) => P((k / (float)folds - 0.5f) * w, front[i], i < 5 || k % 2 == 0 ? 0f : 0.014f)); // 아래로 갈수록 주름
+            S.Sheet(m, folds, front.Length - 1, 0.01f, (k, i) => P((k / (float)folds - 0.5f) * w, front[i], i < 5 || k % 2 == 0 ? 0f : 0.014f)); // 아래로 갈수록 주름
         });
 
         /// <summary>S자 고리</summary>

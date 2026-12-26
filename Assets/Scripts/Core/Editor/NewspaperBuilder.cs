@@ -59,7 +59,7 @@ namespace BungeoppangSim.Core.EditorTools
             GameSceneBuilder.Prop(pso, "streetCat").objectReferenceValue = cat.GetComponent<StreetCatView>();
             GameSceneBuilder.Prop(pso, "helper").objectReferenceValue = helper;
             SetRenderers(GameSceneBuilder.Prop(pso, "catFur"), c, "Body", "Head/Fur", "Tail/Fur");
-            SetRenderers(GameSceneBuilder.Prop(pso, "catMark"), c, "Head/Stripes", "Tail/Tip");
+            SetRenderers(GameSceneBuilder.Prop(pso, "catMark"), c, "Head/Stripes", "Tail/Tip", "Marks");
             pso.ApplyModifiedPropertiesWithoutUndo();
 
             var reporter = day.gameObject.AddComponent<NewsReporter>();
