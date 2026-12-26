@@ -25,7 +25,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private LayerMask interactableLayers = ~0;
         [SerializeField] private float maxRayDistance = 100f;
         [Tooltip("누른 채 마우스를 이 픽셀 이상 움직이면 클릭이 아니라 드래그(꺼내기)")]
-        [SerializeField] private float dragThresholdPixels = 20f;
+        [SerializeField] private float dragThresholdPixels = 20f; // 마우스 빠르기 1배 기준 (고개가 돌아간 각도로는 늘 같게)
         [Tooltip("이 시간(초)보다 짧게 눌렀다 떼면 고개를 돌리는 중이어도 클릭 (뒤집으려다 꺼내지 않게)")]
         [SerializeField] private float clickSeconds = 0.12f;
         [Tooltip("거스름돈 미니게임 (없으면 지폐로 낸 돈도 바로 돈통으로)")]
@@ -144,7 +144,7 @@ namespace BungeoppangSim.Core
                 pressTime = Time.unscaledTime;
                 OnPress(pos);
             }
-            if (mouse.leftButton.isPressed) pressMove += mouse.delta.ReadValue();
+            if (mouse.leftButton.isPressed) pressMove += mouse.delta.ReadValue() * (look != null ? look.LookSpeed : 1f);
 
             if (pressedMold != null && mouse.leftButton.isPressed &&
                 pressMove.magnitude >= dragThresholdPixels && Time.unscaledTime - pressTime >= clickSeconds)

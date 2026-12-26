@@ -181,6 +181,45 @@ namespace BungeoppangSim.Core
             fill.enabled = t > 0.02f;
         }
 
+        /// <summary>끄는 막대 (0~1, 가운데에 눈금). 손잡이를 끌거나 막대를 눌러서 바꿈</summary>
+        public static Slider Slider(Transform parent, string name, Color back, Color fill, float value, Action<float> onChange)
+        {
+            const float Knob = 34f, Thick = 16f;
+            // 막대보다 넉넉한 자리를 눌러도 되게
+            Image hit = Panel(parent, name, Color.clear, roundedCorners: false);
+            hit.raycastTarget = true;
+
+            // 손잡이가 끝에서 튀어나오지 않게 안쪽만 오감
+            RectTransform Lane(string laneName, float height)
+            {
+                RectTransform rt = Rect(laneName, hit.transform);
+                rt.anchorMin = new Vector2(0f, 0.5f);
+                rt.anchorMax = new Vector2(1f, 0.5f);
+                rt.sizeDelta = new Vector2(-Knob, height);
+                return rt;
+            }
+
+            RectTransform track = Lane("Track", Thick);
+            Panel(track, "Back", back).rectTransform.Stretch().sizeDelta = new Vector2(Knob, 0f);
+            Image bar = Panel(track, "Fill", fill);
+            bar.rectTransform.sizeDelta = new Vector2(Knob, 0f);
+            RectTransform lane = Lane("Handle", Knob);
+            Panel(lane, "Middle", back).rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(5f, Knob - 4f));
+            Image knob = Panel(lane, "Knob", Color.white);
+            knob.sprite = CardSprite();
+            knob.raycastTarget = true;
+            knob.rectTransform.sizeDelta = new Vector2(Knob, 0f);
+
+            var slider = hit.gameObject.AddComponent<Slider>();
+            slider.fillRect = bar.rectTransform;
+            slider.handleRect = knob.rectTransform;
+            slider.targetGraphic = knob;
+            slider.navigation = new Navigation { mode = Navigation.Mode.None }; // 마우스로만
+            slider.SetValueWithoutNotify(value);
+            slider.onValueChanged.AddListener(v => onChange(v));
+            return slider;
+        }
+
         public static VerticalLayoutGroup Column(GameObject go, float spacing, RectOffset padding, TextAnchor align = TextAnchor.UpperCenter)
         {
             var v = go.AddComponent<VerticalLayoutGroup>();
