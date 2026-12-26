@@ -3,7 +3,7 @@ using L = BungeoppangSim.Core.EditorTools.LowPolyModels;
 
 namespace BungeoppangSim.Core.EditorTools
 {
-    /// <summary>거리 꾸미기 로우폴리 메시 (보도블록, 나무, 자동차, 천막 안쪽 뼈대). StreetBuilder가 사용. 건물은 LowPolyShops·LowPolyFacades</summary>
+    /// <summary>거리 꾸미기 로우폴리 메시 (보도블록, 차선, 천막 안쪽 뼈대). StreetBuilder가 사용. 건물은 LowPolyShops·LowPolyFacades, 자동차는 LowPolyVehicles, 가로수는 LowPolyTrees</summary>
     public static class LowPolyStreet
     {
         private const float Ground = -1f;
@@ -37,60 +37,6 @@ namespace BungeoppangSim.Core.EditorTools
                 return;
             }
             for (int i = 0; i < 9; i++) m.Box(new Vector3(-9.2f, y, 4.9f + i * 0.65f), new Vector3(2.2f, 0.012f, 0.34f));
-        });
-
-        // ---- 가로수 (바닥 y 0) ----
-        public static Mesh TreeTrunk => L.Save("StreetTreeTrunk", m =>
-        {
-            m.Loft(new[] { new Vector3(0f, 0.09f, 0.09f), new Vector3(1.1f, 0.055f, 0.055f) }, 7, Vector3.zero);
-            m.Box(new Vector3(0f, 0.05f, 0f), new Vector3(0.7f, 0.1f, 0.7f));
-        });
-
-        public static Mesh TreeLeaves => L.Save("StreetTreeLeaves", m =>
-        {
-            m.Sphere(new Vector3(0f, 1.55f, 0f), new Vector3(0.6f, 0.62f, 0.55f), 9, 6);
-            m.Sphere(new Vector3(0.32f, 1.25f, -0.12f), new Vector3(0.36f, 0.34f, 0.34f), 8, 5);
-            m.Sphere(new Vector3(-0.34f, 1.32f, -0.05f), new Vector3(0.34f, 0.33f, 0.34f), 8, 5);
-        });
-
-        /// <summary>가로수에 감은 전구</summary>
-        public static Mesh TreeLights => L.Save("StreetTreeLights", m =>
-        {
-            for (int i = 0; i < 26; i++)
-            {
-                float t = i / 25f, a = t * Mathf.PI * 9f, y = Mathf.Lerp(-0.85f, 0.85f, t);
-                float r = Mathf.Sqrt(Mathf.Max(0.02f, 1f - y * y));
-                m.Sphere(new Vector3(Mathf.Cos(a) * r * 0.64f, 1.52f + y * 0.62f, Mathf.Sin(a) * r * 0.6f), Vector3.one * 0.035f, 5, 3);
-            }
-        });
-
-        // ---- 자동차 (바닥 y 0, 길이 x 2.6) ----
-        public static Mesh CarBody => L.Save("StreetCarBody", m =>
-        {
-            m.TaperBox(new Vector3(0f, 0.22f, 0f), new Vector2(2.6f, 1.15f), new Vector2(2.5f, 1.08f), 0.42f);
-            m.TaperBox(new Vector3(-0.08f, 0.64f, 0f), new Vector2(1.6f, 1.04f), new Vector2(1.15f, 0.9f), 0.46f);
-        });
-
-        public static Mesh CarGlass => L.Save("StreetCarGlass", m =>
-        {
-            foreach (float s in new[] { -1f, 1f })
-            {
-                m.Quad(new Vector3(-0.76f, 0.7f, s * 0.522f), new Vector3(-0.13f, 0.7f, s * 0.522f), new Vector3(-0.13f, 1.02f, s * 0.475f), new Vector3(-0.6f, 1.02f, s * 0.475f), Vector3.forward * s);
-                m.Quad(new Vector3(-0.05f, 0.7f, s * 0.522f), new Vector3(0.6f, 0.7f, s * 0.522f), new Vector3(0.45f, 1.02f, s * 0.475f), new Vector3(-0.05f, 1.02f, s * 0.475f), Vector3.forward * s);
-            }
-        });
-
-        public static Mesh CarDark => L.Save("StreetCarDark", m =>
-        {
-            foreach (float x in new[] { -0.8f, 0.8f })
-            foreach (float z in new[] { -0.5f, 0.5f })
-                m.Append(new LowPolyMesh().Cylinder(Vector3.zero, 0.25f, 0.2f, 12), new Vector3(x, 0.25f, z), new Vector3(90f, 0f, 0f), Vector3.one);
-            m.Box(new Vector3(0f, 0.27f, 0f), new Vector3(2.64f, 0.1f, 1.17f));
-        });
-
-        public static Mesh CarLights => L.Save("StreetCarLights", m =>
-        {
-            foreach (float z in new[] { -0.38f, 0.38f }) m.Box(new Vector3(1.28f, 0.47f, z), new Vector3(0.05f, 0.12f, 0.2f));
         });
 
         // ---- 천막 안쪽 ----
