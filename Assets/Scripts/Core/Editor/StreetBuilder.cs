@@ -107,29 +107,82 @@ namespace BungeoppangSim.Core.EditorTools
             Deco("RoadYellow", env, S.RoadPaint(true), L.Mat("StreetYellow", new Color(0.88f, 0.68f, 0.25f), outline: 0f));
             Deco("RoadWhite", env, S.RoadPaint(false), L.Mat("LaneMark", L.TarpLight, outline: 0f));
 
-            Material bark = L.Mat("Wood", L.Wood), leaf = L.Mat("StreetLeaf", new Color(0.25f, 0.45f, 0.34f));
-            Material bulbs = L.Mat("StreetTreeLight", new Color(1f, 0.85f, 0.5f), emissive: true, emission: 1.6f);
-            foreach (float x in new[] { -10.55f, 1.9f, 15f }) // 건물 사이 (가게를 안 가리게)
-            {
-                Transform tree = GameSceneBuilder.Empty("Tree", env, new Vector3(x, -1f, 11.45f));
-                tree.localEulerAngles = new Vector3(0f, x * 40f, 0f);
-                L.Part("Trunk", tree, S.TreeTrunk, bark);
-                L.Part("Leaves", tree, S.TreeLeaves, leaf);
-                Deco("Lights", tree, S.TreeLights, bulbs);
-            }
-            Car(env, new Vector3(-4.6f, -1.1f, 9.85f), 0f, new Color(0.36f, 0.56f, 0.72f));
-            Car(env, new Vector3(8.9f, -1.1f, 9.85f), 180f, new Color(0.88f, 0.72f, 0.4f));
+            Trees(env);
+            Car(env, "Blue", LowPolyVehicles.Hatchback(), new Vector3(-4.6f, -1.1f, 9.85f), 0f, new Color(0.33f, 0.56f, 0.76f));
+            Car(env, "Taxi", LowPolyVehicles.Taxi(), new Vector3(8.9f, -1.1f, 9.85f), 180f, new Color(0.93f, 0.6f, 0.24f));
         }
 
-        private static void Car(Transform env, Vector3 pos, float yaw, Color color)
+        // 가로수: 건물 사이에 (가게를 안 가리게). 재질마다 메시 하나로 합침
+        private static void Trees(Transform env)
         {
-            Transform car = GameSceneBuilder.Empty("Car", env, pos);
-            car.localEulerAngles = new Vector3(0f, yaw, 0f);
-            L.Part("Body", car, S.CarBody, L.Mat($"StreetCar{ColorUtility.ToHtmlStringRGB(color)}", color, 0.5f));
-            Deco("Glass", car, S.CarGlass, L.Mat("StreetCarGlass", new Color(0.24f, 0.32f, 0.42f), 0.6f, outline: 0f));
-            L.Part("Dark", car, S.CarDark, L.Mat("Dark", L.Dark, outline: 0f));
-            Deco("Lights", car, S.CarLights, L.Mat("StreetCarLight", new Color(1f, 0.93f, 0.75f), emissive: true, emission: 0.7f));
+            var t = new StreetParts();
+            LowPolyTrees.Build(t, new Vector3(-10.55f, StreetParts.Ground, 11.45f), 3, 1.02f);
+            LowPolyTrees.Build(t, new Vector3(1.9f, StreetParts.Ground, 11.45f), 8, 0.98f);
+            LowPolyTrees.Build(t, new Vector3(15f, StreetParts.Ground, 11.45f), 14, 1f);
+            Assemble(t, "Tree", GameSceneBuilder.Empty("Trees", env, Vector3.zero), TreePaints);
         }
+
+        private static void Car(Transform env, string name, StreetParts t, Vector3 pos, float yaw, Color color)
+        {
+            Transform car = GameSceneBuilder.Empty("Car" + name, env, pos);
+            car.localEulerAngles = new Vector3(0f, yaw, 0f);
+            Assemble(t, "Car" + name, car, CarPaints, L.Mat("StreetCar" + name, color, 0.35f));
+        }
+
+        // 재질마다 메시 하나로 붙임. 외곽선이 있는 것만 그림자를 만듦. body = 차마다 다른 몸통 색
+        private static void Assemble(StreetParts t, string row, Transform parent, Dictionary<string, Paint> paints, Material body = null)
+        {
+            foreach (string key in t.Keys)
+            {
+                Mesh mesh = t.Mesh(row, key);
+                if (key == "Dark") { Deco(key, parent, mesh, L.Mat("Dark", L.Dark, outline: 0f)); continue; }
+                if (key == "Body") { L.Part(key, parent, mesh, body); continue; }
+                Paint p = paints[key];
+                Material mat = L.Mat("Street" + p.name, p.color, p.smooth, emissive: p.glow > 0f, emission: p.glow, outline: p.outline ? 1f : 0f);
+                if (p.outline) L.Part(key, parent, mesh, mat); else Deco(key, parent, mesh, mat);
+            }
+        }
+
+        private readonly struct Paint
+        {
+            public readonly string name;
+            public readonly Color color;
+            public readonly float glow, smooth;
+            public readonly bool outline;
+            public Paint(string name, Color color, float glow = 0f, float smooth = 0.15f, bool outline = false)
+            {
+                this.name = name; this.color = color; this.glow = glow; this.smooth = smooth; this.outline = outline;
+            }
+        }
+
+        private static readonly Dictionary<string, Paint> CarPaints = new Dictionary<string, Paint>
+        {
+            { "Roof", new Paint("CarRoof", new Color(0.95f, 0.9f, 0.8f), smooth: 0.3f, outline: true) },
+            { "Glass", new Paint("CarGlass", new Color(0.26f, 0.34f, 0.46f)) },
+            { "Shine", new Paint("CarShine", new Color(0.5f, 0.62f, 0.76f), glow: 0.25f) },
+            { "Chrome", new Paint("CarChrome", new Color(0.8f, 0.82f, 0.86f), smooth: 0.5f) },
+            { "Stripe", new Paint("CarStripe", new Color(0.98f, 0.92f, 0.78f)) },
+            { "Light", new Paint("CarLight", new Color(1f, 0.93f, 0.75f), glow: 0.7f) },
+            { "Tail", new Paint("CarTail", new Color(0.92f, 0.2f, 0.16f), glow: 0.45f) },
+            { "Amber", new Paint("CarAmber", new Color(1f, 0.6f, 0.2f), glow: 0.35f) },
+            { "Plate", new Paint("CarPlate", new Color(0.93f, 0.93f, 0.9f)) },
+            { "PlateYellow", new Paint("CarPlateYellow", new Color(0.98f, 0.8f, 0.25f)) },
+            { "Sign", new Paint("CarSign", new Color(1f, 0.9f, 0.62f), glow: 0.75f) },
+            { "Letter", new Paint("CarLetter", new Color(0.7f, 0.16f, 0.1f)) },
+        };
+
+        private static readonly Dictionary<string, Paint> TreePaints = new Dictionary<string, Paint>
+        {
+            { "Leaf", new Paint("Leaf", new Color(0.32f, 0.56f, 0.36f), outline: true) },
+            { "LeafDark", new Paint("LeafDark", new Color(0.25f, 0.46f, 0.34f), outline: true) },
+            { "LeafLight", new Paint("LeafLight", new Color(0.46f, 0.68f, 0.38f), outline: true) },
+            { "Bark", new Paint("Bark", new Color(0.44f, 0.31f, 0.23f), outline: true) },
+            { "Straw", new Paint("Straw", new Color(0.86f, 0.7f, 0.4f), outline: true) },
+            { "Rope", new Paint("Rope", new Color(0.55f, 0.38f, 0.2f)) },
+            { "Stake", new Paint("Stake", new Color(0.66f, 0.5f, 0.35f)) },
+            { "Iron", new Paint("Iron", new Color(0.4f, 0.4f, 0.45f)) },
+            { "Light", new Paint("TreeLight", new Color(1f, 0.73f, 0.42f), glow: 1.35f) },
+        };
 
         /// <summary>천막 안쪽 뼈대 + 앞 처마 줄전구</summary>
         public static void DressTent(Transform tent)
