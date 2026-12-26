@@ -91,6 +91,9 @@ namespace BungeoppangSim.Core
         private BreadBookView breadBookView;
         private ReviewView reviewView;
         private MachineLabelView machineLabel;
+
+        /// <summary>작은 표시끼리 안 겹치게 자리를 정함 (매 프레임 Update에서 처음부터)</summary>
+        internal LabelLayout Labels { get; } = new LabelLayout();
         private Camera cam;
         private Mold[] molds;
 
@@ -274,6 +277,7 @@ namespace BungeoppangSim.Core
         private void Update()
         {
             bool inDay = dayManager.Phase == GamePhase.Open || dayManager.Phase == GamePhase.Closing;
+            Labels.Begin();
             bakeTimers.Tick(inDay);
             machineLabel.Tick(inDay);
             catMarker.Tick(inDay);
@@ -281,6 +285,7 @@ namespace BungeoppangSim.Core
             markers.Tick(inDay); // 고양이·조수 말풍선이 자리를 잡은 다음
             regularTalk.Tick(inDay);
             aimHint.Tick(inDay || (home != null && home.IsWalking));
+            markers.TickFloaters(inDay); // 다른 표시가 다 자리를 잡은 다음
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
             if (settings.allowMoldDebug && Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) moldDebug.Toggle();
             moldDebug.Tick();
