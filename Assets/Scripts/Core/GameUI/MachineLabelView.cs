@@ -31,6 +31,7 @@ namespace BungeoppangSim.Core
                 return;
             }
             WorldMarkersView.Follow(layer, ui.Camera, panel.rectTransform, m.Mold.transform.TransformPoint(LabelOffset));
+            ui.Labels.Take(panel.rectTransform);
         }
     }
 }

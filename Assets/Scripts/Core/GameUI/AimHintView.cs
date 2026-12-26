@@ -8,11 +8,13 @@ namespace BungeoppangSim.Core
     /// 예) 틀: "꾹: 반죽 붓기", 붓는 중 "반죽 85% · 적당", 굽는 중 "클릭: 뒤집기 · 끌기: 꺼내기" (굽기 정도는 틀 위 타이머 BakeTimerView)
     ///     통: "팥 들기", 붕어빵: "집기 / 팥 · 딱 좋음 · 따뜻함", 돈: "돈 걷기 1,200원", 들고 있을 때: "보온통에 넣기" / "건네기"
     ///     집 문·이불: "문 열고 들어가기" (멀면 "더 가까이 가요"), 집 꾸미기: "TV 사서 놓기 15,000원" / "3,000원 모자라요"
+    /// 틀 타이머나 금액 표시와 겹치면 그 아래로 비킴 (LabelLayout).
     /// 틀에서 지금 도구로 할 게 없으면 다음에 할 일을 알려줌 ("팥·슈크림 통을 눌러 속을 들어요").
     /// </summary>
     internal class AimHintView
     {
         private const float MaxRayDistance = 100f;
+        private static readonly Vector2 Home = new Vector2(0f, -34f); // 조준점 바로 아래
 
         private readonly GameUI ui;
         private readonly GameUISettings s;
@@ -24,7 +26,7 @@ namespace BungeoppangSim.Core
             this.ui = ui;
             s = ui.Settings;
             panel = UIKit.Panel(canvas, "AimHint", new Color(0f, 0f, 0f, 0.55f));
-            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(520f, 50f));
+            panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), Home, new Vector2(520f, 50f));
             text = UIKit.Label(panel.transform, "Text", "", 26, Color.white);
             text.rectTransform.Stretch(6f);
             var fit = panel.gameObject.AddComponent<ContentSizeFitter>();
@@ -43,7 +45,19 @@ namespace BungeoppangSim.Core
             string hint = active ? BuildHint() : null;
             bool show = !string.IsNullOrEmpty(hint);
             if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
-            if (show) text.text = hint;
+            if (!show)
+            {
+                ui.Labels.Forget(panel.rectTransform);
+                return;
+            }
+            if (text.text != hint)
+            {
+                text.text = hint;
+                LayoutRebuilder.ForceRebuildLayoutImmediate(panel.rectTransform); // 비킬 자리를 새 크기로 재게
+            }
+            panel.rectTransform.anchoredPosition = Home;
+            ui.Labels.PlaceBelow(panel.rectTransform);
+            ui.Labels.Take(panel.rectTransform);
         }
 
         private string BuildHint()

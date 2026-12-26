@@ -341,14 +341,14 @@ namespace BungeoppangSim.Core
             return local;
         }
 
-        private static Rect BoxOf(RectTransform rt)
+        internal static Rect BoxOf(RectTransform rt)
         {
             Vector2 size = rt.sizeDelta * rt.localScale.x;
             return new Rect(rt.anchoredPosition - Vector2.Scale(size, rt.pivot), size);
         }
 
         // 겹친 넓이를 길이로 바꾼 것 (화면 밖으로 나간 길이와 비교할 수 있게)
-        private static float Overlap(Rect a, Rect b)
+        internal static float Overlap(Rect a, Rect b)
         {
             float w = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin), h = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
             return w <= 0f || h <= 0f ? 0f : w * h / Mathf.Min(a.height, b.height);

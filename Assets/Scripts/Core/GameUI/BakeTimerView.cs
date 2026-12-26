@@ -26,6 +26,8 @@ namespace BungeoppangSim.Core
         // 틀 기준 표시 위치: 틀 뒤쪽 끝 위 (굽는 색을 가리지 않게)
         private static readonly Vector3 LabelOffset = new Vector3(0f, 0.12f, 0.42f);
 
+        private const float Pulse = 0.06f; // 지금 할 때 커졌다 작아졌다 하는 정도
+
         private readonly GameUI ui;
         private readonly GameUISettings s;
         private readonly RectTransform layer;
@@ -73,7 +75,9 @@ namespace BungeoppangSim.Core
                 UIKit.SetFill(l.bar, t.Seconds / l.stageSeconds);
                 WorldMarkersView.Follow(layer, ui.Camera, l.panel.rectTransform, l.mold.transform.TransformPoint(LabelOffset));
                 // 지금 할 때: 살짝 커졌다 작아졌다
-                if (t.Stage == BakeStage.Now && !auto) l.panel.rectTransform.localScale *= 1f + 0.06f * Mathf.Sin(Time.time * 9f);
+                bool pulse = t.Stage == BakeStage.Now && !auto;
+                ui.Labels.Take(l.panel.rectTransform, pulse ? l.panel.rectTransform.sizeDelta.y * Pulse : 0f); // 가장 커졌을 때 크기로
+                if (pulse) l.panel.rectTransform.localScale *= 1f + Pulse * Mathf.Sin(Time.time * 9f);
             }
         }
 

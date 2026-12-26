@@ -7,8 +7,9 @@ namespace BungeoppangSim.Core
     /// <summary>
     /// 3D 위치에 붙는 표시 (GameUI가 만들고 매 프레임 Tick). 매 프레임 카메라 기준 화면 위치로 옮기고, 카메라 뒤면 숨김.
     /// - 손님 말풍선 (자리에 도착하면, 얼굴 옆. 자리는 BubbleLayout): 주문(팥·슈크림 칸, 받은 건 흐리게) + 인내심 막대. 떠날 때 "고마워요! +금액" / "너무 늦어요…"
-    /// - 가판대 위 돈: 금액
+    /// - 가판대 위 돈: 금액 (지폐로 냈으면 낸 돈)
     /// - 떠오르는 글자 (AddFloater): 뒤집기 콤보 등, 위로 떠오르며 사라짐
+    /// 돈 금액·접시 금액·떠오르는 글자는 틀 타이머·말풍선과 겹치지 않게 LabelLayout으로 비켜 놓음
     /// </summary>
     internal class WorldMarkersView
     {
@@ -45,13 +46,17 @@ namespace BungeoppangSim.Core
             public RectTransform root;
             public CanvasGroup group;
             public Vector3 world;
+            public Vector2 offset; // 다른 표시를 피해 옮긴 만큼 (처음 보일 때 정함)
+            public bool placed;
             public float age;
         }
 
         private const float FloaterSeconds = 1.3f;
+        private const float FloaterRise = 90f;
         private const float MoneyHeight = 0.2f; // 손님 말풍선 아래를 가리지 않게
         // 화면 위쪽 HUD(날짜·시간·매출) 높이: 말풍선이 그 밑으로만 오게
         internal const float TopHudMargin = 162f;
+        private const float CoinLabelHeight = 0.26f; // 거스름돈 접시 금액
         private const float ChipWidth = 78f;
         private const float ChipHeight = 70f;
         internal const float TagHeight = 36f; // 진상 손님·특이 주문 이름표 (말풍선 위로 튀어나옴)
@@ -179,11 +184,10 @@ namespace BungeoppangSim.Core
             rt.pivot = new Vector2(0.5f, 0f);
             if (m.NeedsChange)
             {
-                // 지폐로 낸 돈: 낸 돈과 거스름돈
+                // 지폐로 낸 돈: 낸 돈만 짧게. 거스름돈은 조준하면 안내에, 주는 동안은 아래쪽 칸에 나옴
                 bg.color = new Color(s.accent.r * 0.55f, s.accent.g * 0.55f, s.accent.b * 0.55f, 0.92f);
-                rt.sizeDelta = new Vector2(210f, 70f);
-                UIKit.Label(bg.transform, "Text", $"{UIKit.Won(m.PaidWith)} 냄\n<size=22>거스름돈 {UIKit.Won(m.ChangeDue)}</size>", 26, s.text,
-                    TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
+                rt.sizeDelta = new Vector2(m.PaidWith >= 10000 ? 164f : 150f, 44f);
+                UIKit.Label(bg.transform, "Text", $"{UIKit.Won(m.PaidWith)} 냄", 26, s.text, TextAnchor.MiddleCenter, FontStyle.Bold).rectTransform.Stretch(2f);
             }
             else
             {
@@ -204,6 +208,7 @@ namespace BungeoppangSim.Core
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0f);
             rt.sizeDelta = new Vector2(420f, 60f);
+            rt.sizeDelta = new Vector2(Mathf.Min(420f, t.preferredWidth + 10f), t.preferredHeight); // 글자만큼만 (겹치는지 재는 크기)
             t.raycastTarget = false;
             floaters.Add(new Floater { root = rt, group = t.gameObject.AddComponent<CanvasGroup>(), world = world });
         }
@@ -212,22 +217,6 @@ namespace BungeoppangSim.Core
         {
             if (layer.gameObject.activeSelf != inDay) layer.gameObject.SetActive(inDay);
             Camera cam = ui.Camera;
-
-            for (int i = floaters.Count - 1; i >= 0; i--)
-            {
-                Floater f = floaters[i];
-                f.age += Time.unscaledDeltaTime;
-                if (f.age >= FloaterSeconds || !inDay)
-                {
-                    Object.Destroy(f.root.gameObject);
-                    floaters.RemoveAt(i);
-                    continue;
-                }
-                float k = f.age / FloaterSeconds;
-                Follow(cam, f.root, f.world);
-                f.root.anchoredPosition += new Vector2(0f, 90f * k);
-                f.group.alpha = k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f;
-            }
 
             places.Clear();
             for (int i = bubbles.Count - 1; i >= 0; i--)
@@ -250,21 +239,16 @@ namespace BungeoppangSim.Core
                 places.Add(b.place);
             }
             bubbleLayout.Place(layer, cam, places, avoid, TopHudMargin);
-
-            for (int i = moneyLabels.Count - 1; i >= 0; i--)
+            LabelLayout labels = ui.Labels;
+            foreach (BubbleLayout.Item place in places)
             {
-                MoneyLabel m = moneyLabels[i];
-                if (m.money == null || m.money.IsCollecting)
-                {
-                    Object.Destroy(m.root.gameObject);
-                    moneyLabels.RemoveAt(i);
-                    continue;
-                }
-                Follow(cam, m.root, m.money.transform.position + Vector3.up * MoneyHeight);
-                if (m.money.IsMakingChange) m.root.localScale *= 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 8f); // 지금 거스름돈 주는 돈
+                labels.Take(place.root, place.tag != null && !place.leaving ? TagHeight : 0f);
+                if (place.visible) labels.Take(place.faceBox); // 얼굴도 안 가리게
             }
+            foreach (RectTransform other in avoid) labels.Take(other);
+            float top = layer.rect.height * 0.5f - TopHudMargin;
 
-            // 거스름돈 주는 중: 접시의 돈 더미 위에 금액
+            // 거스름돈 주는 중: 접시의 돈 더미 위에 금액. 이걸 보고 고르니까 돈 금액보다 먼저 자리를 잡음
             ChangeMaker cm = ui.Input.ChangeMaker;
             bool changing = inDay && cm != null && cm.IsActive;
             if (coinLabels == null && cm != null) BuildCoinLabels(cm);
@@ -273,10 +257,64 @@ namespace BungeoppangSim.Core
                 for (int i = 0; i < coinLabels.Count; i++)
                 {
                     (ChangeCoin coin, RectTransform rt) = coinLabels[i];
-                    if (rt.gameObject.activeSelf != changing) rt.gameObject.SetActive(changing);
-                    // 이웃 라벨과 안 겹치게 한 칸씩 높이를 엇갈림
-                    if (changing && coin != null) Follow(cam, rt, coin.transform.position + Vector3.up * (i % 2 == 0 ? 0.26f : 0.4f));
+                    if (rt.gameObject.activeSelf != changing)
+                    {
+                        rt.gameObject.SetActive(changing);
+                        rt.SetAsLastSibling(); // 말풍선과 닿아도 금액은 보이게
+                    }
+                    if (changing && coin != null) Follow(cam, rt, coin.transform.position + Vector3.up * CoinLabelHeight);
+                    labels.Place(rt, top, onlyUp: true); // 옆으로 가면 어느 더미인지 헷갈림
                 }
+            }
+
+            for (int i = moneyLabels.Count - 1; i >= 0; i--)
+            {
+                MoneyLabel m = moneyLabels[i];
+                if (m.money == null || m.money.IsCollecting)
+                {
+                    labels.Forget(m.root);
+                    Object.Destroy(m.root.gameObject);
+                    moneyLabels.RemoveAt(i);
+                    continue;
+                }
+                // 거스름돈을 주는 동안 다른 지폐는 누를 수 없으니 표시도 잠깐 숨김
+                if (changing && m.money.NeedsChange && !m.money.IsMakingChange)
+                {
+                    if (m.root.gameObject.activeSelf) m.root.gameObject.SetActive(false);
+                }
+                else Follow(cam, m.root, m.money.transform.position + Vector3.up * MoneyHeight);
+                labels.Place(m.root, top);
+                if (m.money.IsMakingChange) m.root.localScale *= 1f + 0.04f * Mathf.Sin(Time.unscaledTime * 8f); // 지금 거스름돈 주는 돈
+            }
+        }
+
+        /// <summary>떠오르는 글자. 다른 표시가 다 자리를 잡은 다음에 부름</summary>
+        public void TickFloaters(bool inDay)
+        {
+            Camera cam = ui.Camera;
+            for (int i = floaters.Count - 1; i >= 0; i--)
+            {
+                Floater f = floaters[i];
+                f.age += Time.unscaledDeltaTime;
+                if (f.age >= FloaterSeconds || !inDay)
+                {
+                    Object.Destroy(f.root.gameObject);
+                    floaters.RemoveAt(i);
+                    continue;
+                }
+                float k = f.age / FloaterSeconds;
+                Follow(cam, f.root, f.world);
+                Rect path = BubbleLayout.BoxOf(f.root); // 떠오르며 지나가는 자리까지
+                path.height += FloaterRise * 0.7f;
+                if (!f.placed && f.root.gameObject.activeSelf)
+                {
+                    f.placed = true;
+                    f.offset = ui.Labels.FindPath(path, layer.rect.height * 0.5f - TopHudMargin);
+                }
+                path.position += f.offset;
+                ui.Labels.Take(path);
+                f.root.anchoredPosition += f.offset + new Vector2(0f, FloaterRise * k);
+                f.group.alpha = k < 0.7f ? 1f : 1f - (k - 0.7f) / 0.3f;
             }
         }
 
@@ -293,7 +331,7 @@ namespace BungeoppangSim.Core
                 RectTransform rt = bg.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
                 rt.pivot = new Vector2(0.5f, 0f);
-                rt.sizeDelta = new Vector2(62f, 32f); // 더미 간격이 좁아서 작게, 쉼표 없이
+                rt.sizeDelta = new Vector2(56f, 32f); // 더미 간격이 좁아서 작게, 쉼표 없이
                 UIKit.Label(bg.transform, "Text", coin.Value.ToString(), 21, s.cardText, TextAnchor.MiddleCenter, FontStyle.Bold)
                     .rectTransform.Stretch(2f);
                 rt.gameObject.SetActive(false);
