@@ -132,7 +132,7 @@ namespace BungeoppangSim.Core.EditorTools
                 spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, friend, shop, workshop, phone, breadBoard, news, regulars, machine, helper, helperAdvice);
             foreach (Component c in new Component[] { sound, Object.FindAnyObjectByType<EffectPlayer>(), Object.FindAnyObjectByType<GameUI>() }) Link(c, "fever", fever);
             ChallengeBuilder.Build(challengeSettings, day, spawner, combo, input.ChangeMaker, shop, reputation, Object.FindAnyObjectByType<GameUI>());
-            EndlessBuilder.Build(endlessSettings, day, shop, presenter, Object.FindAnyObjectByType<GameUI>());
+            EndlessBuilder.Build(endlessSettings, day, home, shop, workshop, presenter, Object.FindAnyObjectByType<GameUI>());
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

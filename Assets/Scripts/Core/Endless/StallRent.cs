@@ -23,7 +23,7 @@ namespace BungeoppangSim.Core
     /// 5일 장사·시연 모드에서는 아무것도 안 함. 수치는 EndlessSettings, 화면은 UI(HudView·ScreenView)가 읽어서 그림
     /// </summary>
     [DefaultExecutionOrder(50)] // 그날 매출이 저금(HomeShop.OnDayEnded)에 들어간 다음에 걷음
-    public class StallRent : MonoBehaviour
+    public class StallRent : MonoBehaviour, ISaved
     {
         [SerializeField] private EndlessSettings settings;
         [SerializeField] private DayManager dayManager;
@@ -83,6 +83,9 @@ namespace BungeoppangSim.Core
             LastBill = bill;
             Settled?.Invoke(bill);
         }
+
+        void ISaved.Save(SaveData d) => d.debt = Debt;
+        void ISaved.Load(SaveData d) => Debt = Mathf.Max(0, d.debt);
 
         // 저금에서 낼 수 있는 만큼 꺼냄
         private int Take(int amount)

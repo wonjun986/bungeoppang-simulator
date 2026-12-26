@@ -9,7 +9,7 @@ namespace BungeoppangSim.Core
     /// 하나를 꺼내면 속 하나 + 굽기 하나 + (넘쳤으면 날개) + (황금이면 황금)이 채워짐. 처음부터 다시 하면 비워짐.
     /// 벽에 거는 판은 BreadBoard·BreadBoardView, 화면은 UI(BreadBookView). 칸과 글은 BreadBookSettings
     /// </summary>
-    public class BreadBook : MonoBehaviour
+    public class BreadBook : MonoBehaviour, ISaved
     {
         [SerializeField] private BreadBookSettings settings;
         [SerializeField] private MoldSettings moldSettings;
@@ -79,6 +79,20 @@ namespace BungeoppangSim.Core
                 if (before == 0) (added ??= new List<BreadEntry>()).Add(e);
             }
             if (added != null) Added?.Invoke(added);
+        }
+
+        void ISaved.Save(SaveData d)
+        {
+            foreach (KeyValuePair<BreadKind, int> m in made) d.breads.Add(new SaveData.Count { name = m.Key.ToString(), count = m.Value });
+        }
+
+        void ISaved.Load(SaveData d)
+        {
+            made.Clear();
+            foreach (SaveData.Count c in d.breads)
+            {
+                if (c.count > 0 && Enum.TryParse(c.name, out BreadKind kind)) made[kind] = c.count;
+            }
         }
 
         private bool Matches(BreadKind kind, BungeoppangData d)

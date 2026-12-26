@@ -10,7 +10,7 @@ namespace BungeoppangSim.Core
     /// 하루가 시작될 때 정해지고, 다음 날이 시작될 때까지 그대로 (결과 화면에서도 눈이 옴).
     /// 눈 파티클(SnowFall)·바람 소리·UI는 IsSnowing / Changed를 읽음.
     /// </summary>
-    public class Weather : MonoBehaviour
+    public class Weather : MonoBehaviour, ISaved
     {
         [SerializeField] private DayManager dayManager;
 
@@ -51,6 +51,9 @@ namespace BungeoppangSim.Core
         }
 
         private void OnDayStarted(int day, int target) => SetSnow(IsSnowDay(day));
+
+        void ISaved.Save(SaveData d) { } // 날씨는 날짜와 게임 번호로 정해져서 적을 것이 없음
+        void ISaved.Load(SaveData d) => SetSnow(dayManager.Settings.snowEnabled && dayManager.Endless.IsSnowDay(d.day, d.seed));
 
         private void SetSnow(bool on)
         {

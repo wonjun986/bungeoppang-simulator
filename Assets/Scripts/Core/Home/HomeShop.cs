@@ -10,7 +10,7 @@ namespace BungeoppangSim.Core
     /// 저금을 써도 하루 매출·목표·엔딩 총매출은 그대로. 처음부터 다시 하면 씬을 다시 불러와서 전부 처음으로.
     /// 값은 HomeSettings.decorItems, 화면은 UI(HomeShopView)가 읽어서 그림.
     /// </summary>
-    public class HomeShop : MonoBehaviour
+    public class HomeShop : MonoBehaviour, ISaved
     {
         [SerializeField] private HomeSettings settings;
         [SerializeField] private DayManager dayManager;
@@ -124,6 +124,26 @@ namespace BungeoppangSim.Core
         internal void AddSavings(int amount)
         {
             if (Enabled && amount > 0) ChangeSavings(amount);
+        }
+
+        void ISaved.Save(SaveData d)
+        {
+            d.savings = Savings;
+            foreach (HomeDecor item in items)
+            {
+                if (item.Owned) d.decor.Add(item.Id);
+            }
+        }
+
+        void ISaved.Load(SaveData d)
+        {
+            Savings = Mathf.Max(0, d.savings);
+            foreach (HomeDecor item in items)
+            {
+                if (item.Owned || !d.decor.Contains(item.Id)) continue;
+                OwnedCount++;
+                item.Place();
+            }
         }
 
         private void ChangeSavings(int delta)

@@ -19,12 +19,15 @@ namespace BungeoppangSim.Core
         {
             if (workshop == null) return;
             workshop.Upgraded += OnUpgraded;
+            workshop.Restored += Refresh;
             Refresh();
         }
 
         private void OnDisable()
         {
-            if (workshop != null) workshop.Upgraded -= OnUpgraded;
+            if (workshop == null) return;
+            workshop.Upgraded -= OnUpgraded;
+            workshop.Restored -= Refresh;
         }
 
         private void OnUpgraded(StallPart upgraded, int level, int price)

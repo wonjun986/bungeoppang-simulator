@@ -7,14 +7,15 @@ namespace BungeoppangSim.Core
     /// <summary>
     /// 영업 시간이 아닐 때 화면 (GameUI가 만들고 매 프레임 Tick). 게임 단계(DayManager.Phase)를 보고 바꿈.
     /// - 시작 전: 타이틀 (게임 이름, 하는 법, 5일 장사 → StartNextDay / 계속 장사 → StartEndless / 시연 모드 → StartDemo). 꾸미기는 TitleScreen
+    /// - 이어서 하기: 저장한 계속 장사가 있을 때 타이틀에서 "계속 장사"를 누르면 (이어서 → GameSave.Continue / 처음부터 새로 / 뒤로)
     /// - 하루 결과 (집이 있으면 집 안에서): 매출·목표(계속 장사는 빚·자릿세)·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 버튼
     /// - 클리어: 신문 (NewspaperView) → "가게 성적 보기"를 누르면 성적 (신문이 꺼져 있으면 바로 성적)
     /// - 폐업: 폐업 신문 → "가게 성적 보기"를 누르면 폐업 화면 (처음부터 → RestartGame)
-    /// - 장사 중·집에 가는 길·집 안 일시정지(GamePause.IsPaused): 마우스 빠르기 막대, 계속하기 / 처음부터 다시
+    /// - 장사 중·집에 가는 길·집 안 일시정지(GamePause.IsPaused): 마우스 빠르기 막대, 계속하기 / 처음부터 다시 (계속 장사는 저장되어 있어서 타이틀로)
     /// </summary>
     internal class ScreenView
     {
-        private enum Kind { None, Title, Result, News, Cleared, Bankrupt, Paused }
+        private enum Kind { None, Title, Saved, Result, News, Cleared, Bankrupt, Paused }
 
         private readonly GameUI ui;
         private readonly GameUISettings s;
@@ -26,6 +27,7 @@ namespace BungeoppangSim.Core
 
         private Kind shown = Kind.None;
         private bool dirty = true;
+        private bool pickingSave; // 타이틀: 저장한 계속 장사를 이어서 할지 고르는 중
         private bool scoreShown; // 엔딩: 신문을 넘기고 가게 성적을 보는 중
         private DayResult last;
         private int totalSales;
@@ -42,7 +44,7 @@ namespace BungeoppangSim.Core
             dim.raycastTarget = true;
             dim.rectTransform.Stretch();
             overlay = dim.gameObject;
-            title = new TitleScreen(ui, dim.transform); // 카드보다 먼저 만들어서 뒤에 그려짐
+            title = new TitleScreen(ui, dim.transform, () => pickingSave = true); // 카드보다 먼저 만들어서 뒤에 그려짐
 
             Image c = UIKit.Panel(dim.transform, "Card", s.card).AsCard();
             card = c.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100f, 600f));
@@ -70,14 +72,14 @@ namespace BungeoppangSim.Core
             Kind want;
             switch (ui.DayManager.Phase)
             {
-                case GamePhase.NotStarted: want = Kind.Title; break;
+                case GamePhase.NotStarted: want = pickingSave ? Kind.Saved : Kind.Title; break;
                 case GamePhase.DayResult: want = Kind.Result; break;
                 case GamePhase.Cleared: want = news.HasPage && !scoreShown ? Kind.News : Kind.Cleared; break;
                 case GamePhase.Bankrupt: want = news.HasPage && !scoreShown ? Kind.News : Kind.Bankrupt; break;
                 default: want = Kind.None; break;
             }
             if (ui.Pause != null && ui.Pause.IsPaused) want = Kind.Paused;
-            if (shown == Kind.Title && want == Kind.Title) title.Animate(Time.unscaledTime, Time.unscaledDeltaTime);
+            if (want == shown && (want == Kind.Title || want == Kind.Saved)) title.Animate(Time.unscaledTime, Time.unscaledDeltaTime);
             if (shown == Kind.News && want == Kind.News) news.Animate(Time.unscaledDeltaTime);
             if (want == shown && !dirty) return;
 
@@ -90,15 +92,17 @@ namespace BungeoppangSim.Core
                 Object.Destroy(child);
             }
             overlay.SetActive(want != Kind.None);
-            title.SetShown(want == Kind.Title);
+            bool atTitle = want == Kind.Title || want == Kind.Saved;
+            title.SetShown(atTitle);
             card.gameObject.SetActive(want != Kind.News);
             news.SetShown(want == Kind.News);
-            dim.color = want == Kind.Title ? s.titleDim : s.dim;
+            dim.color = atTitle ? s.titleDim : s.dim;
             card.anchoredPosition = Vector2.zero;
 
             switch (want)
             {
                 case Kind.Title: BuildTitle(); break;
+                case Kind.Saved: BuildSaved(); break;
                 case Kind.Result: BuildResult(); break;
                 case Kind.Cleared: BuildCleared(); break;
                 case Kind.Bankrupt: BuildBankrupt(); break;
@@ -110,6 +114,28 @@ namespace BungeoppangSim.Core
         private void BuildTitle()
         {
             title.Build(card);
+        }
+
+        /// <summary>저장한 때가 게임에서 언제인지 ("3일차 밤")</summary>
+        internal static string SavedWhere(SaveData d) => d.stage == SaveStage.Morning ? $"{d.day + 1}일차 아침" : $"{d.day}일차 밤";
+
+        // 저장한 계속 장사: 이어서 할지, 새로 할지
+        private void BuildSaved()
+        {
+            SaveData d = ui.Save.Found;
+            card.sizeDelta = new Vector2(1380f, card.sizeDelta.y);
+            Heading("계속 장사", 72, s.accent);
+            Line($"<b>{SavedWhere(d)}</b>부터 이어서 할 수 있어요", 38, s.cardText);
+            string money = d.stage == SaveStage.DayDone ? $"오늘 매출 {UIKit.Won(d.lastResult.sales)}" : $"저금 {UIKit.Won(d.savings)}";
+            string debt = d.debt > 0 ? $"  ·  <color=#{Hex(s.bad)}>빚 {UIKit.Won(d.debt)}</color>" : "";
+            string stars = ui.Reputation != null ? $"  ·  평판 {UIKit.Stars(ui.Reputation.Settings.StarsFor(d.reputation), s.accent, s.cardText * 0.3f)}" : "";
+            Line(money + debt + stars, 30, s.cardText);
+            Line($"저장한 때 {d.savedAt}", 24, s.cardText * 0.7f);
+            Spacer(6f);
+            ButtonRow(("이어서 하기", s.accent, () => ui.Save.Continue()),
+                      ("처음부터 새로", s.bad, () => ui.DayManager.StartEndless()),
+                      ("뒤로", s.upgradeCard, () => pickingSave = false));
+            Line("새로 시작하면 첫날 장사를 마칠 때 지금 기록이 지워져요", 24, s.cardText * 0.7f);
         }
 
         private void BuildResult()
@@ -149,6 +175,8 @@ namespace BungeoppangSim.Core
             }
             else
             {
+                if (endless && last.day == 1 && ui.Save != null && ui.Save.IsCurrentSaved)
+                    Line("장사를 마칠 때마다 저절로 저장돼요  ·  그만뒀다가 타이틀에서 이어서 할 수 있어요", 24, s.cardText * 0.8f);
                 ButtonRow((ui.DayManager.HasHome ? "확인" : "다음 날", s.accent, () => ui.DayManager.FinishResult()));
             }
         }
@@ -249,14 +277,16 @@ namespace BungeoppangSim.Core
             else time = d.Phase == GamePhase.GoingHome ? "집에 가는 길" : d.Phase == GamePhase.AtHome ? "집에서 쉬는 중" : "마감 중";
             bool inDay = d.Phase == GamePhase.Open || d.Phase == GamePhase.Closing;
             string goal = !d.IsEndless ? $" / {UIKit.Won(d.TodayTarget)}" : ui.Rent != null && ui.Rent.Enabled && inDay ? $"  ·  {RentNote(d.Day)}" : "";
-            Line($"{d.Day}일차  ·  {time}  ·  매출 {UIKit.Won(d.TodaySales)}{goal}", 30, s.cardText);
+            int sales = inDay || d.LastResult == null ? d.TodaySales : d.LastResult.sales; // 이어서 하면 돈통은 비어 있음
+            Line($"{d.Day}일차  ·  {time}  ·  매출 {UIKit.Won(sales)}{goal}", 30, s.cardText);
             Line(inDay ? "굽기·식기·손님 인내심이 모두 멈춰 있어요. Esc를 누르면 이어서 해요" : "Esc를 누르면 이어서 해요", 26, s.cardText * 0.8f);
             Spacer(2f);
             LookSpeedRow();
             Spacer(2f);
             GamePause pause = ui.Pause;
             ButtonRow(("계속하기", s.accent, () => pause.Resume()),
-                      ("처음부터 다시", s.bad, () => pause.RestartGame()));
+                      (d.IsEndless && ui.Save != null ? "타이틀로" : "처음부터 다시", s.bad, () => pause.RestartGame()));
+            if (d.IsEndless && ui.Save != null) SaveNote(inDay);
             bool presenter = ui.Presenter != null && ui.Presenter.Enabled;
             if (presenter && d.Phase == GamePhase.GoingHome)
                 Line("발표자 단축키  F7 걷지 않고 바로 집 안으로", 22, s.cardText * 0.7f);
@@ -265,6 +295,16 @@ namespace BungeoppangSim.Core
             if (presenter && inDay)
                 Line($"발표자 단축키  F1 오늘 장사 끝내기 · F2 {(d.IsEndless ? "자릿세만큼" : "오늘 목표")} 채우기 · F4 손님 부르기 · F5 까다로운 손님 · F6 특이 주문" +
                      (s.allowMoldDebug ? " · F3 틀 디버그 표시" : ""), 22, s.cardText * 0.7f);
+        }
+
+        // 계속 장사 일시정지: 지금 나가면 어디부터 이어지는지
+        private void SaveNote(bool inDay)
+        {
+            GameSave save = ui.Save;
+            if (save.Failed) Line("저장하지 못했어요  ·  컴퓨터에 빈 자리가 있는지 확인해 주세요", 26, s.bad);
+            else if (!save.IsCurrentSaved) Line("첫날 장사를 마치면 저장돼요  ·  지금 나가면 이 장사는 남지 않아요", 26, s.cardText * 0.8f);
+            else if (inDay) Line("타이틀로 나갔다가 이어서 하면 오늘 아침부터 다시 해요", 26, s.cardText * 0.8f);
+            else Line("여기까지 저장했어요  ·  타이틀에서 이어서 할 수 있어요", 26, s.good);
         }
 
         // 일시정지: 마우스 빠르기 (바로 적용)

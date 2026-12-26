@@ -10,7 +10,7 @@ namespace BungeoppangSim.Core
     /// 하나를 고르면(Choose) 효과를 적용하고 결과 화면을 끝냄 (집에서 쉬기, 집이 없으면 바로 다음 날). 같은 업그레이드는 한 번씩만.
     /// 카드 UI는 Codex 담당: OffersReady를 받아 카드 표시 → 클릭하면 Choose(index).
     /// </summary>
-    public class UpgradeManager : MonoBehaviour
+    public class UpgradeManager : MonoBehaviour, ISaved
     {
         [SerializeField] private UpgradeSettings settings;
         [SerializeField] private DayManager dayManager;
@@ -91,9 +91,24 @@ namespace BungeoppangSim.Core
             int count = Mathf.Min(settings.choicesPerDay, pool.Count);
             for (int i = 0; i < count; i++)
             {
-                int r = UnityEngine.Random.Range(0, pool.Count);
+                int r = dayManager.Roll(pool.Count, 10 + i);
                 offers.Add(pool[r]);
                 pool.RemoveAt(r);
+            }
+        }
+
+        void ISaved.Save(SaveData d)
+        {
+            foreach (UpgradeOption o in chosen) d.cards.Add(o.type.ToString());
+        }
+
+        void ISaved.Load(SaveData d)
+        {
+            foreach (UpgradeOption o in settings.options)
+            {
+                if (chosen.Contains(o) || !d.cards.Contains(o.type.ToString())) continue;
+                chosen.Add(o);
+                Apply(o);
             }
         }
 

@@ -13,7 +13,7 @@ namespace BungeoppangSim.Core
     /// 수치·문장은 ChallengeSettings
     /// </summary>
     [DefaultExecutionOrder(-50)] // DayStarted를 화면보다 먼저 들어서, 시작 알림에 오늘 도전이 나오게
-    public class DailyChallenge : MonoBehaviour
+    public class DailyChallenge : MonoBehaviour, ISaved
     {
         [SerializeField] private ChallengeSettings settings;
         [SerializeField] private DayManager dayManager;
@@ -122,7 +122,7 @@ namespace BungeoppangSim.Core
                     fresh = Choices(day);
                 }
             }
-            return fresh.Count > 0 ? fresh[UnityEngine.Random.Range(0, fresh.Count)] : null;
+            return fresh.Count > 0 ? fresh[dayManager.Roll(fresh.Count, 1)] : null;
         }
 
         private List<ChallengeGoal> Choices(int day)
@@ -139,6 +139,34 @@ namespace BungeoppangSim.Core
         {
             int[] s = g.StepsFor(dayManager.IsDemo);
             return s != null && s.Length > 0 && day >= g.fromDay;
+        }
+
+        // ---- 저장 ----
+        void ISaved.Save(SaveData d)
+        {
+            d.challenge = Today != null ? Today.kind.ToString() : "";
+            d.challengeProgress = Progress;
+            d.challengeStars = Stars;
+            d.challengeEarned = EarnedToday;
+            d.totalStars = TotalStars;
+            d.totalStarCount = TotalStarCount;
+            foreach (ChallengeKind k in used) d.challengesDone.Add(k.ToString());
+        }
+
+        void ISaved.Load(SaveData d)
+        {
+            Today = Enum.TryParse(d.challenge, out ChallengeKind kind) ? settings.GoalOf(kind) : null;
+            steps = Today != null ? Today.StepsFor(false) : new int[0];
+            Progress = d.challengeProgress;
+            Stars = Mathf.Clamp(d.challengeStars, 0, StarCount);
+            EarnedToday = d.challengeEarned;
+            TotalStars = d.totalStars;
+            TotalStarCount = d.totalStarCount;
+            used.Clear();
+            foreach (string name in d.challengesDone)
+            {
+                if (Enum.TryParse(name, out ChallengeKind done)) used.Add(done);
+            }
         }
 
         // ---- 세기 ----

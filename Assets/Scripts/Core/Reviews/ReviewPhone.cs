@@ -3,7 +3,7 @@ using UnityEngine;
 namespace BungeoppangSim.Core
 {
     /// <summary>방 밥상 위 휴대폰: 누르면 오늘 손님 후기(ReviewBook)를 읽는 창이 열림. 화면은 UI(ReviewView)</summary>
-    public class ReviewPhone : RoomWindow
+    public class ReviewPhone : RoomWindow, ISaved
     {
         [SerializeField] private ReviewBook book;
         [SerializeField] private HomeTrip home;
@@ -20,6 +20,9 @@ namespace BungeoppangSim.Core
         {
             OpenChanged += open => read = book.Today.Count;
         }
+
+        void ISaved.Save(SaveData d) => d.reviewsRead = read;
+        void ISaved.Load(SaveData d) => read = d.reviewsRead;
 
         private void LateUpdate()
         {

@@ -13,7 +13,8 @@ namespace BungeoppangSim.Core
         Bankrupt    // 목표 매출 실패 → 폐업 엔딩
     }
 
-    /// <summary>하루 장사 결과 (결과 화면용)</summary>
+    /// <summary>하루 장사 결과 (결과 화면용, 저장 파일에도 들어감)</summary>
+    [System.Serializable]
     public class DayResult
     {
         public int day;

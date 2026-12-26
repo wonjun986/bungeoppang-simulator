@@ -12,7 +12,7 @@ namespace BungeoppangSim.Core
     /// 집에서 쉬다가(AtHome) 이불을 누르면 다음 날. 다시 하기는 RestartGame.
     /// 집(HomeTrip)이 없으면(HasHome = false) 마감 → 결과 → 바로 다음 날 (T06 때와 같음). 엔딩은 집에 안 가고 바로 나옴.
     /// </summary>
-    public class DayManager : MonoBehaviour
+    public class DayManager : MonoBehaviour, ISaved
     {
         [SerializeField] private DaySettings settings;
         [SerializeField] private CustomerSpawner spawner;
@@ -167,6 +167,34 @@ namespace BungeoppangSim.Core
             IsEndless = true;
             Seed = UnityEngine.Random.Range(1, int.MaxValue);
             return StartNextDay();
+        }
+
+        /// <summary>0 ~ count-1 중 하나. 계속 장사는 같은 날 같은 뽑기(salt)면 늘 같은 답 (저장하고 다시 해도 카드·도전이 안 바뀌게), 다른 모드는 그냥 무작위</summary>
+        public int Roll(int count, int salt) =>
+            count <= 1 ? 0 : IsEndless ? Mathf.Min(count - 1, (int)(EndlessSettings.Roll(Seed, Day, salt) * count)) : UnityEngine.Random.Range(0, count);
+
+        // ---- 저장 (GameSave) ----
+        void ISaved.Save(SaveData d)
+        {
+            d.day = Day;
+            d.seed = Seed;
+            d.lastResult = LastResult;
+        }
+
+        void ISaved.Load(SaveData d)
+        {
+            IsEndless = true;
+            Day = d.day;
+            Seed = d.seed;
+            LastResult = d.lastResult;
+        }
+
+        /// <summary>저장한 곳부터: 타이틀에서 바로 집에 도착하는 때(GoingHome)나 집에서 쉬는 때(AtHome)로 (HomeTrip.Resume이 부름)</summary>
+        internal bool ResumeAt(GamePhase phase)
+        {
+            if (!enabled || Phase != GamePhase.NotStarted || (phase != GamePhase.GoingHome && phase != GamePhase.AtHome)) return false;
+            SetPhase(phase);
+            return true;
         }
 
         /// <summary>처음부터 다시 (엔딩 화면의 다시 하기). 씬을 다시 불러옴</summary>

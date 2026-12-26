@@ -134,6 +134,16 @@ namespace BungeoppangSim.Core
             return true;
         }
 
+        /// <summary>저장한 곳부터: 깜깜한 화면에서 방 안으로. resultSeen = false면 하루 결과부터, true면 바로 쉬는 중. 타이틀이 아니거나 집이 꺼져 있으면 false</summary>
+        internal bool Resume(bool resultSeen)
+        {
+            if (!isActiveAndEnabled || !dayManager.HasHome || changing) return false;
+            if (!dayManager.ResumeAt(resultSeen ? GamePhase.AtHome : GamePhase.GoingHome)) return false;
+            Fade = 1f;
+            StartCoroutine(EnterHome());
+            return true;
+        }
+
         private IEnumerator EnterHome()
         {
             changing = true;
@@ -148,6 +158,11 @@ namespace BungeoppangSim.Core
                 settings.enterLook.x, settings.enterLook.y);
             Entered?.Invoke();
             yield return FadeTo(0f);
+            if (dayManager.Phase == GamePhase.AtHome) // 이어서 하기: 결과는 이미 봄
+            {
+                changing = false;
+                yield break;
+            }
 
             yield return new WaitForSeconds(settings.resultDelay);
             input.InputEnabled = false; // 결과 화면: 커서 보이기

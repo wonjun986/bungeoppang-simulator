@@ -8,7 +8,7 @@ namespace BungeoppangSim.Core
     /// 뛰어오르기·내려가기, 꼬리 살랑, 고개 갸웃, 먹을 때 고개 끄덕 + 앞발에 든 붕어빵이 점점 작아짐, 먹고 나면 기분 좋게 들썩.
     /// 털 색은 게임마다 하나를 무작위로 고름 (늘 같은 고양이가 옴). 집에 데려온 뒤에는 목걸이를 함.
     /// </summary>
-    public class StreetCatView : MonoBehaviour
+    public class StreetCatView : MonoBehaviour, ISaved
     {
         [Serializable]
         public class Coat
@@ -84,6 +84,16 @@ namespace BungeoppangSim.Core
 
             if (snack.gameObject.activeSelf != eating) snack.gameObject.SetActive(eating);
             if (eating) snack.localScale = snackScale * Mathf.Clamp01(1f - stateTime / Mathf.Max(0.01f, cat.Settings.eatSeconds) * 0.9f);
+        }
+
+        // 이어서 해도 같은 고양이
+        void ISaved.Save(SaveData d) => d.catCoat = Array.IndexOf(coats, coat);
+
+        void ISaved.Load(SaveData d)
+        {
+            if (d.catCoat < 0 || d.catCoat >= coats.Length) return;
+            coat = coats[d.catCoat];
+            Paint(furRenderers, markRenderers);
         }
 
         /// <summary>이 고양이의 털 색으로 칠함 (집에 있는 고양이 모델도 같은 색으로)</summary>

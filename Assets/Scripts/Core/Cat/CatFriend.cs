@@ -16,7 +16,7 @@ namespace BungeoppangSim.Core
     /// 방에서 누르면 일어나서 "야옹~". 낮에는 하던 대로 가판대에 놀러 옴 (StreetCat).
     /// 이 오브젝트가 고양이 자리로 움직임. 모습은 CatFriendView, 말풍선은 UI(CatMarkerView)가 Talk를 읽어서 그림. 수치는 CatSettings
     /// </summary>
-    public class CatFriend : MonoBehaviour
+    public class CatFriend : MonoBehaviour, ISaved
     {
         [SerializeField] private CatSettings settings;
         [SerializeField] private StreetCat cat;
@@ -91,6 +91,18 @@ namespace BungeoppangSim.Core
         {
             Feeds++;
             Fed?.Invoke(this);
+        }
+
+        void ISaved.Save(SaveData d)
+        {
+            d.catFeeds = Feeds;
+            d.catAtHome = LivesAtHome;
+        }
+
+        void ISaved.Load(SaveData d)
+        {
+            Feeds = Mathf.Max(0, d.catFeeds);
+            LivesAtHome = d.catAtHome;
         }
 
         private void Update()

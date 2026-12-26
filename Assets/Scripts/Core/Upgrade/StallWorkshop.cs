@@ -9,7 +9,7 @@ namespace BungeoppangSim.Core
     /// 하루 끝에 공짜로 고르는 업그레이드 카드(UpgradeManager)와 따로이고 효과는 같이 곱해짐.
     /// 창 열고 닫기는 RoomWindow, 화면은 UI(WorkshopView)가 읽어서 그림.
     /// </summary>
-    public class StallWorkshop : RoomWindow
+    public class StallWorkshop : RoomWindow, ISaved
     {
         [SerializeField] private StallUpgradeSettings settings;
         [SerializeField] private HomeShop shop;
@@ -27,6 +27,8 @@ namespace BungeoppangSim.Core
         public event Action<StallPart, int, int> Upgraded;
         /// <summary>돈이 모자람 (부분, 모자란 돈)</summary>
         public event Action<StallPart, int> NotEnough;
+        /// <summary>저장한 단계로 되돌림 (이어서 하기). 장비 모습을 한꺼번에 맞추기</summary>
+        public event Action Restored;
 
         public int LevelOf(StallPart part) => levels[(int)part];
         public bool IsMax(StallPart part) => LevelOf(part) >= settings.Find(part).MaxLevel;
@@ -98,6 +100,26 @@ namespace BungeoppangSim.Core
             Apply(settings.Find(part));
             Upgraded?.Invoke(part, LevelOf(part), price);
             return true;
+        }
+
+        void ISaved.Save(SaveData d)
+        {
+            foreach (StallPartInfo p in settings.parts) d.equipment.Add(new SaveData.Count { name = p.part.ToString(), count = LevelOf(p.part) });
+        }
+
+        void ISaved.Load(SaveData d)
+        {
+            foreach (StallPartInfo p in settings.parts)
+            {
+                SaveData.Count saved = d.equipment.Find(e => e.name == p.part.ToString());
+                int level = saved != null ? Mathf.Clamp(saved.count, 0, p.MaxLevel) : 0;
+                while (LevelOf(p.part) < level) // 한 단계씩: 보온통 칸은 단계마다 더해짐
+                {
+                    levels[(int)p.part]++;
+                    Apply(p);
+                }
+            }
+            Restored?.Invoke();
         }
 
         private void Apply(StallPartInfo info)

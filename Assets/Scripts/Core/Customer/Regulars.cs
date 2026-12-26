@@ -23,7 +23,7 @@ namespace BungeoppangSim.Core
     /// 잘해 준 날마다 ♥ 하나, HeartsNeeded만큼 모으면 마지막 날 선물을 줌 (평판이 오르고 신문에 나옴). 수치와 이야기는 RegularSettings
     /// 계속 장사 모드는 마지막 날이 없어서, 이야기가 날짜 대신 ♥를 따라 이어지고 ♥를 다 모은 날 선물을 줌
     /// </summary>
-    public class Regulars : MonoBehaviour
+    public class Regulars : MonoBehaviour, ISaved
     {
         [SerializeField] private RegularSettings settings;
         [SerializeField] private DayManager dayManager;
@@ -168,6 +168,24 @@ namespace BungeoppangSim.Core
                 return;
             }
             if (talk != null) Say(s, talk.thanks);
+        }
+
+        void ISaved.Save(SaveData d)
+        {
+            foreach (RegularState s in all)
+                d.regulars.Add(new SaveData.Regular { name = s.Profile.name, hearts = s.Hearts, missedLast = s.MissedLast, gaveGift = s.GaveGift });
+        }
+
+        void ISaved.Load(SaveData d)
+        {
+            foreach (RegularState s in all)
+            {
+                SaveData.Regular saved = d.regulars.Find(r => r.name == s.Profile.name);
+                if (saved == null) continue;
+                s.Hearts = Mathf.Max(0, saved.hearts);
+                s.MissedLast = saved.missedLast;
+                s.GaveGift = saved.gaveGift;
+            }
         }
 
         private RegularTalk TalkOf(RegularState s) => dayManager.IsEndless

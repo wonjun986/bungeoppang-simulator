@@ -30,7 +30,7 @@ namespace BungeoppangSim.Core
     /// 손님 수는 첫날은 적게, 둘째 날부터 평판에 비례해 늘어남.
     /// 엔딩 별점 항목(손님 만족·붕어빵 품질·특별 손님)은 게임 전체 기록. 수치는 ReputationSettings
     /// </summary>
-    public class Reputation : MonoBehaviour
+    public class Reputation : MonoBehaviour, ISaved
     {
         [SerializeField] private ReputationSettings settings;
         [SerializeField] private DayManager dayManager;
@@ -203,6 +203,32 @@ namespace BungeoppangSim.Core
         private void OnGiftGiven(RegularState s) => Add(settings.regularGift, ReputationReason.RegularGift);
 
         private void OnChallengeStar(DailyChallenge c, int star, int reward) => Add(settings.challengeStar, ReputationReason.Challenge);
+
+        void ISaved.Save(SaveData d)
+        {
+            d.reputation = Value;
+            d.reputationAtStart = DayStartValue;
+            d.customerScale = TodayCustomerScale;
+            d.happy = HappyCustomers;
+            d.angry = AngryCustomers;
+            d.breadsJudged = BreadsJudged;
+            d.qualityPoints = QualityPoints;
+            d.special = SpecialCustomers;
+            d.specialSatisfied = SpecialSatisfied;
+        }
+
+        void ISaved.Load(SaveData d)
+        {
+            Value = Mathf.Clamp(d.reputation, 0f, 100f);
+            DayStartValue = Mathf.Clamp(d.reputationAtStart, 0f, 100f);
+            TodayCustomerScale = d.customerScale;
+            HappyCustomers = d.happy;
+            AngryCustomers = d.angry;
+            BreadsJudged = d.breadsJudged;
+            QualityPoints = d.qualityPoints;
+            SpecialCustomers = d.special;
+            SpecialSatisfied = d.specialSatisfied;
+        }
 
         private void Add(float delta, ReputationReason reason, Customer by = null)
         {

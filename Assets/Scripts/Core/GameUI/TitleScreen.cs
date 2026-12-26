@@ -38,11 +38,14 @@ namespace BungeoppangSim.Core
         private readonly List<Flake> flakes = new List<Flake>();
         private readonly List<(RectTransform rt, float phase)> fishes = new List<(RectTransform, float)>();
         private readonly List<Puff> puffs = new List<Puff>();
+        private readonly System.Action pickSave;
         private RectTransform titleText;
 
-        public TitleScreen(GameUI ui, Transform overlay)
+        /// <summary>pickSave: 저장한 계속 장사가 있을 때 "계속 장사"를 누르면 (이어서 할지 고르는 화면)</summary>
+        public TitleScreen(GameUI ui, Transform overlay, System.Action pickSave)
         {
             this.ui = ui;
+            this.pickSave = pickSave;
             s = ui.Settings;
 
             // 카드 뒤 (overlay의 첫 자식이라 카드보다 먼저 그려짐)
@@ -99,8 +102,11 @@ namespace BungeoppangSim.Core
             BigButton(row, $"{ds.DayCountFor(false)}일 장사", $"하루 {Mathf.RoundToInt(ds.DayLength(false))}초 · 날마다 목표 매출",
                 s.accent, () => ui.DayManager.StartNextDay());
             if (ui.DayManager.Endless != null)
-                BigButton(row, "계속 장사", $"날짜 제한 없음 · {ui.DayManager.Endless.rentEveryDays}일마다 자릿세",
-                    s.snow, () => ui.DayManager.StartEndless());
+            {
+                bool saved = ui.Save != null && ui.Save.HasSave;
+                BigButton(row, "계속 장사", saved ? $"{ScreenView.SavedWhere(ui.Save.Found)}부터 이어서" : $"날짜 제한 없음 · {ui.DayManager.Endless.rentEveryDays}일마다 자릿세",
+                    s.snow, saved ? pickSave : () => ui.DayManager.StartEndless());
+            }
             BigButton(row, "시연 모드", $"하루 {Mathf.RoundToInt(ds.DayLength(true))}초 · {ds.DayCountFor(true)}일 · 목표 낮춤",
                 s.good, () => ui.DayManager.StartDemo());
 
