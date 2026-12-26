@@ -78,6 +78,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private DailyChallenge challenge;
         [Tooltip("피버 타임 (화면 가장자리 금빛·남은 시간, 없어도 됨)")]
         [SerializeField] private FeverTime fever;
+        [Tooltip("계속 장사 모드의 자릿세와 빚 (오른쪽 위 칸·결과 화면, 없어도 됨)")]
+        [SerializeField] private StallRent rent;
 
         private HudView hud;
         private ScreenView screens;
@@ -135,6 +137,7 @@ namespace BungeoppangSim.Core
         public HelperAdvice HelperAdvice => helperAdvice;
         public DailyChallenge Challenge => challenge;
         public FeverTime Fever => fever;
+        public StallRent Rent => rent;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -343,7 +346,8 @@ namespace BungeoppangSim.Core
             bool snow = weather != null && weather.IsSnowDay(day);
             if (launch) notes.Add($"새 메뉴 고구마 붕어빵 출시! {UIKit.Won(SweetPotatoPrice())}");
             if (snow) notes.Add(launch ? "눈이 와요" : "눈이 와요 · 보온통 밖 붕어빵이 빨리 식어요");
-            string title = $"{day}일차 장사 시작!  목표 {UIKit.Won(target)}";
+            string title = $"{day}일차 장사 시작!{(dayManager.IsEndless ? "" : $"  목표 {UIKit.Won(target)}")}";
+            if (rent != null && rent.Enabled && rent.IsRentDay(day)) title += $"\n<size=30>오늘은 자릿세 {UIKit.Won(rent.RentFor(day))}을 내는 날이에요</size>";
             Color color = launch ? settings.sweetPotatoColor : snow ? settings.snow : settings.accent;
             if (notes.Count > 0) title += $"\n<size=30>{string.Join(" · ", notes)}</size>";
             if (challenge != null && challenge.Today != null) title += $"\n<size=30>오늘의 도전: {challenge.TaskText(1)}</size>";
@@ -416,7 +420,7 @@ namespace BungeoppangSim.Core
         {
             if (regularIntroShown) return;
             regularIntroShown = true;
-            hud.ShowBanner("단골손님이 왔어요!\n<size=30>날마다 와요. 잘해 주면 ♥가 모이고 마지막 날 선물을 줘요</size>", settings.regular);
+            hud.ShowBanner($"단골손님이 왔어요!\n<size=30>날마다 와요. 잘해 주면 ♥가 모이고 {(dayManager.IsEndless ? "다 모으면" : "마지막 날")} 선물을 줘요</size>", settings.regular);
         }
 
         private void OnGiftGiven(RegularState r)
@@ -431,7 +435,7 @@ namespace BungeoppangSim.Core
             if (f.Settings.adoptEnabled && f.Feeds <= f.FeedsNeeded) text += $"\n<size=26>친해지기 {f.Feeds} / {f.FeedsNeeded}</size>";
             markers.AddFloater(cat.transform.position + Vector3.up * 0.7f, text, settings.good, 34);
             if (!f.IsFriend || f.Feeds != f.FeedsNeeded) return; // 지금 막 친구가 됨
-            bool goHome = dayManager.HasHome && dayManager.Day < dayManager.DayCount;
+            bool goHome = dayManager.HasHome && !dayManager.IsFinalDay;
             hud.ShowBanner("고양이와 친구가 됐어요!" + (goHome ? "\n<size=30>장사가 끝나면 집에 같이 가요</size>" : ""), settings.good);
         }
 

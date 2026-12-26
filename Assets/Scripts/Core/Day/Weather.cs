@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BungeoppangSim.Core
 {
     /// <summary>
-    /// 날씨: 정해진 날(DaySettings.snowDays, 시연 모드는 demoSnowDays)에 눈이 옴.
+    /// 날씨: 정해진 날(DaySettings.snowDays, 시연 모드는 demoSnowDays)에 눈이 옴. 계속 장사는 날마다 확률로 (EndlessSettings.snowChance).
     /// - 보온통 밖 붕어빵이 빨리 식음 × snowCoolingScale (GameModifiers.WeatherCooling)
     /// - 손님이 조금 더 자주 옴 × snowIntervalScale (GameModifiers.WeatherInterval)
     /// 하루가 시작될 때 정해지고, 다음 날이 시작될 때까지 그대로 (결과 화면에서도 눈이 옴).
@@ -22,9 +22,13 @@ namespace BungeoppangSim.Core
         /// <summary>날씨가 바뀜 (true = 눈이 오기 시작)</summary>
         public event Action<bool> Changed;
 
-        /// <summary>1부터 세는 날에 눈이 오는지 (지금 모드 기준: 일반 / 시연)</summary>
-        public bool IsSnowDay(int day) =>
-            dayManager != null && dayManager.Settings != null && dayManager.Settings.IsSnowDay(day, dayManager.IsDemo);
+        /// <summary>1부터 세는 날에 눈이 오는지 (지금 모드 기준: 5일 장사 / 시연 / 계속 장사)</summary>
+        public bool IsSnowDay(int day)
+        {
+            if (dayManager == null || dayManager.Settings == null) return false;
+            if (dayManager.IsEndless) return dayManager.Settings.snowEnabled && dayManager.Endless.IsSnowDay(day, dayManager.Seed);
+            return dayManager.Settings.IsSnowDay(day, dayManager.IsDemo);
+        }
 
         private void Awake()
         {

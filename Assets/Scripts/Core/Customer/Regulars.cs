@@ -21,6 +21,7 @@ namespace BungeoppangSim.Core
     /// 단골손님: 할머니·학생·회사원이 날마다 한 번씩 와서 늘 같은 주문을 하고 이야기를 이어감.
     /// 손님 수는 그대로: 때가 되면 다음 손님 한 명 대신 옴 (CustomerSpawner.QueueRegular). 까다롭게 굴거나 특이 주문을 하지 않고 오래 기다려 줌.
     /// 잘해 준 날마다 ♥ 하나, HeartsNeeded만큼 모으면 마지막 날 선물을 줌 (평판이 오르고 신문에 나옴). 수치와 이야기는 RegularSettings
+    /// 계속 장사 모드는 마지막 날이 없어서, 이야기가 날짜 대신 ♥를 따라 이어지고 ♥를 다 모은 날 선물을 줌
     /// </summary>
     public class Regulars : MonoBehaviour
     {
@@ -36,7 +37,7 @@ namespace BungeoppangSim.Core
         public bool Enabled => isActiveAndEnabled && settings.regularsEnabled;
         public IReadOnlyList<RegularState> All => all;
         /// <summary>선물을 받는 데 필요한 ♥ (시연 모드는 적음)</summary>
-        public int HeartsNeeded => Mathf.Clamp(dayManager.IsDemo ? settings.demoHeartsForGift : settings.heartsForGift, 1, Mathf.Max(1, dayManager.DayCount));
+        public int HeartsNeeded => dayManager.IsEndless ? Mathf.Max(1, settings.endlessHeartsForGift) : Mathf.Clamp(dayManager.IsDemo ? settings.demoHeartsForGift : settings.heartsForGift, 1, Mathf.Max(1, dayManager.DayCount));
         /// <summary>받은 선물 수</summary>
         public int GiftCount
         {
@@ -125,7 +126,7 @@ namespace BungeoppangSim.Core
         {
             RegularState s = Find(c);
             Came?.Invoke(s);
-            RegularTalk talk = RegularSettings.TalkFor(s.Profile, dayManager.Day, dayManager.DayCount);
+            RegularTalk talk = TalkOf(s);
             string hello = talk != null ? talk.hello : "";
             Say(s, s.MissedLast ? $"{s.Profile.missedLast} {hello}" : hello);
         }
@@ -155,18 +156,23 @@ namespace BungeoppangSim.Core
                 Say(s, s.Profile.badBread);
                 return;
             }
+            RegularTalk talk = TalkOf(s); // ♥가 늘기 전에: 와서 한 말과 이어지게
             s.Hearts++;
             HeartAdded?.Invoke(s);
-            if (dayManager.Day >= dayManager.DayCount && s.Hearts >= HeartsNeeded)
+            bool giftDay = dayManager.IsEndless ? !s.GaveGift : dayManager.IsFinalDay;
+            if (giftDay && s.Hearts >= HeartsNeeded)
             {
                 s.GaveGift = true;
                 GiftGiven?.Invoke(s);
                 Say(s, s.Profile.giftLine);
                 return;
             }
-            RegularTalk talk = RegularSettings.TalkFor(s.Profile, dayManager.Day, dayManager.DayCount);
             if (talk != null) Say(s, talk.thanks);
         }
+
+        private RegularTalk TalkOf(RegularState s) => dayManager.IsEndless
+            ? RegularSettings.TalkFor(s.Profile, s.Hearts)
+            : RegularSettings.TalkFor(s.Profile, dayManager.Day, dayManager.DayCount);
 
         private void Say(RegularState s, string line)
         {

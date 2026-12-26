@@ -44,13 +44,15 @@ namespace BungeoppangSim.Core
         public int custard = 1;
         [Tooltip("첫날부터 마지막 날까지 이어지는 이야기. 날 수가 적으면(시연 모드) 처음·가운데·끝을 골라 씀")]
         public RegularTalk[] talks;
+        [Tooltip("계속 장사 모드에서 위 이야기가 다 끝난 뒤 돌아가며 하는 말")]
+        public RegularTalk[] dailyTalks;
         [Tooltip("탔거나 덜 익은 것을 받았을 때 (♥ 없음)")]
         public string badBread;
         [Tooltip("못 받고 갈 때")]
         public string leftHungry;
         [Tooltip("지난번에 못 받고 갔으면 인사 앞에 붙임")]
         public string missedLast;
-        [Header("마지막 날 선물")]
+        [Header("선물 (5일 장사는 마지막 날, 계속 장사는 ♥를 다 모은 날)")]
         public string giftName;
         [TextArea(1, 3)] public string giftLine;
     }
@@ -68,6 +70,8 @@ namespace BungeoppangSim.Core
         public int heartsForGift = 3;
         [Tooltip("시연 모드에서 필요한 ♥")]
         public int demoHeartsForGift = 2;
+        [Tooltip("계속 장사 모드에서 필요한 ♥. 이만큼 모인 날 바로 선물을 줌 (이야기 수와 같으면 이야기가 끝나는 날)")]
+        [Min(1)] public int endlessHeartsForGift = 5;
         [Tooltip("하는 말이 화면에 떠 있는 시간 (초)")]
         public float talkSeconds = 6f;
 
@@ -83,6 +87,12 @@ namespace BungeoppangSim.Core
                     new RegularTalk("손주가 그러는데, 이 집 붕어빵이 동네에서 제일이래.", "내 입에도 제일이야. 허허."),
                     new RegularTalk("오늘 손주가 집에 갔어. 조용하니까 좀 적적하네.", "이거 먹으니까 기운이 나네. 고마워요."),
                     new RegularTalk("손주가 전화해서 붕어빵집 안부부터 묻지 뭐야.", "내년 겨울에도 여기 있을 거지? 또 올게요."),
+                },
+                dailyTalks = new[]
+                {
+                    new RegularTalk("늘 먹던 팥 두 개 줘요. 여기 오는 게 낙이야.", "따끈따끈하네. 내일 또 올게요."),
+                    new RegularTalk("날이 차네. 손은 안 시려요?", "사장님도 따뜻하게 입고 장사해요."),
+                    new RegularTalk("손주가 붕어빵집 잘 있냐고 또 묻더라고.", "잘 있다고 전해 줘야지. 고마워요."),
                 },
                 badBread = "어이구, 오늘 건 맛이 좀 이상하네. 그래도 잘 먹을게요.",
                 leftHungry = "다리가 아파서 오늘은 그냥 갈게요. 다음에 봐요.",
@@ -100,6 +110,12 @@ namespace BungeoppangSim.Core
                     new RegularTalk("시험 끝! 이제 미술 숙제만 남았어요.", "뭘 그릴지 방금 정했어요. 비밀이에요!"),
                     new RegularTalk("미술 숙제로 붕어빵 가게를 그렸는데, 상 받았어요!", "다음 시험 때도 먹으러 올게요!"),
                 },
+                dailyTalks = new[]
+                {
+                    new RegularTalk("오늘도 슈크림 두 개요! 이거 먹으려고 빨리 왔어요.", "역시 이 맛이에요!"),
+                    new RegularTalk("친구들한테 여기 소문냈어요. 저 잘했죠?", "다음엔 친구도 데려올게요!"),
+                    new RegularTalk("학원 가기 전에 슈크림 충전하러 왔어요.", "충전 완료! 다녀오겠습니다."),
+                },
                 badBread = "으, 오늘은 맛이 좀… 그래도 다 먹을 거예요.",
                 leftHungry = "학원 늦었어요! 다음에 다시 올게요.",
                 missedLast = "지난번엔 학원 때문에 못 먹고 갔어요.",
@@ -116,6 +132,12 @@ namespace BungeoppangSim.Core
                     new RegularTalk("내일 큰 발표가 있어요. 너무 떨려요.", "따뜻한 걸 먹으니까 좀 낫네요. 해볼게요!"),
                     new RegularTalk("발표 잘 끝났어요! 승진할지도 몰라요.", "오늘은 일찍 퇴근해요. 사장님도 힘내세요!"),
                 },
+                dailyTalks = new[]
+                {
+                    new RegularTalk("오늘은 야근이 없어요! 그래도 붕어빵은 먹어야죠.", "퇴근길 붕어빵이 최고예요."),
+                    new RegularTalk("회의가 세 개나 있었어요. 팥 하나, 슈크림 하나요.", "이제야 하루가 끝난 것 같네요."),
+                    new RegularTalk("부장님 것도 사 갈까 하다가 참았어요.", "제 건 식기 전에 먹을게요."),
+                },
                 badBread = "음… 오늘 붕어빵은 제 하루랑 맛이 비슷하네요.",
                 leftHungry = "아, 회의 들어오래요. 다음에 올게요…",
                 missedLast = "지난번엔 회의 때문에 못 먹었어요.",
@@ -129,6 +151,15 @@ namespace BungeoppangSim.Core
             if (p.talks == null || p.talks.Length == 0) return null;
             float t = dayCount > 1 ? Mathf.Clamp01((day - 1f) / (dayCount - 1f)) : 1f;
             return p.talks[Mathf.RoundToInt(t * (p.talks.Length - 1))];
+        }
+
+        /// <summary>계속 장사 모드의 이야기. 잘해 준 날(♥)마다 다음 이야기로 넘어가고, 다 끝나면 dailyTalks를 돌아가며</summary>
+        public static RegularTalk TalkFor(RegularProfile p, int hearts)
+        {
+            int stories = p.talks != null ? p.talks.Length : 0;
+            if (hearts < stories) return p.talks[hearts];
+            if (p.dailyTalks != null && p.dailyTalks.Length > 0) return p.dailyTalks[(hearts - stories) % p.dailyTalks.Length];
+            return stories > 0 ? p.talks[stories - 1] : null;
         }
     }
 }

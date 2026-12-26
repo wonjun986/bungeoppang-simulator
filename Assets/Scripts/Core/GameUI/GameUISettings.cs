@@ -21,7 +21,7 @@ namespace BungeoppangSim.Core
 
         [Header("타이틀")]
         public string gameTitle = "붕어빵 시뮬레이터";
-        public string gameSubtitle = "포장마차에서 5일 동안 목표 매출을 채워요";
+        public string gameSubtitle = "붕어빵을 굽고 팔아 우리 포장마차를 키워요";
         [TextArea(4, 8)]
         public string howToPlay =
             "1. 반죽 통을 누르고, 틀을 꾹 눌러 반죽을 부어요\n" +

@@ -7,7 +7,7 @@ namespace BungeoppangSim.Core
     /// <summary>
     /// 발표자 단축키 (시연을 3~5분 안에 보여주려고). F7만 집에 가는 길·집 안에서, 나머지는 장사 중에만. 일시정지 중에는 안 됨.
     /// - F1: 오늘 장사 바로 끝내기 (영업 시간 0 + 남은 손님 보내기 → 돈 챙길 시간 뒤 결과 화면)
-    /// - F2: 오늘 목표 매출 채우기 (모자란 만큼 돈통에 바로 넣음)
+    /// - F2: 오늘 목표 매출 채우기 (모자란 만큼 돈통에 바로 넣음. 계속 장사는 이번 자릿세만큼)
     /// - F4: 빈자리에 손님 바로 부르기
     /// - F5: 빈자리에 진상 손님 바로 부르기
     /// - F6: 빈자리에 특이 주문 손님 바로 부르기 (바삭하게 / 날개 붙은 걸로 번갈아)
@@ -24,6 +24,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private GamePause pause;
         [Tooltip("집에 가는 길·집 안 걷기 건너뛰기 F7 (없어도 됨)")]
         [SerializeField] private HomeTrip home;
+        [Tooltip("계속 장사의 자릿세 F2 (없어도 됨)")]
+        [SerializeField] private StallRent rent;
 
         /// <summary>단축키를 썼음 (화면 알림용 문구)</summary>
         public event Action<string> Used;
@@ -67,14 +69,15 @@ namespace BungeoppangSim.Core
         /// <summary>F2: 오늘 목표까지 모자란 매출을 돈통에 넣음</summary>
         public void FillTarget()
         {
-            int missing = dayManager.TodayTarget - dayManager.TodaySales;
+            bool forRent = rent != null && rent.Enabled;
+            int missing = forRent ? rent.Needed - rent.Gathered : dayManager.TodayTarget - dayManager.TodaySales;
             if (missing <= 0)
             {
-                Used?.Invoke("발표자: 이미 목표를 채웠어요");
+                Used?.Invoke(forRent ? "발표자: 자릿세를 이미 다 모았어요" : "발표자: 이미 목표를 채웠어요");
                 return;
             }
             moneyBox.AddDirect(missing);
-            Used?.Invoke("발표자: 오늘 목표 채우기");
+            Used?.Invoke(forRent ? "발표자: 자릿세만큼 채우기" : "발표자: 오늘 목표 채우기");
         }
 
         /// <summary>F4: 빈자리에 손님을 바로 부름</summary>

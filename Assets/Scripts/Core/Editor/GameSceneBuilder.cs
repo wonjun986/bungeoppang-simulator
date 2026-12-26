@@ -83,6 +83,7 @@ namespace BungeoppangSim.Core.EditorTools
             var bookSettings = LoadOrCreate<BreadBookSettings>($"{DataFolder}/BreadBookSettings.asset");
             var trafficSettings = LoadOrCreate<TrafficSettings>($"{DataFolder}/TrafficSettings.asset");
             var challengeSettings = LoadOrCreate<ChallengeSettings>($"{DataFolder}/ChallengeSettings.asset");
+            var endlessSettings = LoadOrCreate<EndlessSettings>($"{DataFolder}/EndlessSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = CustomerBuilder.BuildPrefab(customerSettings, moldSettings);
@@ -131,6 +132,7 @@ namespace BungeoppangSim.Core.EditorTools
                 spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, friend, shop, workshop, phone, breadBoard, news, regulars, machine, helper, helperAdvice);
             foreach (Component c in new Component[] { sound, Object.FindAnyObjectByType<EffectPlayer>(), Object.FindAnyObjectByType<GameUI>() }) Link(c, "fever", fever);
             ChallengeBuilder.Build(challengeSettings, day, spawner, combo, input.ChangeMaker, shop, reputation, Object.FindAnyObjectByType<GameUI>());
+            EndlessBuilder.Build(endlessSettings, day, shop, presenter, Object.FindAnyObjectByType<GameUI>());
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

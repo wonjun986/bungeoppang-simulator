@@ -6,6 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 업그레이드 3택 1. 하루를 통과하면(DayResult 단계, 마지막 날 제외) 아직 안 고른 것 중 3개를 뽑아 보여주고,
+    /// 계속 장사 모드는 카드가 금방 떨어지지 않게 며칠에 한 번만 (EndlessSettings.cardEveryDays).
     /// 하나를 고르면(Choose) 효과를 적용하고 결과 화면을 끝냄 (집에서 쉬기, 집이 없으면 바로 다음 날). 같은 업그레이드는 한 번씩만.
     /// 카드 UI는 Codex 담당: OffersReady를 받아 카드 표시 → 클릭하면 Choose(index).
     /// </summary>
@@ -52,7 +53,8 @@ namespace BungeoppangSim.Core
         {
             if (dayManager.Phase != GamePhase.DayResult) return; // 폐업·클리어면 고르지 않음
 
-            RollOffers();
+            offers.Clear();
+            if (!dayManager.IsEndless || dayManager.Endless.IsCardDay(result.day)) RollOffers();
             dayManager.WaitingForUpgrade = offers.Count > 0;
             if (offers.Count > 0) OffersReady?.Invoke(offers);
         }
