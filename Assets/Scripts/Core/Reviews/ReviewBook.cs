@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace BungeoppangSim.Core
 {
-    /// <summary>손님 한 명이 남긴 후기</summary>
+    /// <summary>손님 한 명이 남긴 후기 (저장 파일에도 들어감)</summary>
+    [Serializable]
     public class Review
     {
         public string author;
@@ -23,7 +24,7 @@ namespace BungeoppangSim.Core
     /// 밤에 방의 휴대폰(ReviewPhone)에서 읽음. 오늘 것만 가지고 있고, 다음 날 장사를 시작하면 비움.
     /// 발표자 단축키로 보낸 손님은 후기를 안 씀. 문장과 기준은 ReviewSettings
     /// </summary>
-    public class ReviewBook : MonoBehaviour
+    public class ReviewBook : MonoBehaviour, ISaved
     {
         // 손님이 기다리는 동안 겪은 일
         private class Visit
@@ -91,6 +92,14 @@ namespace BungeoppangSim.Core
         {
             today.Clear();
             visits.Clear();
+        }
+
+        void ISaved.Save(SaveData d) => d.reviews.AddRange(today);
+
+        void ISaved.Load(SaveData d)
+        {
+            today.Clear();
+            today.AddRange(d.reviews);
         }
 
         private void OnArrived(Customer c)

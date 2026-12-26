@@ -4,7 +4,7 @@ using UnityEngine;
 namespace BungeoppangSim.Core
 {
     /// <summary>벽의 도감 판 모습: 아직 못 만든 칸은 물음표, 만든 칸은 붕어빵. 집에 오면 새로 만든 것이 하나씩 톡톡 붙음. BreadBook의 getter만 읽음</summary>
-    public class BreadBoardView : MonoBehaviour
+    public class BreadBoardView : MonoBehaviour, ISaved
     {
         [Serializable]
         private class Slot
@@ -52,6 +52,20 @@ namespace BungeoppangSim.Core
                 Apply(s);
                 return;
             }
+        }
+
+        void ISaved.Save(SaveData d)
+        {
+            foreach (Slot s in slots)
+            {
+                if (s.age >= 0f) d.breadsOnBoard.Add(s.kind.ToString());
+            }
+        }
+
+        // 모습은 방이 켜질 때(OnEnable) 맞춤
+        void ISaved.Load(SaveData d)
+        {
+            foreach (Slot s in slots) s.age = d.breadsOnBoard.Contains(s.kind.ToString()) ? float.MaxValue : -1f;
         }
 
         private void Apply(Slot s)

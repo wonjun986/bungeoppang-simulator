@@ -39,11 +39,12 @@ namespace BungeoppangSim.Core
         /// <summary>그날 눈이 오는지. 같은 게임(seed)에서는 늘 같은 답이라 전날 예보가 맞음</summary>
         public bool IsSnowDay(int day, int seed) => day > 1 && Roll(seed, day) < snowChance;
 
-        private static float Roll(int seed, int day)
+        /// <summary>0 이상 1 미만. 같은 게임·같은 날·같은 뽑기면 늘 같은 값</summary>
+        public static float Roll(int seed, int day, int salt = 0)
         {
             unchecked
             {
-                uint h = (uint)seed * 73856093u ^ (uint)day * 19349663u;
+                uint h = (uint)seed * 73856093u ^ (uint)day * 19349663u ^ (uint)salt * 83492791u;
                 h ^= h >> 13;
                 h *= 0x5bd1e995u;
                 h ^= h >> 15;

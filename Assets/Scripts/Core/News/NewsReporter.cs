@@ -23,7 +23,7 @@ namespace BungeoppangSim.Core
     /// 마지막 날은 집에 안 들러서 후기를 못 읽으므로 여기서 하나를 보여줌.
     /// 폐업 신문은 큰 기사가 목표에 얼마나 가까웠는지, 작은 기사 첫 번째가 다음 장사에 도움이 되는 힌트. 글과 기준은 NewspaperSettings
     /// </summary>
-    public class NewsReporter : MonoBehaviour
+    public class NewsReporter : MonoBehaviour, ISaved
     {
         private const int StoryCount = 3;
 
@@ -124,6 +124,28 @@ namespace BungeoppangSim.Core
         private void OnPerfectFlip(Mold m, int count, int bonus) => BestCombo = Mathf.Max(BestCombo, count);
         private void OnCatArrived(StreetCat c) => CatVisits++;
         private void OnDayEnded(DayResult r) => TotalSales += r.sales;
+
+        void ISaved.Save(SaveData d)
+        {
+            d.sold = Sold;
+            d.baked = Baked;
+            d.golden = Golden;
+            d.burnt = Burnt;
+            d.bestCombo = BestCombo;
+            d.totalSales = TotalSales;
+            d.catVisits = CatVisits;
+        }
+
+        void ISaved.Load(SaveData d)
+        {
+            Sold = d.sold;
+            Baked = d.baked;
+            Golden = d.golden;
+            Burnt = d.burnt;
+            BestCombo = d.bestCombo;
+            TotalSales = d.totalSales;
+            CatVisits = d.catVisits;
+        }
 
         private void OnCleared(DayResult r)
         {

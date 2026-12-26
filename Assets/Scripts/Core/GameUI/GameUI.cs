@@ -80,6 +80,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private FeverTime fever;
         [Tooltip("계속 장사 모드의 자릿세와 빚 (오른쪽 위 칸·결과 화면, 없어도 됨)")]
         [SerializeField] private StallRent rent;
+        [Tooltip("계속 장사 모드 저장 (타이틀 이어서 하기·일시정지 안내, 없어도 됨)")]
+        [SerializeField] private GameSave save;
 
         private HudView hud;
         private ScreenView screens;
@@ -138,6 +140,7 @@ namespace BungeoppangSim.Core
         public DailyChallenge Challenge => challenge;
         public FeverTime Fever => fever;
         public StallRent Rent => rent;
+        public GameSave Save => save;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -202,6 +205,7 @@ namespace BungeoppangSim.Core
                 combo.Broken += OnComboBroken;
             }
             if (reputation != null) reputation.Changed += OnReputationChanged;
+            if (save != null) save.Loaded += OnLoaded;
             if (fever != null) fever.FeverStarted += OnFeverStarted;
             if (challenge != null)
             {
@@ -259,6 +263,7 @@ namespace BungeoppangSim.Core
                 combo.Broken -= OnComboBroken;
             }
             if (reputation != null) reputation.Changed -= OnReputationChanged;
+            if (save != null) save.Loaded -= OnLoaded;
             if (fever != null) fever.FeverStarted -= OnFeverStarted;
             if (challenge != null)
             {
@@ -336,6 +341,13 @@ namespace BungeoppangSim.Core
         {
             if (sound != null) sound.PlayUiClick();
             action?.Invoke();
+        }
+
+        // 이어서 하기: 이미 본 첫 안내는 다시 안 나오게
+        private void OnLoaded(SaveData d)
+        {
+            regularIntroShown = true;
+            catIntroShown = d.catVisits > 0;
         }
 
         private void OnDayStarted(int day, int target)

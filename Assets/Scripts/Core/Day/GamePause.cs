@@ -99,7 +99,7 @@ namespace BungeoppangSim.Core
             PauseChanged?.Invoke(false);
         }
 
-        /// <summary>일시정지 화면의 "처음부터 다시": 풀고 나서 씬을 다시 불러옴 (타이틀부터)</summary>
+        /// <summary>일시정지 화면의 "처음부터 다시"(계속 장사는 "타이틀로"): 풀고 나서 씬을 다시 불러옴 (타이틀부터)</summary>
         public void RestartGame()
         {
             Resume();

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace BungeoppangSim.Core
 {
     /// <summary>방 벽(이불 위)의 붕어빵 도감 판: 누르면 도감(BreadBook)을 자세히 보는 창이 열림. 화면은 UI(BreadBookView)</summary>
-    public class BreadBoard : RoomWindow
+    public class BreadBoard : RoomWindow, ISaved
     {
         [SerializeField] private BreadBook book;
         [SerializeField] private HomeTrip home;
@@ -21,5 +21,8 @@ namespace BungeoppangSim.Core
             OpenChanged += open => seen = book.Found;
             if (!book.Enabled) Spot.gameObject.SetActive(false); // 도감을 끄면 벽에서도 치움
         }
+
+        void ISaved.Save(SaveData d) => d.breadsSeen = seen;
+        void ISaved.Load(SaveData d) => seen = d.breadsSeen;
     }
 }
