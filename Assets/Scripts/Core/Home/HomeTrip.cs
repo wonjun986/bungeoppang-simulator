@@ -6,7 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 장사 끝나고 집에 갔다 오기 (목표를 채운 날, 마지막 날 빼고).
-    /// 1. GoingHome: 골목에 집 문이 생김 → WASD로 걸어가 문을 누름 → 화면이 어두워졌다가 집 안
+    /// 1. GoingHome: 골목 집의 벽등이 켜지고 문을 누를 수 있음 → WASD로 걸어가 문을 누름 → 화면이 어두워졌다가 집 안
     /// 2. DayResult: 집 안에서 하루 결과 + 업그레이드 (화면은 ScreenView, DayManager.ArriveHome으로 넘어감)
     /// 3. AtHome: 집 안을 걸어 다님 → 이불을 누름 → 자고 다음 날 (DayManager.StartNextDay)
     /// 집 안 방(room)은 집에 있을 때만 켜짐. 문·방 모델은 HomeBuilder가 만들고, 여기는 순서만 맡음.
@@ -18,8 +18,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private DayManager dayManager;
         [SerializeField] private InteractionController input;
         [SerializeField] private FirstPersonCamera look;
-        [Tooltip("장사가 끝나면 나타나는 문 (문·문등)")]
-        [SerializeField] private GameObject doorRoot;
+        [Tooltip("문 옆 벽등의 불빛 (장사가 끝나면 켜짐. 문은 늘 보임)")]
+        [SerializeField] private GameObject doorLamp;
         [SerializeField] private ClickSpot door;
         [Tooltip("집 안 방 전체 (집에 있을 때만 켜짐). 이 위치가 방 바닥 가운데")]
         [SerializeField] private GameObject room;
@@ -48,13 +48,13 @@ namespace BungeoppangSim.Core
 
         private void Awake()
         {
-            if (settings == null || dayManager == null || input == null || look == null || doorRoot == null || door == null || room == null || bed == null)
+            if (settings == null || dayManager == null || input == null || look == null || doorLamp == null || door == null || room == null || bed == null)
             {
-                Debug.LogError($"[HomeTrip] {name}: 설정·DayManager·입력·카메라·문·방·이불 중 연결 안 된 것이 있습니다.", this);
+                Debug.LogError($"[HomeTrip] {name}: 설정·DayManager·입력·카메라·벽등·문·방·이불 중 연결 안 된 것이 있습니다.", this);
                 enabled = false;
                 return;
             }
-            doorRoot.SetActive(false);
+            OpenDoor(false);
             room.SetActive(false);
         }
 
@@ -83,9 +83,8 @@ namespace BungeoppangSim.Core
             switch (to)
             {
                 case GamePhase.GoingHome:
-                    doorRoot.SetActive(true);
                     door.MaxDistance = settings.clickDistance;
-                    door.Available = true;
+                    OpenDoor(true);
                     look.EnterZone(settings.street, new Vector3(0f, groundY, 0f));
                     input.SpotsOnly = true;
                     input.InputEnabled = true;
@@ -100,6 +99,13 @@ namespace BungeoppangSim.Core
                     BackToStall();
                     break;
             }
+        }
+
+        // 장사 중에는 문이 보이기만 하고 눌리지 않음. 벽등이 켜지면 들어갈 수 있다는 뜻
+        private void OpenDoor(bool open)
+        {
+            doorLamp.SetActive(open);
+            door.Available = open;
         }
 
         private void OnDoorClicked(ClickSpot spot)
@@ -163,11 +169,11 @@ namespace BungeoppangSim.Core
             changing = false;
         }
 
-        /// <summary>가판대로: 문·방을 끄고 카메라를 처음 자리로</summary>
+        /// <summary>가판대로: 벽등·방을 끄고 카메라를 처음 자리로</summary>
         private void BackToStall()
         {
             IsInside = false;
-            doorRoot.SetActive(false);
+            OpenDoor(false);
             room.SetActive(false);
             input.SpotsOnly = false;
             look.LeaveZone();

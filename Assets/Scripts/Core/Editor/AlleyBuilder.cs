@@ -30,7 +30,7 @@ namespace BungeoppangSim.Core.EditorTools
             // 문
             { "Door", new Paint("Door", H.DoorWood, outline: true) }, { "DoorDark", new Paint("DoorDark", new Color(0.48f, 0.21f, 0.14f)) }, { "Trim", new Paint("Trim", new Color(0.93f, 0.84f, 0.68f)) },
             { "Step", new Paint("Step", new Color(0.7f, 0.67f, 0.63f), outline: true) }, { "Mat", new Paint("Mat", new Color(0.56f, 0.4f, 0.26f)) }, { "MatLine", new Paint("MatLine", new Color(0.9f, 0.76f, 0.5f)) },
-            { "Tarp", new Paint("Tarp", L.Tarp, outline: true) }, { "TarpLight", new Paint("TarpLight", L.TarpLight, outline: true) }, { "Bulb", new Paint("Bulb", new Color(1f, 0.82f, 0.5f), glow: 1.7f) },
+            { "Tarp", new Paint("Tarp", L.Tarp, outline: true) }, { "TarpLight", new Paint("TarpLight", L.TarpLight, outline: true) }, { "Bulb", new Paint("Bulb", new Color(1f, 0.82f, 0.5f), glow: 1.7f) }, { "BulbOff", new Paint("BulbOff", new Color(0.6f, 0.57f, 0.52f), smooth: 0.4f) },
             // 골목
             { "Plaster", new Paint("Plaster", new Color(0.78f, 0.74f, 0.68f), outline: true) }, { "MuralSky", new Paint("MuralSky", new Color(0.42f, 0.66f, 0.8f)) }, { "MuralWaveA", new Paint("MuralWaveA", new Color(0.3f, 0.52f, 0.74f)) },
             { "MuralWaveB", new Paint("MuralWaveB", new Color(0.22f, 0.4f, 0.64f)) }, { "MuralFoam", new Paint("MuralFoam", new Color(0.88f, 0.95f, 0.97f)) }, { "MuralInk", new Paint("MuralInk", new Color(1f, 0.97f, 0.88f)) },
@@ -63,11 +63,14 @@ namespace BungeoppangSim.Core.EditorTools
             Transform shell = Facade(house);
             L.Part("ChimeFish", shell, L.Fish, L.Mat("Baked", L.Baked), StreetParts.At(LowPolyHouse.Chime.x, LowPolyHouse.Chime.y - 0.03f, LowPolyHouse.Chime.z), EquipmentModels.FacingFish, new Vector3(0.17f, 0.1f, 0.17f));
 
-            StreetParts all = LowPolyHouse.Shell(); // 집과 그 앞에 놓인 것을 재질마다 메시 하나로
+            StreetParts all = LowPolyHouse.Shell(); // 집과 문, 그 앞에 놓인 것을 재질마다 메시 하나로
+            Add(all, LowPolyHouse.Door(), Vector3.zero);
             Add(all, A.Jars(), new Vector3(1.42f, 0f, -0.07f));
             Add(all, A.Briquettes(), new Vector3(2.7f, 0f, -0.07f));
             Add(all, A.Bicycle(), new Vector3(-2.2f, 0f, -0.44f), new Vector3(9f, 4f, 0f));
             StreetBuilder.Assemble(all, "House", shell, Paints, prefix: "House");
+            // 문 유리창에 비치는 붕어빵
+            L.Part("GlassFish", shell, L.Fish, L.Mat("HouseShade", Paints["Shade"].color, emissive: true, emission: Paints["Shade"].glow, outline: 0f), StreetParts.At(0f, 1.62f, -0.106f), EquipmentModels.FacingFish, new Vector3(0.36f, 0.02f, 0.36f));
             foreach (float x in new[] { -1.06f, 1.06f })
             {
                 Vector3 at = StreetParts.At(x, 0f, -0.32f);
@@ -110,13 +113,10 @@ namespace BungeoppangSim.Core.EditorTools
             HomeBuilder.SetUpLight(GameSceneBuilder.PointLight("LampLight", alley, new Vector3(5.75f, 1.15f, -5.5f)), new Color(1f, 0.74f, 0.44f), 1.7f, 5f);
         }
 
-        /// <summary>문 모델 (장사가 끝나면 나타남). door = 문 앞 바닥</summary>
-        public static void BuildDoor(Transform door)
+        /// <summary>켜진 벽등 전구 (장사가 끝나면 켜짐). lamp = 문 앞 바닥</summary>
+        public static void BuildLamp(Transform lamp)
         {
-            Transform model = Facade(door);
-            StreetBuilder.Assemble(LowPolyHouse.Door(), "FrontDoor", model, Paints, prefix: "House");
-            // 유리창에 비치는 붕어빵
-            L.Part("GlassFish", model, L.Fish, L.Mat("HouseShade", Paints["Shade"].color, emissive: true, emission: Paints["Shade"].glow, outline: 0f), StreetParts.At(0f, 1.62f, -0.106f), EquipmentModels.FacingFish, new Vector3(0.36f, 0.02f, 0.36f));
+            StreetBuilder.Assemble(LowPolyHouse.LampBulb(), "DoorLamp", Facade(lamp), Paints, prefix: "House");
         }
 
         // 앞이 -Z인 모델을 -X(가판대 쪽)를 보게 돌린 자리. StreetParts의 높이는 땅(y -1) 기준이라 1만큼 올림

@@ -332,7 +332,7 @@ namespace BungeoppangSim.Core.EditorTools
         public static readonly Vector3 Chime = new Vector3(1.12f, 2.14f, -0.42f);
 
         // ---- 문 ----
-        /// <summary>장사가 끝나면 나타나는 문: 문틀·문짝·문등·차양·디딤돌</summary>
+        /// <summary>문: 문틀·문짝·꺼진 벽등·차양·디딤돌</summary>
         public static P Door()
         {
             var t = new P();
@@ -370,7 +370,15 @@ namespace BungeoppangSim.Core.EditorTools
             foreach (float s in Sides) t.Box("MatLine", -0.33f, 0.33f, 0.189f, 0.194f, -0.28f + s * 0.1f - 0.012f, -0.28f + s * 0.1f + 0.012f);
 
             Awning(t);
-            Lantern(t, -0.8f, 1.9f);
+            Lantern(t, LampX, LampY);
+            return t;
+        }
+
+        /// <summary>켜진 벽등 전구 (꺼진 전구를 살짝 크게 덮음)</summary>
+        public static P LampBulb()
+        {
+            var t = new P();
+            Bulb(t["Bulb"], LampX, LampY, 0.004f);
             return t;
         }
 
@@ -395,13 +403,21 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // 벽등: 팔에 매단 네모난 등
+        private const float LampX = -0.8f, LampY = 1.9f, LampZ = -0.24f, LampRadius = 0.07f;
+
+        private static void Bulb(LowPolyMesh m, float x, float y, float grow)
+        {
+            Vector2 Wide(float k) => Vector2.one * (LampRadius * k + grow);
+            m.TaperBox(A(x, y - 0.09f, LampZ), Wide(1.35f), Wide(1.9f), 0.2f);
+        }
+
         private static void Lantern(P t, float x, float y)
         {
-            const float z = -0.24f, r = 0.07f;
+            const float z = LampZ, r = LampRadius;
             Panel(t, "Iron", x, y + 0.02f, -0.07f, 0.09f, 0.2f, 0.02f, 0.02f, 0.006f);
             S.Tube(t["Iron"], S.Smooth(new[] { A(x, y - 0.02f, -0.08f), A(x, y + 0.12f, -0.12f), A(x, y + 0.23f, -0.2f), A(x, y + 0.2f, z) }, 4), 0.013f, 6, Vector3.right);
             t["Iron"].Append(new LowPolyMesh().TaperBox(Vector3.zero, new Vector2(r * 2.9f, r * 2.9f), new Vector2(0.03f, 0.03f), 0.075f), A(x, y + 0.11f, z), Vector3.zero, Vector3.one);
-            t["Bulb"].TaperBox(A(x, y - 0.09f, z), new Vector2(r * 1.35f, r * 1.35f), new Vector2(r * 1.9f, r * 1.9f), 0.2f);
+            Bulb(t["BulbOff"], x, y, 0f);
             foreach (float sx in Sides)
             foreach (float sz in Sides)
                 t.Bar("Iron", A(x + sx * r * 0.72f, y - 0.1f, z + sz * r * 0.72f), A(x + sx * r, y + 0.115f, z + sz * r), 0.014f);
