@@ -52,6 +52,8 @@ namespace BungeoppangSim.Core
         public string homeControlsHint = "마우스: 둘러보기  ·  WASD: 걷기  ·  클릭: 문·이불 누르기  ·  Esc: 일시정지";
         [Tooltip("하루 시작·마감 등 가운데 알림이 떠 있는 시간 (초)")]
         public float bannerSeconds = 2.5f;
+        [Tooltip("장사 도중 자주 뜨는 알림(오늘의 도전 성공)이 떠 있는 시간 (초). 손님 주문을 오래 안 가리게")]
+        public float shortBannerSeconds = 1.5f;
         [Tooltip("남은 시간이 이 초 이하면 시계가 빨갛게")]
         public float hurrySeconds = 10f;
 

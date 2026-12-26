@@ -6,7 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 집 꾸미기: 목표를 채운 날의 매출이 저금으로 쌓이고, 집에서 쉬는 동안(AtHome) 물건을 눌러서 삼.
-    /// 저금은 포장마차 강화(StallWorkshop)에도 씀.
+    /// 저금은 포장마차 강화(StallWorkshop)에도 씀. 오늘의 도전(DailyChallenge)에서 별을 받아도 쌓임.
     /// 저금을 써도 하루 매출·목표·엔딩 총매출은 그대로. 처음부터 다시 하면 씬을 다시 불러와서 전부 처음으로.
     /// 값은 HomeSettings.decorItems, 화면은 UI(HomeShopView)가 읽어서 그림.
     /// </summary>
@@ -118,6 +118,12 @@ namespace BungeoppangSim.Core
             if (amount < 0 || amount > Savings) return false;
             ChangeSavings(-amount);
             return true;
+        }
+
+        /// <summary>저금에 더함 (오늘의 도전 보상)</summary>
+        internal void AddSavings(int amount)
+        {
+            if (Enabled && amount > 0) ChangeSavings(amount);
         }
 
         private void ChangeSavings(int delta)

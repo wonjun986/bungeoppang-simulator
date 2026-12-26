@@ -20,6 +20,7 @@ namespace BungeoppangSim.Core
     /// - 집 꾸미기 (HomeShopView): 저금, 물건 이름·값
     /// - 포장마차 강화 창 (WorkshopView): 부분별 단계·효과·값
     /// - 손님 후기 창 (ReviewView): 방의 휴대폰을 누르면 열림
+    /// - 오늘의 도전 칸 (ChallengeView)
     /// - 틀 디버그 표시 (MoldDebugView): F3으로 켜고 끔. 틀 상태·반죽량·굽기 수치
     /// 원준 요청으로 Claude가 Core에 만듦 (원래 Codex UI 담당). 씬에 하나 (GameSceneBuilder가 GameUI에 배치).
     /// </summary>
@@ -73,6 +74,8 @@ namespace BungeoppangSim.Core
         [Tooltip("조수 (말풍선, 없어도 됨)")]
         [SerializeField] private StallHelper helper;
         [SerializeField] private HelperAdvice helperAdvice;
+        [Tooltip("오늘의 도전 (왼쪽 아래 칸·알림·결과 화면, 없어도 됨)")]
+        [SerializeField] private DailyChallenge challenge;
 
         private HudView hud;
         private ScreenView screens;
@@ -91,6 +94,7 @@ namespace BungeoppangSim.Core
         private BreadBookView breadBookView;
         private ReviewView reviewView;
         private MachineLabelView machineLabel;
+        private ChallengeView challengeView;
 
         /// <summary>작은 표시끼리 안 겹치게 자리를 정함 (매 프레임 Update에서 처음부터)</summary>
         internal LabelLayout Labels { get; } = new LabelLayout();
@@ -126,6 +130,7 @@ namespace BungeoppangSim.Core
         public bool RoomWindowOpen => WorkshopOpen || (phone != null && phone.IsOpen) || (breadBoard != null && breadBoard.IsOpen);
         public StallHelper Helper => helper;
         public HelperAdvice HelperAdvice => helperAdvice;
+        public DailyChallenge Challenge => challenge;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -158,6 +163,7 @@ namespace BungeoppangSim.Core
             aimHint = new AimHintView(this, root);
             regularTalk = new RegularTalkView(this, root);
             hud = new HudView(this, root);
+            challengeView = new ChallengeView(this, root);
             moldDebug = new MoldDebugView(this, root);
             moldDebug.SetShown(settings.allowMoldDebug && settings.moldDebugOnAtStart);
             shopView = new HomeShopView(this, root);
@@ -188,6 +194,11 @@ namespace BungeoppangSim.Core
                 combo.Broken += OnComboBroken;
             }
             if (reputation != null) reputation.Changed += OnReputationChanged;
+            if (challenge != null)
+            {
+                challenge.ProgressChanged += challengeView.OnProgress;
+                challenge.StarEarned += OnChallengeStar;
+            }
             foreach (Mold m in molds) m.TakenOut += OnTakenOut;
             if (cat != null)
             {
@@ -239,6 +250,11 @@ namespace BungeoppangSim.Core
                 combo.Broken -= OnComboBroken;
             }
             if (reputation != null) reputation.Changed -= OnReputationChanged;
+            if (challenge != null)
+            {
+                challenge.ProgressChanged -= challengeView.OnProgress;
+                challenge.StarEarned -= OnChallengeStar;
+            }
             foreach (Mold m in molds)
             {
                 if (m != null) m.TakenOut -= OnTakenOut;
@@ -286,6 +302,7 @@ namespace BungeoppangSim.Core
             regularTalk.Tick(inDay);
             aimHint.Tick(inDay || (home != null && home.IsWalking));
             markers.TickFloaters(inDay); // 다른 표시가 다 자리를 잡은 다음
+            challengeView.Tick(inDay);
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
             if (settings.allowMoldDebug && Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) moldDebug.Toggle();
             moldDebug.Tick();
@@ -312,7 +329,7 @@ namespace BungeoppangSim.Core
 
         private void OnDayStarted(int day, int target)
         {
-            // 둘째 줄: 그날 특별한 것 (새 메뉴, 눈)
+            // 둘째 줄: 그날 특별한 것 (새 메뉴, 눈), 마지막 줄: 오늘의 도전
             var notes = new System.Collections.Generic.List<string>();
             bool launch = newMenu != null && newMenu.IsLaunchDay(day);
             bool snow = weather != null && weather.IsSnowDay(day);
@@ -320,7 +337,18 @@ namespace BungeoppangSim.Core
             if (snow) notes.Add(launch ? "눈이 와요" : "눈이 와요 · 보온통 밖 붕어빵이 빨리 식어요");
             string title = $"{day}일차 장사 시작!  목표 {UIKit.Won(target)}";
             Color color = launch ? settings.sweetPotatoColor : snow ? settings.snow : settings.accent;
-            hud.ShowBanner(notes.Count > 0 ? $"{title}\n<size=30>{string.Join(" · ", notes)}</size>" : title, color);
+            if (notes.Count > 0) title += $"\n<size=30>{string.Join(" · ", notes)}</size>";
+            if (challenge != null && challenge.Today != null) title += $"\n<size=30>오늘의 도전: {challenge.TaskText(1)}</size>";
+            hud.ShowBanner(title, color);
+        }
+
+        private void OnChallengeStar(DailyChallenge c, int star, int reward)
+        {
+            if (sound != null && sound.Settings != null) sound.Play(sound.Settings.challengeStar);
+            string head = c.IsDone ? "오늘의 도전 모두 성공!" : "오늘의 도전 성공!";
+            string next = c.IsDone ? "" : $"  ·  다음은 {c.NextGoal}";
+            string gift = reward > 0 ? $"저금 +{UIKit.Won(reward)}" : "평판이 올랐어요";
+            hud.ShowBanner($"{head} {ChallengeView.Stars(star, c.StarCount, settings.golden)}\n<size=30>{c.TaskText(star)}  ·  {gift}{next}</size>", settings.good, settings.shortBannerSeconds);
         }
 
         private void OnChangeFinished(Money money, int due, int given)
