@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2df03fb46c86cca42a14098edbf902ec, type: 3}
+  m_Name: TrafficSettings
+  m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.TrafficSettings
+  trafficEnabled: 1
+  nearLaneZ: 5.75
+  farLaneZ: 9.25
+  edgeX: 47
+  speed: {x: 5, y: 7}
+  interval: {x: 4, y: 10}
+  followDistance: 5
+  minGap: 1.2
+  acceleration: 4
+  bounce: 0.009
