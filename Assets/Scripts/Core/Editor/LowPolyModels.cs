@@ -176,9 +176,6 @@ namespace BungeoppangSim.Core.EditorTools
         /// <summary>반지름 0.5 구 (기본 Sphere와 같은 크기라 스케일 그대로 교체 가능)</summary>
         public static Mesh Sphere => Save("Sphere", m => m.Sphere(Vector3.zero, Vector3.one * 0.5f, 8, 5));
 
-        /// <summary>반지름 0.5, 높이 2 원기둥 (기본 Cylinder와 같은 크기)</summary>
-        public static Mesh Cylinder10 => Save("Cylinder10", m => m.Cylinder(Vector3.zero, 0.5f, 2f, 10));
-
         /// <summary>반지름 0.5, 높이 1 육각 기둥 (막대·손잡이·다리)</summary>
         public static Mesh Rod6 => Save("Rod6", m => m.Cylinder(Vector3.zero, 0.5f, 1f, 6));
 

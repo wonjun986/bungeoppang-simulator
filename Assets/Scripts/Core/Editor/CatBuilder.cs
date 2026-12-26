@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using K = BungeoppangSim.Core.EditorTools.LowPolyCat;
@@ -44,11 +45,11 @@ namespace BungeoppangSim.Core.EditorTools
             SetRenderers(GameSceneBuilder.Prop(vso, "furRenderers"), fur);
             SetRenderers(GameSceneBuilder.Prop(vso, "markRenderers"), mark);
             GameSceneBuilder.Prop(vso, "collar").objectReferenceValue = collar;
-            // 털 색: 치즈, 고등어(회색), 턱시도(검정), 카오스(갈색)
+            // 털 색과 무늬 색: 치즈, 고등어(회색), 턱시도(검정, 무늬는 비칠 만큼만), 갈색 줄무늬
             SetCoats(GameSceneBuilder.Prop(vso, "coats"),
                 (new Color(0.95f, 0.66f, 0.32f), new Color(0.78f, 0.44f, 0.16f)),
                 (new Color(0.62f, 0.62f, 0.64f), new Color(0.32f, 0.32f, 0.36f)),
-                (new Color(0.2f, 0.2f, 0.23f), new Color(0.97f, 0.95f, 0.9f)),
+                (new Color(0.2f, 0.2f, 0.23f), new Color(0.13f, 0.13f, 0.16f)),
                 (new Color(0.55f, 0.4f, 0.3f), new Color(0.27f, 0.18f, 0.13f)));
             vso.ApplyModifiedPropertiesWithoutUndo();
             return cat;
@@ -59,34 +60,95 @@ namespace BungeoppangSim.Core.EditorTools
         {
             Transform model = GameSceneBuilder.Empty("Model", root, Vector3.zero);
             model.localScale = Vector3.one * ModelScale;
-            Material fur = L.Mat("CatFur", Color.white);
-            Material mark = L.Mat("CatMark", Color.gray);
-            GameObject body = L.Part("Body", model, K.Body, fur);
-            L.Part("BodyWhite", model, K.BodyWhite, L.Mat("CatWhite", K.White));
+            GameObject body = L.Part("Body", model, K.Body, Fur);
+            GameObject marks = L.Part("Marks", model, K.BodyStripes, Mark);
+            L.Part("BodyWhite", model, K.BodyWhite, White);
 
             head = GameSceneBuilder.Empty("Head", model, new Vector3(0f, 0.4f, -0.05f));
-            GameObject headFur = BuildHead(head, K.DarkParts, out GameObject stripes);
+            GameObject headFur = BuildHead(head, false, out GameObject stripes);
             tail = GameSceneBuilder.Empty("Tail", model, new Vector3(0.04f, 0.06f, 0.16f));
-            GameObject tailFur = L.Part("Fur", tail, K.Tail, fur);
-            GameObject tailTip = L.Part("Tip", tail, K.TailTip, mark);
+            GameObject tailFur = L.Part("Fur", tail, K.Tail, Fur);
+            GameObject tailTip = L.Part("Tip", tail, K.TailTip, Mark);
 
             Transform c = GameSceneBuilder.Empty("Collar", model, Vector3.zero);
-            L.Part("Band", c, K.Collar, L.Mat("CatCollar", K.CollarRed));
-            L.Part("Bell", c, L.Sphere, L.Mat("Coin", L.Coin, 0.55f), new Vector3(0f, 0.345f, -0.175f), scale: Vector3.one * 0.05f);
+            L.Part("Band", c, K.Collar, Collar);
+            BuildBell(c, new Vector3(0f, 0.336f, -0.158f));
             collar = c.gameObject;
             furParts = new[] { body, headFur, tailFur };
-            markParts = new[] { stripes, tailTip };
+            markParts = new[] { stripes, tailTip, marks };
             return model;
         }
 
-        private static GameObject BuildHead(Transform head, Mesh face, out GameObject stripes)
+        private static Material Fur => L.Mat("CatFur", Color.white);
+        private static Material Mark => L.Mat("CatMark", Color.gray, outline: 0.6f);
+        private static Material White => L.Mat("CatWhite", K.White);
+        private static Material Collar => L.Mat("CatCollar", K.CollarRed);
+
+        private static void BuildBell(Transform collar, Vector3 at)
         {
-            GameObject fur = L.Part("Fur", head, K.Head, L.Mat("CatFur", Color.white));
-            L.Part("White", head, K.HeadWhite, L.Mat("CatWhite", K.White));
+            L.Part("Bell", collar, K.Bell, L.Mat("Coin", L.Coin, 0.55f), at);
+            L.Part("BellSlit", collar, K.BellSlit, L.Mat("Dark", L.Dark, outline: 0f), at);
+        }
+
+        private static GameObject BuildHead(Transform head, bool asleep, out GameObject stripes)
+        {
+            GameObject fur = L.Part("Fur", head, K.Head, Fur);
+            L.Part("White", head, K.HeadWhite, White);
             L.Part("Pink", head, K.PinkParts, L.Mat("CatPink", K.Pink, outline: 0f));
-            L.Part("Dark", head, face, L.Mat("Dark", L.Dark, outline: 0f));
-            stripes = L.Part("Stripes", head, K.Stripes, L.Mat("CatMark", Color.gray));
+            L.Part("Dark", head, asleep ? K.SleepFace : K.DarkParts, L.Mat("Dark", L.Dark, outline: 0f));
+            if (!asleep)
+            {
+                L.Part("Eyes", head, K.EyeColor, L.Mat("CatEye", K.Eye, emissive: true, emission: 0.3f));
+                L.Part("EyeShine", head, K.EyeShine, L.Mat("CatEyeShine", Color.white, emissive: true, emission: 0.6f));
+            }
+            stripes = L.Part("Stripes", head, K.Stripes, Mark);
             return fur;
+        }
+
+        // 웅크리고 자는 모델
+        private static Transform BuildCurled(Transform root, List<GameObject> fur, List<GameObject> mark)
+        {
+            Transform curled = GameSceneBuilder.Empty("Curled", root, Vector3.zero);
+            curled.localScale = Vector3.one * ModelScale;
+            curled.localEulerAngles = new Vector3(0f, 18f, 0f);
+            fur.Add(L.Part("Body", curled, K.CurledBody, Fur));
+            mark.Add(L.Part("TailTip", curled, K.CurledMarks, Mark));
+            L.Part("Paws", curled, K.CurledPaws, White);
+            L.Part("Collar", curled, K.CurledCollar, Collar);
+            Transform head = GameSceneBuilder.Empty("Head", curled, new Vector3(-0.17f, 0.05f, -0.115f));
+            head.localEulerAngles = new Vector3(6f, 14f, 10f);
+            fur.Add(BuildHead(head, true, out GameObject stripes));
+            mark.Add(stripes);
+            return curled;
+        }
+
+        // 걷는 모델: 다리 넷은 엉덩이·어깨에서 앞뒤로 흔들게 따로
+        private static Transform BuildWalking(Transform root, List<GameObject> fur, List<GameObject> mark, out Transform head, out Transform tail, out Transform[] legs)
+        {
+            Transform model = GameSceneBuilder.Empty("Walking", root, Vector3.zero);
+            model.localScale = Vector3.one * ModelScale;
+            fur.Add(L.Part("Body", model, K.WalkBody, Fur));
+            mark.Add(L.Part("Marks", model, K.WalkStripes, Mark));
+            L.Part("BodyWhite", model, K.WalkWhite, White);
+            legs = new Transform[4];
+            for (int i = 0; i < legs.Length; i++) // 앞 왼쪽·오른쪽, 뒤 왼쪽·오른쪽
+            {
+                bool hind = i >= 2;
+                legs[i] = GameSceneBuilder.Empty($"Leg{i}", model, new Vector3(i % 2 == 0 ? -0.062f : 0.062f, K.HipHeight, hind ? 0.125f : -0.13f));
+                fur.Add(L.Part("Fur", legs[i], K.Leg(hind), Fur));
+                L.Part("White", legs[i], K.LegWhite(hind), White);
+            }
+            head = GameSceneBuilder.Empty("Head", model, new Vector3(0f, 0.325f, -0.215f));
+            fur.Add(BuildHead(head, false, out GameObject stripes));
+            mark.Add(stripes);
+            tail = GameSceneBuilder.Empty("Tail", model, new Vector3(0f, 0.27f, 0.17f));
+            fur.Add(L.Part("Fur", tail, K.TailUp, Fur));
+            mark.Add(L.Part("Tip", tail, K.TailUpTip, Mark));
+
+            Transform c = GameSceneBuilder.Empty("Collar", model, new Vector3(0f, -0.08f, -0.155f));
+            L.Part("Band", c, K.Collar, Collar);
+            BuildBell(c, new Vector3(0f, 0.336f, -0.158f));
+            return model;
         }
 
         /// <summary>데려온 고양이: 집에 가는 길을 앞장서고, 이불 위에서 잠 (집을 만든 뒤에 부름)</summary>
@@ -110,15 +172,11 @@ namespace BungeoppangSim.Core.EditorTools
             GameSceneBuilder.Prop(so, "bedPlace").objectReferenceValue = place;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            Transform sitting = BuildSitting(root, out Transform head, out Transform tail, out _, out GameObject[] fur, out GameObject[] mark);
-            Transform curled = GameSceneBuilder.Empty("Curled", root, Vector3.zero);
-            curled.localScale = Vector3.one * ModelScale;
-            curled.localEulerAngles = new Vector3(0f, 18f, 0f);
-            GameObject body = L.Part("Body", curled, K.CurledBody, L.Mat("CatFur", Color.white));
-            GameObject tip = L.Part("TailTip", curled, K.CurledTailTip, L.Mat("CatMark", Color.gray));
-            Transform sleepHead = GameSceneBuilder.Empty("Head", curled, new Vector3(-0.16f, 0.035f, -0.1f));
-            sleepHead.localEulerAngles = new Vector3(6f, 14f, 10f);
-            GameObject sleepFur = BuildHead(sleepHead, K.SleepFace, out GameObject sleepStripes);
+            Transform sitting = BuildSitting(root, out Transform head, out Transform tail, out _, out GameObject[] sitFur, out GameObject[] sitMark);
+            var fur = new List<GameObject>(sitFur);
+            var mark = new List<GameObject>(sitMark);
+            Transform walking = BuildWalking(root, fur, mark, out Transform walkHead, out Transform walkTail, out Transform[] legs);
+            Transform curled = BuildCurled(root, fur, mark);
 
             var streetView = cat.GetComponent<StreetCatView>();
             var view = root.gameObject.AddComponent<CatFriendView>();
@@ -128,12 +186,17 @@ namespace BungeoppangSim.Core.EditorTools
             GameSceneBuilder.Prop(vso, "sitting").objectReferenceValue = sitting;
             GameSceneBuilder.Prop(vso, "head").objectReferenceValue = head;
             GameSceneBuilder.Prop(vso, "tail").objectReferenceValue = tail;
+            GameSceneBuilder.Prop(vso, "walking").objectReferenceValue = walking;
+            GameSceneBuilder.Prop(vso, "walkHead").objectReferenceValue = walkHead;
+            GameSceneBuilder.Prop(vso, "walkTail").objectReferenceValue = walkTail;
+            GameSceneBuilder.SetArray(GameSceneBuilder.Prop(vso, "legs"), legs);
             GameSceneBuilder.Prop(vso, "curled").objectReferenceValue = curled;
-            SetRenderers(GameSceneBuilder.Prop(vso, "furRenderers"), fur[0], fur[1], fur[2], body, sleepFur);
-            SetRenderers(GameSceneBuilder.Prop(vso, "markRenderers"), mark[0], mark[1], tip, sleepStripes);
+            SetRenderers(GameSceneBuilder.Prop(vso, "furRenderers"), fur);
+            SetRenderers(GameSceneBuilder.Prop(vso, "markRenderers"), mark);
             vso.ApplyModifiedPropertiesWithoutUndo();
             // Play 전에는 안 보이게
             sitting.gameObject.SetActive(false);
+            walking.gameObject.SetActive(false);
             curled.gameObject.SetActive(false);
 
             var cso = new SerializedObject(streetView);
@@ -142,10 +205,10 @@ namespace BungeoppangSim.Core.EditorTools
             return friend;
         }
 
-        private static void SetRenderers(SerializedProperty p, params GameObject[] parts)
+        private static void SetRenderers(SerializedProperty p, IList<GameObject> parts)
         {
-            p.arraySize = parts.Length;
-            for (int i = 0; i < parts.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = parts[i].GetComponent<Renderer>();
+            p.arraySize = parts.Count;
+            for (int i = 0; i < parts.Count; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = parts[i].GetComponent<Renderer>();
         }
 
         private static void SetCoats(SerializedProperty p, params (Color fur, Color mark)[] coats)

@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using A = BungeoppangSim.Core.EditorTools.LowPolyAquarium;
+using B = BungeoppangSim.Core.EditorTools.LowPolyBear;
 using D = BungeoppangSim.Core.EditorTools.LowPolyDecor;
 using H = BungeoppangSim.Core.EditorTools.LowPolyHome;
 using L = BungeoppangSim.Core.EditorTools.LowPolyModels;
@@ -77,7 +79,10 @@ namespace BungeoppangSim.Core.EditorTools
         {
             L.Part("Pot", t, D.TreePot, L.Mat("HousePot", H.Pot));
             L.Part("Trunk", t, D.TreeTrunk, L.Mat("HouseFrame", H.Frame));
-            L.Part("Leaves", t, D.TreeLeaves, L.Mat("DecorTree", D.TreeGreen));
+            L.Part("Leaves", t, D.TreeLeaves(false), L.Mat("DecorTree", D.TreeGreen));
+            L.Part("Tips", t, D.TreeLeaves(true), L.Mat("DecorTreeLight", D.TreeLight, outline: 0f));
+            L.Part("Garland", t, D.TreeGarland, L.Mat("DecorRibbon", D.Gold));
+            L.Part("Hooks", t, D.TreeHooks, L.Mat("Coin", L.Coin, 0.55f));
             Color[] colors = { D.Red, D.Gold, D.Blue };
             var balls = new Renderer[3];
             for (int i = 0; i < 3; i++) balls[i] = Glow($"Balls{i}", t, D.TreeBalls(i), $"DecorBulb{i}", colors[i]);
@@ -93,20 +98,28 @@ namespace BungeoppangSim.Core.EditorTools
             Transform g = GameSceneBuilder.Empty("Gift", t, pos);
             g.localEulerAngles = new Vector3(0f, yaw, 0f);
             g.localScale = Vector3.one * size;
-            L.Part("Box", g, L.Cube, box, new Vector3(0f, 0.5f, 0f));
+            L.Part("Box", g, D.GiftBox, box);
             L.Part("Ribbon", g, D.GiftRibbon, ribbon);
         }
+
+        private static readonly Vector3 PictureAt = new Vector3(-0.09f, 0.69f, -0.179f);
 
         private static void BuildTv(Transform t, HomeDecorView view)
         {
             L.Part("Stand", t, D.TvStand, L.Mat("Wood", L.Wood));
+            L.Part("Tapes", t, D.TvTapes, L.Mat("DecorTvTape", D.TvTape));
+            L.Part("TapeLabels", t, D.TvTapeLabels, L.Mat("TarpLight", L.TarpLight));
             L.Part("Body", t, D.TvBody, L.Mat("DecorTvCase", D.TvCase));
+            L.Part("Bezel", t, D.TvBezel, L.Mat("Dark", L.Dark, outline: 0f));
             L.Part("Knobs", t, D.TvKnobs, L.Mat("Coin", L.Coin, 0.55f));
             Renderer screen = Glow("Screen", t, D.TvScreen, "DecorTvScreen", new Color(0.45f, 0.75f, 1f));
             // 화면 속 붕어빵: 납작하게 눌러 화면에 붙임 (윗면이 앞을 보고 머리가 오른쪽)
             Vector3 flat = (Quaternion.Euler(-90f, 0f, 0f) * Quaternion.Euler(0f, 90f, 0f)).eulerAngles;
             L.Part("Picture", t, L.Fish, L.Mat("DecorTvPicture", new Color(0.85f, 0.5f, 0.2f), emissive: true, emission: 0.6f),
-                new Vector3(-0.09f, 0.69f, -0.17f), flat, new Vector3(0.4f, 0.04f, 0.4f));
+                PictureAt, flat, new Vector3(0.4f, 0.03f, 0.4f));
+            Material line = L.Mat("DecorTvPictureLine", new Color(0.5f, 0.24f, 0.08f), emissive: true, emission: 0.4f);
+            L.Part("PictureCrust", t, L.FishCrust, line, PictureAt, flat, new Vector3(0.4f, 0.03f, 0.4f));
+            L.Part("PictureEye", t, L.FishEyes, line, PictureAt, flat, new Vector3(0.4f, 0.03f, 0.4f));
             SetMotion(view, HomeDecorView.Motion.Screen, new[] { screen });
         }
 
@@ -114,23 +127,29 @@ namespace BungeoppangSim.Core.EditorTools
         {
             Transform b = GameSceneBuilder.Empty("Bear", t, Vector3.zero);
             b.localScale = Vector3.one * 1.15f;
-            L.Part("Body", b, D.BearBody, L.Mat("DecorBearFur", D.BearFur));
-            L.Part("Cream", b, D.BearCreamParts, L.Mat("DecorBearCream", D.BearCream, outline: 0f));
-            L.Part("Dark", b, D.BearDark, L.Mat("Dark", L.Dark, outline: 0f));
-            L.Part("Scarf", b, D.BearScarf, L.Mat("Scarf", L.Scarf));
+            L.Part("Body", b, B.BearBody, L.Mat("DecorBearFur", D.BearFur));
+            L.Part("Cream", b, B.BearCreamParts, L.Mat("DecorBearCream", D.BearCream, outline: 0f));
+            L.Part("Dark", b, B.BearDark, L.Mat("Dark", L.Dark, outline: 0f));
+            L.Part("Shine", b, B.BearShine, L.Mat("CatEyeShine", Color.white, emissive: true, emission: 0.6f));
+            L.Part("Scarf", b, B.BearScarf(false), L.Mat("DecorGiftRed", D.Red));
+            L.Part("ScarfStripe", b, B.BearScarf(true), L.Mat("BearScarfStripe", L.TarpLight, outline: 0f));
         }
 
         private static void BuildAquarium(Transform t, HomeDecorView view)
         {
-            L.Part("Frame", t, D.AquariumFrame, L.Mat("Dark", L.Dark, outline: 0f));
-            L.Part("Water", t, D.AquariumWater, L.Mat("DecorWater", D.Water, emissive: true, emission: 0.55f));
-            L.Part("Sand", t, D.AquariumSand, L.Mat("DecorSand", D.Sand, outline: 0f));
-            L.Part("Plants", t, D.AquariumPlants, L.Mat("HouseLeaf", H.Leaf));
+            L.Part("Frame", t, A.AquariumFrame, L.Mat("Dark", L.Dark, outline: 0f));
+            L.Part("Water", t, A.AquariumWater, L.Mat("DecorWater", D.Water, emissive: true, emission: 0.55f));
+            L.Part("Sand", t, A.AquariumSand, L.Mat("DecorSand", D.Sand, outline: 0f));
+            L.Part("Rocks", t, A.AquariumRocks, L.Mat("DecorPebble", D.Pebble));
+            L.Part("Plants", t, A.AquariumPlants(0), L.Mat("RoomLeaf", H.RoomLeaf));
+            L.Part("Grass", t, A.AquariumPlants(1), L.Mat("DecorWaterPlant", D.WaterPlant, outline: 0f));
+            L.Part("Bubbles", t, A.AquariumBubbles, L.Mat("DecorBubble", new Color(0.85f, 0.95f, 1f), emissive: true, emission: 0.6f));
             var fish = new Transform[2];
             for (int i = 0; i < fish.Length; i++)
             {
                 fish[i] = GameSceneBuilder.Empty($"Goldfish{i}", t, new Vector3(0f, 0.15f + i * 0.09f, 0f));
-                L.Part("Body", fish[i], D.GoldfishMesh, i == 0 ? L.Mat("DecorGoldfish", D.Goldfish) : L.Mat("DecorGiftRed", D.Red));
+                L.Part("Body", fish[i], A.GoldfishMesh, i == 0 ? L.Mat("DecorGoldfish", D.Goldfish) : L.Mat("DecorGiftRed", D.Red));
+                L.Part("Eyes", fish[i], A.GoldfishEyes, L.Mat("Dark", L.Dark, outline: 0f));
             }
             SetMotion(view, HomeDecorView.Motion.Swim, null, fish);
         }
@@ -146,7 +165,8 @@ namespace BungeoppangSim.Core.EditorTools
 
         private static void BuildNeon(Transform t, HomeDecorView view)
         {
-            L.Part("Board", t, L.Cube, L.Mat("DecorNeonBoard", D.NeonBoard), Vector3.zero, scale: new Vector3(1f, 0.52f, 0.03f));
+            L.Part("Board", t, D.NeonPanel, L.Mat("DecorNeonBoard", D.NeonBoard));
+            L.Part("Clips", t, D.NeonClips, L.Mat("Dark", L.Dark, outline: 0f));
             L.Part("Body", t, D.NeonBody, L.Mat("DecorNeonOrange", D.NeonOrange, emissive: true, emission: 0.85f));
             L.Part("Detail", t, D.NeonDetail, L.Mat("DecorNeonPink", D.NeonPink, emissive: true, emission: 0.85f));
         }
