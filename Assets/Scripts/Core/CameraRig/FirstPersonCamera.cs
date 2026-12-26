@@ -6,18 +6,20 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 1인칭 마우스 시점: 영업 중에는 커서를 숨기고 화면 가운데에 고정, 마우스를 움직이는 만큼 바로 회전.
+    /// 좌우는 제한 없이 한 바퀴 다 돌아감 (T84), 위아래만 제한.
     /// 클릭·드래그 대상은 화면 가운데(조준점)로 정함 (InteractionController가 AimScreenPosition 사용).
     /// - 입력이 꺼지면(하루 결과·업그레이드 화면) 커서를 보여주고 회전 멈춤
     /// - Esc: 커서 풀기 (일시 해제) → 게임 화면을 다시 클릭하면 숨김.
     ///   GamePause가 있으면 Esc는 일시정지가 맡음 (EscapeReleasesCursor = false)
     /// - 시점 전환 (T37): 휠 앞으로·오른쪽 클릭 → 조준점이 가리키는 쪽(보온통 / 틀 앞 / 재료·돈통)으로 가까이,
     ///   휠 뒤로·다시 오른쪽 클릭 → 전체 보기. 걸어 다니는 게 아니라 정해진 자리로 몸을 숙이는 것.
-    ///   하루가 끝나 입력이 꺼지면 전체 보기로 돌아감. 자리는 CameraSettings.closeViews
+    ///   하루가 끝나 입력이 꺼지면 전체 보기·정면으로 돌아감. 자리는 CameraSettings.closeViews
     /// - 이동 (T41): WASD·방향키로 가판대 뒤를 걸어 다님 (바라보는 방향 기준, 높이는 그대로, 범위는 CameraSettings).
     ///   가까이 보기 중에 걸으면 그 자리에서 걷기로 돌아옴. 하루가 끝나면 처음 자리로
-    /// - 가판대 밖 (T46): EnterZone으로 걷는 곳을 바꿈 (집에 가는 길, 집 안). 좌우로 끝까지 돌아볼 수 있고 시점 전환은 꺼짐.
+    /// - 가판대 밖 (T46): EnterZone으로 걷는 곳을 바꿈 (집에 가는 길, 집 안). 시점 전환은 꺼짐.
     ///   입력이 꺼져도(집에서 결과 화면) 그 자리에 그대로. LeaveZone으로 가판대 처음 자리로 돌아옴
     /// </summary>
+    [DefaultExecutionOrder(-100)] // 시점을 먼저 돌린 뒤에 조준하고 든 붕어빵 자리를 잡게 순서를 고정 (바뀌면 고개를 돌릴 때 붕어빵이 떨림)
     [RequireComponent(typeof(Camera))]
     public class FirstPersonCamera : MonoBehaviour
     {
@@ -37,7 +39,7 @@ namespace BungeoppangSim.Core
         public bool IsReleasedByEscape { get; private set; }
         /// <summary>조준점 화면 좌표 (화면 가운데)</summary>
         public Vector2 AimScreenPosition => new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
-        /// <summary>정면 기준 좌우 각도</summary>
+        /// <summary>정면 기준 좌우 각도 (-180 ~ 180)</summary>
         public float Yaw { get; private set; }
         /// <summary>아래 방향이 +인 위아래 각도</summary>
         public float Pitch { get; private set; }
@@ -100,26 +102,18 @@ namespace BungeoppangSim.Core
             bool inputOn = input == null || input.InputEnabled;
             bool active = RotationEnabled && !IsReleasedByEscape && Application.isFocused && inputOn;
             SetCursorLocked(active);
-            // 하루 결과·타이틀 화면: 전체 보기, 처음 자리로 (다음 날은 처음 자리에서 시작). 집 안에서는 그 자리에
+            // 하루 결과·타이틀·엔딩 화면: 전체 보기, 처음 자리에서 정면으로 (다음 날도 여기서 시작). 집 안에서는 그 자리에
             if (!inputOn && zone == null)
             {
                 if (IsCloseView) SetView(-1);
                 if (homePosition != startPosition) MoveHome(startPosition);
+                targetYaw = 0f;
+                targetPitch = settings.startPitch;
             }
 
             if (CursorLocked && mouse != null)
             {
-                Vector2 delta = mouse.delta.ReadValue() * settings.sensitivity;
-                if (zone != null)
-                {
-                    targetYaw += delta.x;
-                    targetPitch = Mathf.Clamp(targetPitch - delta.y, zone.minPitch, zone.maxPitch);
-                }
-                else
-                {
-                    targetYaw = Mathf.Clamp(targetYaw + delta.x, -settings.yawLimit, settings.yawLimit);
-                    targetPitch = Mathf.Clamp(targetPitch - delta.y, settings.minPitch, settings.maxPitch);
-                }
+                Turn(mouse.delta.ReadValue());
 
                 if (settings.viewSwitchEnabled && zone == null)
                 {
@@ -138,6 +132,13 @@ namespace BungeoppangSim.Core
             float t = settings.smoothing <= 0f ? 1f : 1f - Mathf.Exp(-settings.smoothing * dt);
             Yaw = Mathf.Lerp(Yaw, targetYaw, t);
             Pitch = Mathf.Lerp(Pitch, targetPitch, t);
+            if (Mathf.Abs(Yaw) > 180f)
+            {
+                // 뒤를 지나면 두 각도를 같이 한 바퀴 되돌림 (화면은 그대로, 정면으로 돌아올 때 가까운 쪽으로 돌게)
+                float turn = Mathf.Sign(Yaw) * 360f;
+                Yaw -= turn;
+                targetYaw -= turn;
+            }
             transform.rotation = Quaternion.Euler(Pitch, baseYaw + Yaw, 0f);
 
             Walk(CursorLocked ? ReadMove(keyboard) : Vector2.zero, dt);
@@ -145,6 +146,14 @@ namespace BungeoppangSim.Core
             Vector3 eye = IsCloseView ? settings.closeViews[CurrentView].eye : homePosition;
             viewOffset = settings.viewMoveSmoothing <= 0f ? Vector3.zero : viewOffset * Mathf.Exp(-settings.viewMoveSmoothing * dt);
             transform.position = eye + viewOffset;
+        }
+
+        /// <summary>마우스가 움직인 만큼 고개를 돌림 (픽셀). 좌우는 제한 없음</summary>
+        private void Turn(Vector2 mouseMove)
+        {
+            targetYaw += mouseMove.x * settings.sensitivity;
+            targetPitch = Mathf.Clamp(targetPitch - mouseMove.y * settings.sensitivity,
+                zone != null ? zone.minPitch : settings.minPitch, zone != null ? zone.maxPitch : settings.maxPitch);
         }
 
         // ---- 이동 ----
@@ -246,7 +255,7 @@ namespace BungeoppangSim.Core
             if (view >= 0) SetView(view);
         }
 
-        /// <summary>전체 보기로 (지금 보던 곳을 계속 바라봄)</summary>
+        /// <summary>전체 보기로 (가판대를 보던 중이면 보던 곳을 계속 바라보고, 옆이나 뒤를 보던 중이면 그 방향 그대로)</summary>
         public void ZoomOut() => SetView(-1);
 
         /// <summary>시점 바꾸기 (-1 = 전체 보기, 0~ = CameraSettings.closeViews 번호)</summary>
@@ -255,7 +264,12 @@ namespace BungeoppangSim.Core
             if (settings == null || settings.closeViews == null) return;
             if (index < -1 || index >= settings.closeViews.Length || index == CurrentView) return;
             if (index >= 0) LookFrom(settings.closeViews[index].eye, settings.closeViews[index].lookAt);
-            else LookFrom(homePosition, AimPoint());
+            else
+            {
+                // 물러난 자리보다 뒤를 보고 있었으면 그곳을 다시 보려고 고개가 홱 돌아가서, 앞쪽일 때만 맞춤
+                Vector3 aim = AimPoint();
+                if (Vector3.Dot(aim - homePosition, Quaternion.Euler(0f, baseYaw + Yaw, 0f) * Vector3.forward) > 1f) LookFrom(homePosition, aim);
+            }
             Vector3 eye = index >= 0 ? settings.closeViews[index].eye : homePosition;
             viewOffset = transform.position - eye; // 지금 자리에서 부드럽게 옮겨감
             walkVelocity = Vector3.zero;
@@ -263,13 +277,13 @@ namespace BungeoppangSim.Core
             ViewChanged?.Invoke(index);
         }
 
-        /// <summary>eye에서 point를 보는 각도로 회전 목표를 맞춤 (좌우·위아래 제한 안에서)</summary>
+        /// <summary>eye에서 point를 보는 각도로 회전 목표를 맞춤 (가까운 쪽으로 돌고, 위아래는 제한 안에서)</summary>
         private void LookFrom(Vector3 eye, Vector3 point)
         {
             Vector3 d = point - eye;
             float yaw = Mathf.DeltaAngle(baseYaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
             float pitch = Mathf.Atan2(-d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
-            targetYaw = Mathf.Clamp(yaw, -settings.yawLimit, settings.yawLimit);
+            targetYaw = Yaw + Mathf.DeltaAngle(Yaw, yaw);
             targetPitch = Mathf.Clamp(pitch, settings.minPitch, settings.maxPitch);
         }
 

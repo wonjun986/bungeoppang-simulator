@@ -16,10 +16,9 @@ MonoBehaviour:
   startPitch: 30
   fieldOfView: 60
   sensitivity: 0.12
-  yawLimit: 55
-  minPitch: -10
+  minPitch: -60
   maxPitch: 75
-  smoothing: 30
+  smoothing: 80
   moveEnabled: 1
   moveSpeed: 2.4
   moveAcceleration: 14

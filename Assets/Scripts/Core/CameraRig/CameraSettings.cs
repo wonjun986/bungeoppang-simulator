@@ -17,14 +17,12 @@ namespace BungeoppangSim.Core
         [Header("회전 (마우스 이동)")]
         [Tooltip("마우스 1픽셀당 회전 각도")]
         public float sensitivity = 0.12f;
-        [Tooltip("좌우 최대 각도 (정면 기준 ±)")]
-        public float yawLimit = 55f;
-        [Tooltip("위로 볼 수 있는 최대 각도 (음수 = 위)")]
-        public float minPitch = -10f;
+        [Tooltip("위로 볼 수 있는 최대 각도 (음수 = 위). 좌우는 제한 없이 한 바퀴 다 돌아감")]
+        public float minPitch = -60f;
         [Tooltip("아래로 볼 수 있는 최대 각도")]
         public float maxPitch = 75f;
         [Tooltip("회전 부드러움 (클수록 빠르게 따라감, 0이면 즉시)")]
-        public float smoothing = 30f;
+        public float smoothing = 80f;
 
         [Header("이동 (WASD·방향키, 가판대 뒤에서만)")]
         public bool moveEnabled = true;
