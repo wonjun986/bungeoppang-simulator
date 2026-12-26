@@ -10,6 +10,7 @@ namespace BungeoppangSim.Core
     /// - 틀: 굽는 동안 김 (딱 좋음을 넘으면 점점 회색 → 타면 검은 연기), 탄 순간 연기, 뒤집기·꺼내기 순간 김, 반죽 넘침 방울
     /// - 꺼낸 붕어빵: 따뜻할수록 김이 많이, 식으면 안 남
     /// - 돈: 손님이 놓을 때·걷을 때·돈통에 들어갈 때 반짝임
+    /// - 피버 타임: 틀마다 계속 반짝임
     /// - 황금 붕어빵: 나온 순간·들고 있는 동안·손님이 받은 순간 반짝임
     /// 씬에 하나만 둠 (GameSceneBuilder가 Effects에 배치).
     /// </summary>
@@ -20,6 +21,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private EffectSettings settings;
         [SerializeField] private MoneyBox moneyBox;
         [SerializeField] private MoneyDropper moneyDropper;
+        [Tooltip("피버 타임 (없어도 됨)")]
+        [SerializeField] private FeverTime fever;
 
         // 초당 개수를 프레임마다 나눠 뿌리려고 남은 소수점을 모아 둠
         private class MoldEmitter
@@ -27,6 +30,7 @@ namespace BungeoppangSim.Core
             public Mold mold;
             public float steam;
             public float drip;
+            public float sparkle;
         }
 
         private class BreadEmitter
@@ -84,12 +88,14 @@ namespace BungeoppangSim.Core
         {
             if (moneyBox != null) moneyBox.Deposited += OnDeposited;
             if (moneyDropper != null) moneyDropper.MoneyDropped += OnMoneyDropped;
+            if (fever != null) fever.FeverStarted += OnFeverStarted;
         }
 
         private void OnDisable()
         {
             if (moneyBox != null) moneyBox.Deposited -= OnDeposited;
             if (moneyDropper != null) moneyDropper.MoneyDropped -= OnMoneyDropped;
+            if (fever != null) fever.FeverStarted -= OnFeverStarted;
             foreach (MoldEmitter e in molds)
             {
                 if (e.mold != null) UnhookMold(e.mold);
@@ -165,6 +171,12 @@ namespace BungeoppangSim.Core
                 e.steam = 0f;
             }
 
+            if (fever != null && fever.IsFever)
+            {
+                int n = Take(ref e.sparkle, settings.feverSparkleRate * dt);
+                for (int i = 0; i < n; i++) EmitSparkles(MoldPoint(m), 1);
+            }
+
             // 넘친 채로 계속 부으면 가장자리로 방울이 흘러넘침
             if (m.IsPouring && m.IsOverflowed)
             {
@@ -196,6 +208,15 @@ namespace BungeoppangSim.Core
             for (int i = 0; i < settings.takeOutBurst; i++) EmitPuff(MoldPoint(m), smoke, settings.burstSpread);
             if (b != null) breads.Add(new BreadEmitter { bread = b });
             if (data.golden) EmitSparkles(MoldPoint(m) + Vector3.up * 0.15f, settings.goldenBurst);
+        }
+
+        private void OnFeverStarted()
+        {
+            foreach (MoldEmitter e in molds)
+            {
+                if (e.mold == null) continue;
+                for (int i = 0; i < settings.feverStartBurst; i++) EmitSparkles(MoldPoint(e.mold), 1);
+            }
         }
 
         private void OnOverflowed(Mold m)

@@ -44,6 +44,17 @@ namespace BungeoppangSim.Core
         [Tooltip("황금 붕어빵이 될 확률. 값 배율은 CustomerSettings.goldenPriceScale")]
         [Range(0f, 1f)] public float goldenChance = 0.15f;
 
+        [Header("피버 타임 (콤보를 이을 때마다 몇 초 동안 황금 붕어빵이 쏟아짐)")]
+        public bool feverEnabled = true;
+        [Tooltip("콤보를 이만큼 이을 때마다 피버")]
+        [Min(1)] public int feverCombo = 10;
+        [Tooltip("시연 모드에서 필요한 콤보")]
+        [Min(1)] public int demoFeverCombo = 5;
+        [Tooltip("피버가 이어지는 시간 (초)")]
+        public float feverSeconds = 10f;
+        [Tooltip("피버 동안 황금 붕어빵이 될 확률 (안 넘치고 양면 다 딱 좋을 때)")]
+        [Range(0f, 1f)] public float feverGoldenChance = 1f;
+
         /// <summary>황금 붕어빵이 될 수 있는 결과인지 (안 넘치고 양면 다 딱 좋음)</summary>
         public bool CanBeGolden(BungeoppangData d) => goldenEnabled && !d.overflowed &&
             GetCookLevel(d.frontDoneness) == CookLevel.Perfect && GetCookLevel(d.backDoneness) == CookLevel.Perfect;

@@ -19,6 +19,8 @@ namespace BungeoppangSim.Core
         private readonly GameObject root;
         private readonly Text title;
         private readonly List<Cell> cells = new List<Cell>();
+        private const float ToastY = 324f; // 왼쪽 아래 도구·콤보(피버)·오늘의 도전 칸 위
+
         private readonly RectTransform toast;
         private readonly CanvasGroup toastGroup;
         private readonly Image toastPlate, toastFish;
@@ -39,7 +41,7 @@ namespace BungeoppangSim.Core
 
             // 알림 (손에 든 것 칸 위)
             Image card = UIKit.Panel(canvas, "BreadBookToast", s.card);
-            toast = card.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(30f, 156f), new Vector2(430f, 92f));
+            toast = card.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(30f, ToastY), new Vector2(430f, 92f));
             toastGroup = card.gameObject.AddComponent<CanvasGroup>();
             toastGroup.blocksRaycasts = false;
             toastPlate = UIKit.Panel(toast, "Plate", Color.gray);
@@ -151,7 +153,7 @@ namespace BungeoppangSim.Core
             if (!on) return;
             float age = ui.BreadBoard.Book.Settings.toastSeconds - toastTimer;
             toastGroup.alpha = Mathf.Clamp01(age / 0.15f) * Mathf.Clamp01(toastTimer / 0.3f);
-            toast.anchoredPosition = new Vector2(30f - 40f * (1f - Mathf.SmoothStep(0f, 1f, age / 0.2f)), 156f);
+            toast.anchoredPosition = new Vector2(30f - 40f * (1f - Mathf.SmoothStep(0f, 1f, age / 0.2f)), ToastY);
         }
     }
 }

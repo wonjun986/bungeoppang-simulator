@@ -22,6 +22,7 @@ namespace BungeoppangSim.Core
         [SerializeField] private InteractionController input;
         [SerializeField] private RushHour rush;
         [SerializeField] private FlipCombo combo;
+        [SerializeField] private FeverTime fever;
         [SerializeField] private Weather weather;
         [SerializeField] private NewMenu newMenu;
         [SerializeField] private FirstPersonCamera look;
@@ -78,6 +79,7 @@ namespace BungeoppangSim.Core
             if (moneyBox != null) moneyBox.Deposited += OnDeposited;
             if (moneyDropper != null) moneyDropper.MoneyDropped += OnMoneyDropped;
             if (rush != null) rush.RushStarted += OnRushStarted;
+            if (fever != null) fever.FeverStarted += OnFeverStarted;
             if (newMenu != null) newMenu.Launched += OnNewMenu;
             if (look != null) look.ViewChanged += OnViewChanged;
             if (combo != null)
@@ -113,6 +115,7 @@ namespace BungeoppangSim.Core
             if (moneyBox != null) moneyBox.Deposited -= OnDeposited;
             if (moneyDropper != null) moneyDropper.MoneyDropped -= OnMoneyDropped;
             if (rush != null) rush.RushStarted -= OnRushStarted;
+            if (fever != null) fever.FeverStarted -= OnFeverStarted;
             if (newMenu != null) newMenu.Launched -= OnNewMenu;
             if (look != null) look.ViewChanged -= OnViewChanged;
             if (combo != null)
@@ -328,6 +331,7 @@ namespace BungeoppangSim.Core
         private void OnGameOver(DayResult r) => Play(settings.gameOver);
         private void OnUpgradeChosen(UpgradeOption o) => Play(settings.upgradeChosen);
         private void OnRushStarted() => Play(settings.rushStart);
+        private void OnFeverStarted() => Play(settings.feverStart);
         private void OnChangeCoin(int coin, int given) => Play(settings.changeCoin);
         private void OnChangeFinished(Money money, int due, int given) => Play(given == due ? settings.changeExact : settings.changeOver);
         private void OnNewMenu(FillingType f) => Play(settings.newMenu);

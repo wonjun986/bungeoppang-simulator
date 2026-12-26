@@ -223,9 +223,11 @@ namespace BungeoppangSim.Core
             }
 
             FlipCombo combo = ui.Combo;
-            bool comboOn = combo != null && combo.Combo >= 2;
+            FeverTime fever = ui.Fever;
+            bool comboOn = combo != null && combo.Combo >= 2 && (fever == null || !fever.IsFever); // 피버 중에는 그 자리에 남은 시간 (FeverView)
             if (comboPanel.activeSelf != comboOn) comboPanel.SetActive(comboOn);
-            if (comboOn) comboText.text = $"뒤집기 콤보 ×{combo.Combo}";
+            if (comboOn)
+                comboText.text = fever != null && fever.Enabled ? $"콤보 ×{combo.Combo}  <size=23>피버까지 {fever.ComboLeft}</size>" : $"뒤집기 콤보 ×{combo.Combo}";
 
             ChangeMaker cm = ui.Input.ChangeMaker;
             bool changeOn = cm != null && cm.IsActive;
