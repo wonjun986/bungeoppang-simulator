@@ -82,6 +82,7 @@ namespace BungeoppangSim.Core.EditorTools
             var regularSettings = LoadOrCreate<RegularSettings>($"{DataFolder}/RegularSettings.asset");
             var newsSettings = LoadOrCreate<NewspaperSettings>($"{DataFolder}/NewspaperSettings.asset");
             var bookSettings = LoadOrCreate<BreadBookSettings>($"{DataFolder}/BreadBookSettings.asset");
+            var trafficSettings = LoadOrCreate<TrafficSettings>($"{DataFolder}/TrafficSettings.asset");
             EnsureFolder("Assets", "Audio"); // 소리 파일 넣는 곳 (사운드 자동 연결 메뉴가 읽음)
             Bungeoppang bungeoppangPrefab = BuildBungeoppangPrefab(cooling);
             Customer customerPrefab = BuildCustomerPrefab(customerSettings, moldSettings);
@@ -95,7 +96,7 @@ namespace BungeoppangSim.Core.EditorTools
             }
 
             Camera cam = SetupCameraAndLight(cameraSettings);
-            BuildEnvironment(toonSettings, lightingSettings, cam);
+            BuildEnvironment(toonSettings, lightingSettings, trafficSettings, cam);
             MoneyBox moneyBox = BuildStall(moldSettings, cooling, bungeoppangPrefab);
             MoneyDropper dropper = BuildCustomers(customerSettings, customerPrefab, moneySettings, moneyBox, moneyPrefab);
             InteractionController input = BuildInput(cam);
@@ -212,7 +213,7 @@ namespace BungeoppangSim.Core.EditorTools
         }
 
         // 거리(인도·차도·건너편 건물) + 포장마차 천막. 장식이라 Collider 없음
-        private static void BuildEnvironment(ToonSettings toonSettings, StallLightingSettings lightingSettings, Camera cam)
+        private static void BuildEnvironment(ToonSettings toonSettings, StallLightingSettings lightingSettings, TrafficSettings trafficSettings, Camera cam)
         {
             Transform env = Empty("Environment", null, Vector3.zero);
             // 툰 셰이더 공통 수치(명암·외곽선)를 전역 값으로 넣는 컴포넌트
@@ -223,13 +224,14 @@ namespace BungeoppangSim.Core.EditorTools
             toon.Apply();
             BuildColorVolume(env);
             Material sidewalk = L.Mat("Sidewalk", L.Sidewalk, outline: 0f);
+            const float road = LowPolyStreet.RoadLength;
             // 가판대 뒤쪽까지 넓게 (집에 가는 길에는 뒤를 돌아볼 수 있음)
-            L.Part("Sidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, -5f), scale: new Vector3(60f, 0.1f, 18f));
-            L.Part("Curb", env, L.Cube, L.Mat("Curb", L.TarpLight * 0.85f), new Vector3(0f, -1.06f, 4.1f), scale: new Vector3(60f, 0.12f, 0.25f));
-            L.Part("Street", env, L.Cube, L.Mat("Asphalt", L.Asphalt, outline: 0f), new Vector3(0f, -1.15f, 7.5f), scale: new Vector3(60f, 0.1f, 7f));
-            L.Part("FarSidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, 16f), scale: new Vector3(60f, 0.1f, 10f));
+            L.Part("Sidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, -5f), scale: new Vector3(road, 0.1f, 18f));
+            L.Part("Curb", env, L.Cube, L.Mat("Curb", L.TarpLight * 0.85f), new Vector3(0f, -1.06f, 4.1f), scale: new Vector3(road, 0.12f, 0.25f));
+            L.Part("Street", env, L.Cube, L.Mat("Asphalt", L.Asphalt, outline: 0f), new Vector3(0f, -1.15f, 7.5f), scale: new Vector3(road, 0.1f, 7f));
+            L.Part("FarSidewalk", env, L.Cube, sidewalk, new Vector3(0f, -1.05f, 16f), scale: new Vector3(road, 0.1f, 10f));
             Material lane = L.Mat("LaneMark", L.TarpLight, outline: 0f);
-            for (int i = -6; i <= 6; i++)
+            for (int i = -12; i <= 12; i++)
                 L.Part("LaneMark", env, L.Cube, lane, new Vector3(i * 4f, -1.095f, 7.5f), scale: new Vector3(2f, 0.01f, 0.15f));
             StreetBuilder.BuildAcross(Empty("BuildingsAcross", env, Vector3.zero));
             // 가판대 뒤쪽 줄: 돌려서 이쪽을 보게 (앞면 z -8.5)
@@ -237,6 +239,7 @@ namespace BungeoppangSim.Core.EditorTools
             behind.localEulerAngles = new Vector3(0f, 180f, 0f);
             StreetBuilder.BuildBehind(behind);
             StreetBuilder.DressStreet(env);
+            StreetBuilder.BuildTraffic(env, trafficSettings);
             // 가로등: 길 건너편 인도, 팔이 차도 쪽(-Z)으로 나옴. 천막 처마 밑으로 보이는 높이
             var streetLights = new System.Collections.Generic.List<Light>();
             foreach (float x in new[] { -4.6f, 7.9f }) // 건물 사이 (간판을 안 가리게)
@@ -927,7 +930,7 @@ namespace BungeoppangSim.Core.EditorTools
             return null;
         }
 
-        private static void SetArray<T>(SerializedProperty prop, System.Collections.Generic.List<T> items) where T : Object
+        internal static void SetArray<T>(SerializedProperty prop, System.Collections.Generic.IList<T> items) where T : Object
         {
             prop.arraySize = items.Count;
             for (int i = 0; i < items.Count; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = items[i];

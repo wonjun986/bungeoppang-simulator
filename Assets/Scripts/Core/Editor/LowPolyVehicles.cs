@@ -4,8 +4,8 @@ using UnityEngine;
 namespace BungeoppangSim.Core.EditorTools
 {
     /// <summary>
-    /// 길에 세워 둔 자동차 (바닥 y 0, 앞 +X). 옆모습 외곽선에 폭을 줘서 만들고, 조각은 재질 이름별로 모음.
-    /// 놓는 자리와 색은 StreetBuilder
+    /// 길을 달리는 자동차 (바닥 y 0, 앞 +X). 옆모습 외곽선에 폭을 줘서 만들고, 조각은 재질 이름별로 모음.
+    /// 바퀴는 굴러가게 차체와 따로. 놓는 자리와 색은 StreetBuilder, 움직임은 Traffic
     /// </summary>
     internal static class LowPolyVehicles
     {
@@ -26,12 +26,20 @@ namespace BungeoppangSim.Core.EditorTools
         private static Vector2 V(float x, float y) => new Vector2(x, y);
         private static readonly float[] Sides = { -1f, 1f };
 
-        // ---- 차 두 대 ----
-        /// <summary>작은 해치백: 지붕색이 다르고 동그란 전조등</summary>
-        public static StreetParts Hatchback()
+        /// <summary>차 한 종류: 차체와, 앞뒤에 똑같이 쓰는 바퀴 한 쌍 (축이 가운데)</summary>
+        internal class Model
         {
-            var t = new StreetParts();
+            public readonly StreetParts body = new StreetParts(), wheels = new StreetParts();
+            public float axle, wheelRadius, length; // axle = 가운데에서 바퀴 축까지 (앞뒤 같음)
+        }
+
+        // ---- 차 종류 ----
+        /// <summary>작은 해치백: 지붕색이 다르고 동그란 전조등</summary>
+        public static Model Hatchback()
+        {
             const float axle = 0.76f, wheel = 0.235f, arch = 0.285f;
+            var model = new Model { axle = axle, wheelRadius = wheel, length = 2.65f };
+            StreetParts t = model.body;
             var side = new Side(0.545f, 0.05f, 0.4f);
             Shell(t["Body"], Body(new[] { V(1.15f, 0.17f), V(1.215f, 0.25f), V(1.225f, 0.45f), V(1.16f, 0.6f), V(0.98f, 0.68f), V(0.66f, 0.74f),
                 V(-1.06f, 0.78f), V(-1.18f, 0.66f), V(-1.215f, 0.46f), V(-1.205f, 0.25f), V(-1.14f, 0.17f) }, axle, -axle, wheel, arch), side, 0.035f);
@@ -54,7 +62,7 @@ namespace BungeoppangSim.Core.EditorTools
                 RoundLamp(t, "Light", V(1.185f, 0.5f), s * 0.36f, 0.1f);
                 t["Amber"].Box(new Vector3(1.225f, 0.35f, s * 0.38f), new Vector3(0.03f, 0.05f, 0.12f));
                 Lamp(t["Tail"], V(-1.19f, 0.56f), s * 0.43f, V(0.05f, 0.18f), 0.12f);
-                foreach (float x in new[] { axle, -axle }) Wheel(t, side, x, s, wheel, spokes: 0);
+                Wheel(model.wheels, side, s, wheel, spokes: 0);
             }
             // 웃는 듯한 그릴
             for (int i = 0; i < 3; i++) t["Chrome"].Box(new Vector3(1.225f, 0.52f - i * 0.045f, 0f), new Vector3(0.03f, 0.016f, 0.4f - i * 0.07f));
@@ -64,14 +72,15 @@ namespace BungeoppangSim.Core.EditorTools
             Under(t, 1.12f, axle, wheel, arch, side);
             // 안테나
             t["Chrome"].Bar(new Vector3(-0.78f, 1.17f, 0.2f), new Vector3(-0.98f, 1.42f, 0.2f), 0.012f, 0.012f);
-            return t;
+            return model;
         }
 
-        /// <summary>택시: 지붕등(켜 둠), 문 네 짝, 노란 번호판</summary>
-        public static StreetParts Taxi()
+        /// <summary>문 네 짝 승용차. taxi면 지붕등(켜 둠)과 흰 띠, 노란 번호판</summary>
+        public static Model Sedan(bool taxi)
         {
-            var t = new StreetParts();
             const float axle = 0.86f, wheel = 0.25f, arch = 0.3f;
+            var model = new Model { axle = axle, wheelRadius = wheel, length = 3f };
+            StreetParts t = model.body;
             var side = new Side(0.56f, 0.05f, 0.4f);
             Shell(t["Body"], Body(new[] { V(1.32f, 0.17f), V(1.385f, 0.25f), V(1.4f, 0.5f), V(1.34f, 0.62f), V(0.64f, 0.73f),
                 V(-0.98f, 0.75f), V(-1.34f, 0.71f), V(-1.4f, 0.6f), V(-1.385f, 0.25f), V(-1.32f, 0.17f) }, axle, -axle, wheel, arch), side, 0.035f);
@@ -86,7 +95,8 @@ namespace BungeoppangSim.Core.EditorTools
 
             foreach (float s in Sides)
             {
-                Panel(t["Stripe"], side, s, Lift, V(0.47f, 0.4f), V(0.47f, 0.47f), V(-0.47f, 0.47f), V(-0.47f, 0.4f));
+                if (taxi) Panel(t["Stripe"], side, s, Lift, V(0.47f, 0.4f), V(0.47f, 0.47f), V(-0.47f, 0.47f), V(-0.47f, 0.4f));
+                else Line(t["Chrome"], side, s, 0.022f, V(0.45f, 0.47f), V(-0.47f, 0.47f));
                 Line(t["Dark"], side, s, 0.014f, V(0.47f, 0.71f), V(0.49f, 0.36f), V(0.44f, 0.25f), V(-0.46f, 0.25f), V(-0.5f, 0.4f), V(-0.78f, 0.62f), V(-0.84f, 0.73f));
                 Line(t["Dark"], side, s, 0.014f, V(-0.175f, 0.73f), V(-0.175f, 0.25f));
                 Handle(t, side, s, V(-0.06f, 0.65f));
@@ -95,14 +105,15 @@ namespace BungeoppangSim.Core.EditorTools
                 Lamp(t["Light"], V(1.39f, 0.49f), s * 0.4f, V(0.05f, 0.13f), 0.2f);
                 Lamp(t["Amber"], V(1.38f, 0.49f), s * 0.52f, V(0.05f, 0.13f), 0.05f);
                 Lamp(t["Tail"], V(-1.385f, 0.56f), s * 0.39f, V(0.05f, 0.11f), 0.22f);
-                foreach (float x in new[] { axle, -axle }) Wheel(t, side, x, s, wheel, spokes: 5);
+                Wheel(model.wheels, side, s, wheel, spokes: 5);
             }
             t["Dark"].Box(new Vector3(1.395f, 0.49f, 0f), new Vector3(0.03f, 0.13f, 0.54f));
             for (int i = 0; i < 3; i++) t["Chrome"].Box(new Vector3(1.405f, 0.45f + i * 0.04f, 0f), new Vector3(0.03f, 0.014f, 0.52f));
-            Bumpers(t, 1.4f, -1.4f, side.At(0.26f), "Dark");
-            Plate(t, "PlateYellow", 1.485f, 1f);
-            Plate(t, "PlateYellow", -1.485f, -1f);
+            Bumpers(t, 1.4f, -1.4f, side.At(0.26f), taxi ? "Dark" : "Chrome");
+            Plate(t, taxi ? "PlateYellow" : "Plate", 1.485f, 1f);
+            Plate(t, taxi ? "PlateYellow" : "Plate", -1.485f, -1f);
             Under(t, 1.3f, axle, wheel, arch, side);
+            if (!taxi) return model;
 
             // 지붕등: 길 쪽에서도 글자가 보이게 옆으로 길게
             t["Dark"].Box(new Vector3(-0.2f, 1.14f, 0f), new Vector3(0.4f, 0.04f, 0.2f));
@@ -111,9 +122,9 @@ namespace BungeoppangSim.Core.EditorTools
             {
                 var word = new LowPolyMesh();
                 LowPolyHangul.Word(word, "택시", Vector3.zero, 0.165f, 0.02f);
-                t["Letter"].Append(word, new Vector3(-0.2f, 1.268f, s * 0.082f), new Vector3(s * 6.5f * -s, s > 0f ? 180f : 0f, 0f), Vector3.one);
+                t["Letter"].Append(word, new Vector3(-0.2f, 1.268f, s * 0.082f), new Vector3(-6.5f, s > 0f ? 180f : 0f, 0f), Vector3.one);
             }
-            return t;
+            return model;
         }
 
         // ---- 몸통 ----
@@ -223,9 +234,10 @@ namespace BungeoppangSim.Core.EditorTools
             t[key].Append(new LowPolyMesh().Lathe(new[] { V(radius, 0.045f), V(radius * 0.6f, 0.075f), V(0f, 0.085f) }, 14), m);
         }
 
-        private static void Wheel(StreetParts t, Side side, float x, float s, float radius, int spokes)
+        // 바퀴 하나. 축이 가운데(0, 0)라서 Z축으로 굴림
+        private static void Wheel(StreetParts t, Side side, float s, float radius, int spokes)
         {
-            Matrix4x4 m = Matrix4x4.TRS(new Vector3(x, radius, s * (side.At(radius) - 0.085f)), Quaternion.Euler(90f * s, 0f, 0f), Vector3.one);
+            Matrix4x4 m = Matrix4x4.TRS(new Vector3(0f, 0f, s * (side.At(radius) - 0.085f)), Quaternion.Euler(90f * s, 0f, 0f), Vector3.one);
             float r = radius;
             t["Dark"].Append(new LowPolyMesh().Lathe(new[] { V(0f, -0.08f), V(r * 0.92f, -0.08f), V(r, -0.05f), V(r, 0.05f), V(r * 0.93f, 0.08f), V(r * 0.66f, 0.085f), V(r * 0.62f, 0.05f), V(0f, 0.05f) }, 18), m);
             var hub = new LowPolyMesh();

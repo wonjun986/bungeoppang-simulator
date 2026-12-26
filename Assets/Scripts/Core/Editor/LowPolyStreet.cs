@@ -7,6 +7,8 @@ namespace BungeoppangSim.Core.EditorTools
     public static class LowPolyStreet
     {
         private const float Ground = -1f;
+        /// <summary>길 길이 (x). 양 끝이 안개에 가려질 만큼 길어서 차가 갑자기 나타나 보이지 않음</summary>
+        public const float RoadLength = 100f;
 
         // ---- 길 ----
         /// <summary>보도블록 줄눈 (가판대 쪽 인도, 건너편 인도)</summary>
@@ -33,7 +35,7 @@ namespace BungeoppangSim.Core.EditorTools
             const float y = -1.095f;
             if (yellow)
             {
-                foreach (float z in new[] { 4.45f, 10.6f }) m.Box(new Vector3(0f, y, z), new Vector3(60f, 0.01f, 0.08f));
+                foreach (float z in new[] { 4.45f, 10.6f }) m.Box(new Vector3(0f, y, z), new Vector3(RoadLength, 0.01f, 0.08f));
                 return;
             }
             for (int i = 0; i < 9; i++) m.Box(new Vector3(-9.2f, y, 4.9f + i * 0.65f), new Vector3(2.2f, 0.012f, 0.34f));

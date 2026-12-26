@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using L = BungeoppangSim.Core.EditorTools.LowPolyModels;
@@ -100,7 +101,9 @@ namespace BungeoppangSim.Core.EditorTools
             }
         }
 
-        /// <summary>길: 보도블록 줄눈, 차선, 횡단보도, 가로수, 세워 둔 자동차</summary>
+        private const float RoadY = -1.1f;
+
+        /// <summary>길: 보도블록 줄눈, 차선, 횡단보도, 가로수</summary>
         public static void DressStreet(Transform env)
         {
             Deco("Paving", env, S.PavingLines, L.Mat("StreetPaving", new Color(0.46f, 0.44f, 0.45f), outline: 0f));
@@ -108,8 +111,35 @@ namespace BungeoppangSim.Core.EditorTools
             Deco("RoadWhite", env, S.RoadPaint(false), L.Mat("LaneMark", L.TarpLight, outline: 0f));
 
             Trees(env);
-            Car(env, "Blue", LowPolyVehicles.Hatchback(), new Vector3(-4.6f, -1.1f, 9.85f), 0f, new Color(0.33f, 0.56f, 0.76f));
-            Car(env, "Taxi", LowPolyVehicles.Taxi(), new Vector3(8.9f, -1.1f, 9.85f), 180f, new Color(0.93f, 0.6f, 0.24f));
+        }
+
+        /// <summary>길에 지나다니는 자동차. 여기 놓은 자리는 편집 화면용이고, Play 중에는 Traffic이 옮김</summary>
+        public static Traffic BuildTraffic(Transform env, TrafficSettings settings)
+        {
+            Transform root = GameSceneBuilder.Empty("Traffic", env, Vector3.zero);
+            LowPolyVehicles.Model hatch = LowPolyVehicles.Hatchback(), sedan = LowPolyVehicles.Sedan(false), taxi = LowPolyVehicles.Sedan(true);
+            var cars = new[]
+            {
+                Car(root, "Blue", "CarHatch", hatch, new Color(0.33f, 0.56f, 0.76f)),
+                Car(root, "Taxi", "CarTaxi", taxi, new Color(0.93f, 0.6f, 0.24f)),
+                Car(root, "Red", "CarHatch", hatch, new Color(0.8f, 0.3f, 0.26f)),
+                Car(root, "White", "CarSedan", sedan, new Color(0.86f, 0.87f, 0.88f)),
+                Car(root, "Mint", "CarHatch", hatch, new Color(0.5f, 0.74f, 0.64f)),
+                Car(root, "Green", "CarSedan", sedan, new Color(0.3f, 0.46f, 0.4f)),
+            };
+            for (int i = 0; i < cars.Length; i++)
+            {
+                bool near = i % 2 == 1;
+                cars[i].transform.localPosition = new Vector3(-7f + i * 4.5f, RoadY, near ? settings.nearLaneZ : settings.farLaneZ);
+                cars[i].transform.localEulerAngles = new Vector3(0f, near ? 0f : 180f, 0f);
+            }
+            var traffic = root.gameObject.AddComponent<Traffic>();
+            var so = new SerializedObject(traffic);
+            GameSceneBuilder.Prop(so, "settings").objectReferenceValue = settings;
+            GameSceneBuilder.SetArray(GameSceneBuilder.Prop(so, "cars"), cars);
+            GameSceneBuilder.Prop(so, "roadY").floatValue = RoadY;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return traffic;
         }
 
         // 가로수: 건물 사이에 (가게를 안 가리게). 재질마다 메시 하나로 합침
@@ -122,11 +152,26 @@ namespace BungeoppangSim.Core.EditorTools
             Assemble(t, "Tree", GameSceneBuilder.Empty("Trees", env, Vector3.zero), TreePaints);
         }
 
-        private static void Car(Transform env, string name, StreetParts t, Vector3 pos, float yaw, Color color)
+        // 메시는 종류(kind)가 같으면 같이 쓰고, 몸통 색만 차마다 다름
+        private static TrafficCar Car(Transform parent, string name, string kind, LowPolyVehicles.Model model, Color color)
         {
-            Transform car = GameSceneBuilder.Empty("Car" + name, env, pos);
-            car.localEulerAngles = new Vector3(0f, yaw, 0f);
-            Assemble(t, "Car" + name, car, CarPaints, L.Mat("StreetCar" + name, color, 0.35f));
+            Transform car = GameSceneBuilder.Empty("Car" + name, parent, Vector3.zero);
+            Transform body = GameSceneBuilder.Empty("Body", car, Vector3.zero);
+            Assemble(model.body, kind, body, CarPaints, L.Mat("StreetCar" + name, color, 0.35f));
+            var axles = new Transform[2];
+            for (int i = 0; i < 2; i++)
+            {
+                axles[i] = GameSceneBuilder.Empty(i == 0 ? "WheelsFront" : "WheelsRear", car, new Vector3(i == 0 ? model.axle : -model.axle, model.wheelRadius, 0f));
+                Assemble(model.wheels, kind + "Wheel", axles[i], CarPaints);
+            }
+            var view = car.gameObject.AddComponent<TrafficCar>();
+            var so = new SerializedObject(view);
+            GameSceneBuilder.Prop(so, "body").objectReferenceValue = body;
+            GameSceneBuilder.SetArray(GameSceneBuilder.Prop(so, "axles"), axles);
+            GameSceneBuilder.Prop(so, "wheelRadius").floatValue = model.wheelRadius;
+            GameSceneBuilder.Prop(so, "length").floatValue = model.length;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return view;
         }
 
         // 재질마다 메시 하나로 붙임. 외곽선이 있는 것만 그림자를 만듦. body = 차마다 다른 몸통 색
