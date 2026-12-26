@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BungeoppangSim.Core.CustomerSettings
   minOrder: 1
   maxOrder: 3
-  patienceSeconds: 45
+  patienceSeconds: 55
   firstSpawnDelay: 0.3
   spawnIntervalMin: 6
   spawnIntervalMax: 12

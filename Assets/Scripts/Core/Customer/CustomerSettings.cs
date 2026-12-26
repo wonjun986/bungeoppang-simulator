@@ -12,7 +12,7 @@ namespace BungeoppangSim.Core
 
         [Header("인내심")]
         [Tooltip("인내심 1 → 0까지 걸리는 초")]
-        public float patienceSeconds = 45f;
+        public float patienceSeconds = 55f;
 
         [Header("등장")]
         public float firstSpawnDelay = 0.3f;
