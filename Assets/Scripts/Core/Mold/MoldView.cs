@@ -19,6 +19,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private Transform batterVisual;
         [Tooltip("굽기 색을 칠할 반죽 Renderer들 (몸통, 꼬리 등)")]
         [SerializeField] private Renderer[] batterRenderers;
+        [Tooltip("더 바삭한 테두리와 비늘 끝 (익을수록 더 진해짐, 없어도 됨)")]
+        [SerializeField] private Renderer crustRenderer;
 
         [Header("속")]
         [SerializeField] private Renderer fillingRenderer;
@@ -69,6 +71,7 @@ namespace BungeoppangSim.Core
             {
                 if (r != null) SetColor(r, c);
             }
+            if (crustRenderer != null) SetColor(crustRenderer, DonenessColors.Crust(c, visible / mold.Settings.maxDoneness));
         }
 
         private void UpdateFilling()

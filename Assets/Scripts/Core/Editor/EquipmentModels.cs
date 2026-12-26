@@ -1,5 +1,6 @@
 using UnityEngine;
 using D = BungeoppangSim.Core.EditorTools.LowPolyDecor;
+using E = BungeoppangSim.Core.EditorTools.LowPolyEquipment;
 using L = BungeoppangSim.Core.EditorTools.LowPolyModels;
 
 namespace BungeoppangSim.Core.EditorTools
@@ -11,7 +12,6 @@ namespace BungeoppangSim.Core.EditorTools
     internal static class EquipmentModels
     {
         public const int MaxTier = 3;
-        private const float RimLift = 0.008f; // 색깔 틀은 가운데 검은 판만큼 홈을 올림
 
         private static Material Metal(int tier)
         {
@@ -31,26 +31,20 @@ namespace BungeoppangSim.Core.EditorTools
         {
             Material iron = L.Mat("MoldIron", L.Iron, 0.35f);
             Material frame = tier == 0 ? iron : Metal(tier);
-            float lift = tier == 0 ? 0f : RimLift;
-            L.Part("Plate", t, L.MoldPlate, frame);
-            if (tier > 0)
-                L.Part("Inlay", t, L.Save("MoldInlay", m => m.TaperBox(new Vector3(0f, 0.099f, 0f), new Vector2(0.84f, 1.24f), new Vector2(0.82f, 1.22f), 0.009f)),
-                    L.Mat("MoldInlay", L.Iron, 0.35f, outline: 0f));
-            // 홈 둘레가 살짝 솟은 테두리 + 물고기 홈
-            L.Part("Rim", t, L.Fish, L.Mat("MoldRim", L.IronLight, 0.35f, outline: 0f), new Vector3(0f, 0.1f + lift, 0f), scale: new Vector3(1.24f, 0.14f, 1.2f));
-            L.Part("Cavity", t, L.Fish, L.Mat("MoldCavity", L.Cavity, outline: 0f), new Vector3(0f, 0.1f + lift, 0f), scale: new Vector3(1.12f, 0.2f, 1.12f));
-            L.Part("Bolts", t, L.MoldBolts, frame);
-            foreach (float x in new[] { -0.25f, 0.25f })
-                L.Part("Hinge", t, L.Rod6, frame, new Vector3(x, 0.1f, 0.64f), new Vector3(0f, 0f, 90f), new Vector3(0.08f, 0.18f, 0.08f));
+            L.Part("Plate", t, E.MoldPlate, frame);
+            L.Part("Bed", t, E.MoldBed, L.Mat("MoldInlay", L.Iron, 0.35f, outline: 0f));
+            // 붕어빵 모양으로 파인 홈
+            L.Part("Cavity", t, E.MoldCavity, L.Mat("MoldCavity", L.Cavity, outline: 0f));
+            L.Part("Lip", t, E.MoldLip, L.Mat("MoldRim", L.IronLight, 0.35f, outline: 0f));
+            L.Part("Bolts", t, E.MoldBolts, frame);
+            L.Part("Hinges", t, E.MoldHinges, frame);
 
             // 손잡이: 나무 → 나무 → 검은 고무 → 붉은 칠
             Material grip = tier == 2 ? L.Mat("GripBlack", new Color(0.16f, 0.16f, 0.2f), 0.3f)
                 : tier == 3 ? L.Mat("GripRed", new Color(0.66f, 0.14f, 0.12f), 0.5f) : L.Mat("Wood", L.Wood);
-            float thick = tier >= 2 ? 0.1f : 0.08f;
-            L.Part("HandleBar", t, L.Cube, frame, new Vector3(0f, 0.06f, -0.74f), scale: new Vector3(0.06f, 0.03f, 0.12f));
-            L.Part("Handle", t, L.Rod6, grip, new Vector3(0f, 0.06f, -1f), new Vector3(90f, 0f, 0f), new Vector3(thick, 0.4f, thick));
-            float ring = thick / 0.08f;
-            L.Part("HandleRings", t, L.HandleRings, frame, new Vector3(0f, 0.06f, -1.185f), new Vector3(90f, 0f, 0f), new Vector3(ring, 1f, ring));
+            float thick = tier >= 2 ? 0.11f : 0.095f;
+            L.Part("Handle", t, E.MoldGrip, grip, new Vector3(0f, 0.06f, -1f), new Vector3(90f, 0f, 0f), new Vector3(thick, 0.4f, thick));
+            L.Part("HandleMetal", t, E.MoldGripMetal, frame);
             if (tier == 0) return;
 
             L.Part("Trim", t, L.Save($"MoldTrim{tier}", m =>
@@ -58,7 +52,7 @@ namespace BungeoppangSim.Core.EditorTools
                 float ball = tier == 1 ? 0.045f : tier == 2 ? 0.05f : 0.07f;
                 foreach (float x in new[] { -0.46f, 0.46f })
                 foreach (float z in new[] { -0.66f, 0.66f }) m.Sphere(new Vector3(x, 0.11f, z), Vector3.one * ball, 8, 5);
-                m.Sphere(new Vector3(0f, 0.06f, -1.22f), Vector3.one * (0.045f + tier * 0.008f), 8, 5); // 손잡이 끝
+                m.Sphere(new Vector3(0f, 0.06f, -1.205f), Vector3.one * (0.042f + tier * 0.006f), 10, 6); // 손잡이 끝
                 if (tier < 2) return;
                 foreach (float x in new[] { -0.46f, 0.46f }) m.Box(new Vector3(x, 0.115f, 0f), new Vector3(0.06f, 0.04f, 1.32f));
                 foreach (float z in new[] { -0.66f, 0.66f }) m.Box(new Vector3(0f, 0.115f, z), new Vector3(0.92f, 0.04f, 0.06f));
@@ -71,21 +65,22 @@ namespace BungeoppangSim.Core.EditorTools
         {
             Material steel = L.Mat("WarmerSteel", L.Steel, 0.5f);
             Material body = tier == 0 ? steel : Metal(tier);
-            L.Part("Body", t, L.WarmerBody, body);
-            L.Part("Rack", t, L.WarmerRack, steel);
-            L.Part("Inside", t, L.Cube, L.Mat("WarmerInside", L.WarmerInside, outline: 0f), new Vector3(0f, 0.265f, 0f),
-                scale: new Vector3(1.28f, 0.01f, 1.68f));
+            L.Part("Body", t, E.WarmerBody, body);
+            L.Part("Rack", t, E.WarmerRack, steel);
+            L.Part("Inside", t, E.WarmerFloorMesh, L.Mat("WarmerInside", L.WarmerInside, outline: 0f));
             if (tier < 2)
             {
-                Material dark = L.Mat("Dark", L.Dark, outline: 0f);
-                foreach (float x in new[] { -0.4f, 0f, 0.4f })
-                    L.Part("Vent", t, L.Cube, dark, new Vector3(x, 0.13f, -0.905f), scale: new Vector3(0.25f, 0.03f, 0.01f));
+                L.Part("Vents", t, E.WarmerVents, L.Mat("Dark", L.Dark, outline: 0f));
+                L.Part("Louvers", t, E.WarmerLouvers, body);
+                L.Part("Gauge", t, E.WarmerGauge, L.Mat("MoldIron", L.Iron, 0.35f));
+                L.Part("GaugeFace", t, E.WarmerGaugeFace, L.Mat("GaugeFace", new Color(0.96f, 0.94f, 0.86f), outline: 0f));
+                L.Part("GaugeMarks", t, E.WarmerGaugeMarks, L.Mat("GaugeMarks", new Color(0.8f, 0.2f, 0.14f), outline: 0f));
             }
             else
             {
                 L.Part("Coil", t, L.Save("WarmerCoil", m =>
                 {
-                    foreach (float y in new[] { 0.08f, 0.18f }) m.Bar(new Vector3(-0.56f, y, -0.905f), new Vector3(0.56f, y, -0.905f), 0.03f, 0.03f);
+                    foreach (float y in new[] { 0.08f, 0.18f }) m.Bar(new Vector3(-0.56f, y, -0.888f), new Vector3(0.56f, y, -0.888f), 0.03f, 0.03f);
                 }), Hot());
             }
             if (tier == 0) return;
@@ -159,7 +154,7 @@ namespace BungeoppangSim.Core.EditorTools
                 }), GameSceneBuilder.BulbMat());
             }
             else L.Part("Board", t, L.Cube, L.Mat("Wood", L.Wood), scale: new Vector3(w, h, 0.05f));
-            L.Part("Fish", t, L.Fish, tier == 3 ? Metal(3) : L.Mat("Bungeoppang", L.Baked, 0.3f), new Vector3(0f, 0f, -0.035f), FacingFish, new Vector3(0.62f, 0.4f, 0.62f));
+            L.Part("Fish", t, L.Fish, tier == 3 ? Metal(3) : L.Mat("Bungeoppang", L.Baked, 0.2f), new Vector3(0f, 0f, -0.035f), FacingFish, new Vector3(0.62f, 0.4f, 0.62f));
         }
 
         /// <summary>누워 있는 붕어빵 모델을 세워서 옆모습이 가판대 뒤(-Z)를 보게</summary>

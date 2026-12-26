@@ -20,5 +20,12 @@ namespace BungeoppangSim.Core
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
             return g;
         }
+
+        /// <summary>더 바삭한 곳(테두리·비늘 끝)의 색. 날것일 때는 반죽과 비슷하고 익을수록 갈색이 돎. doneness01 = 굽기 / 최대 굽기</summary>
+        public static Color Crust(Color baked, float doneness01)
+        {
+            float k = Mathf.Clamp01(doneness01 / 0.45f);
+            return new Color(baked.r * Mathf.Lerp(0.96f, 0.83f, k), baked.g * Mathf.Lerp(0.93f, 0.67f, k), baked.b * Mathf.Lerp(0.88f, 0.5f, k), baked.a);
+        }
     }
 }

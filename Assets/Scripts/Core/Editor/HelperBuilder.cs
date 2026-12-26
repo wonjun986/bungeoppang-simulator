@@ -91,6 +91,7 @@ namespace BungeoppangSim.Core.EditorTools
             hat.localRotation = Quaternion.Euler(-42f, 0f, 0f) * Quaternion.Euler(0f, 82f, 0f);
             hat.localScale = new Vector3(0.68f, 0.8f, 0.68f);
             L.Part("Fish", hat, L.Fish, baked);
+            L.Part("FishCrust", hat, L.FishCrust, L.Mat("BakedCrust", DonenessColors.Crust(L.Baked, 1f), outline: 0f));
             L.Part("FishEyes", hat, L.FishEyes, dark);
 
             var view = root.gameObject.AddComponent<StallHelperView>();

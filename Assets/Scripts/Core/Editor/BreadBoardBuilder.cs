@@ -74,9 +74,11 @@ namespace BungeoppangSim.Core.EditorTools
                 }), L.Mat("BookWing", new Color(1f, 0.86f, 0.55f), outline: 0.6f), new Vector3(0f, 0f, -0.012f), new Vector3(-90f, 0f, 0f));
 
             bool golden = e.kind == BreadKind.Golden;
-            Material body = L.Mat($"BookBread{e.kind}", e.body, golden ? 0.6f : 0.3f, emissive: golden, emission: 0.15f);
+            Material body = L.Mat($"BookBread{e.kind}", e.body, golden ? 0.6f : 0.2f, emissive: golden, emission: 0.15f);
+            Material crust = L.Mat($"BookCrust{e.kind}", DonenessColors.Crust(e.body, 1f), golden ? 0.6f : 0.2f, emissive: golden, outline: 0f, emission: 0.15f);
             var scale = new Vector3(0.36f, 0.2f, 0.36f);
             L.Part("Fish", t, L.Fish, body, new Vector3(0f, 0f, -0.016f), EquipmentModels.FacingFish, scale);
+            L.Part("Crust", t, L.FishCrust, crust, new Vector3(0f, 0f, -0.016f), EquipmentModels.FacingFish, scale);
             L.Part("Eyes", t, L.FishEyes, L.Mat("Dark", L.Dark, outline: 0f), new Vector3(0f, 0f, -0.016f), EquipmentModels.FacingFish, scale);
             return t;
         }
