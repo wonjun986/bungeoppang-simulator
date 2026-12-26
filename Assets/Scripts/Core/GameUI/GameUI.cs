@@ -20,7 +20,7 @@ namespace BungeoppangSim.Core
     /// - 집 꾸미기 (HomeShopView): 저금, 물건 이름·값
     /// - 포장마차 강화 창 (WorkshopView): 부분별 단계·효과·값
     /// - 손님 후기 창 (ReviewView): 방의 휴대폰을 누르면 열림
-    /// - 오늘의 도전 칸 (ChallengeView)
+    /// - 오늘의 도전 칸 (ChallengeView), 피버 타임 (FeverView)
     /// - 틀 디버그 표시 (MoldDebugView): F3으로 켜고 끔. 틀 상태·반죽량·굽기 수치
     /// 원준 요청으로 Claude가 Core에 만듦 (원래 Codex UI 담당). 씬에 하나 (GameSceneBuilder가 GameUI에 배치).
     /// </summary>
@@ -76,6 +76,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private HelperAdvice helperAdvice;
         [Tooltip("오늘의 도전 (왼쪽 아래 칸·알림·결과 화면, 없어도 됨)")]
         [SerializeField] private DailyChallenge challenge;
+        [Tooltip("피버 타임 (화면 가장자리 금빛·남은 시간, 없어도 됨)")]
+        [SerializeField] private FeverTime fever;
 
         private HudView hud;
         private ScreenView screens;
@@ -95,6 +97,7 @@ namespace BungeoppangSim.Core
         private ReviewView reviewView;
         private MachineLabelView machineLabel;
         private ChallengeView challengeView;
+        private FeverView feverView;
 
         /// <summary>작은 표시끼리 안 겹치게 자리를 정함 (매 프레임 Update에서 처음부터)</summary>
         internal LabelLayout Labels { get; } = new LabelLayout();
@@ -131,6 +134,7 @@ namespace BungeoppangSim.Core
         public StallHelper Helper => helper;
         public HelperAdvice HelperAdvice => helperAdvice;
         public DailyChallenge Challenge => challenge;
+        public FeverTime Fever => fever;
         /// <summary>틀 디버그 표시가 켜져 있음 (F3)</summary>
         public bool MoldDebugShown => moldDebug != null && moldDebug.Shown;
         public Camera Camera => cam != null ? cam : (cam = look != null ? look.GetComponent<Camera>() : Camera.main);
@@ -164,6 +168,7 @@ namespace BungeoppangSim.Core
             regularTalk = new RegularTalkView(this, root);
             hud = new HudView(this, root);
             challengeView = new ChallengeView(this, root);
+            feverView = new FeverView(this, root);
             moldDebug = new MoldDebugView(this, root);
             moldDebug.SetShown(settings.allowMoldDebug && settings.moldDebugOnAtStart);
             shopView = new HomeShopView(this, root);
@@ -194,6 +199,7 @@ namespace BungeoppangSim.Core
                 combo.Broken += OnComboBroken;
             }
             if (reputation != null) reputation.Changed += OnReputationChanged;
+            if (fever != null) fever.FeverStarted += OnFeverStarted;
             if (challenge != null)
             {
                 challenge.ProgressChanged += challengeView.OnProgress;
@@ -250,6 +256,7 @@ namespace BungeoppangSim.Core
                 combo.Broken -= OnComboBroken;
             }
             if (reputation != null) reputation.Changed -= OnReputationChanged;
+            if (fever != null) fever.FeverStarted -= OnFeverStarted;
             if (challenge != null)
             {
                 challenge.ProgressChanged -= challengeView.OnProgress;
@@ -303,6 +310,7 @@ namespace BungeoppangSim.Core
             aimHint.Tick(inDay || (home != null && home.IsWalking));
             markers.TickFloaters(inDay); // 다른 표시가 다 자리를 잡은 다음
             challengeView.Tick(inDay);
+            feverView.Tick(inDay);
             hud.Tick(Time.unscaledDeltaTime); // 알림·+금액은 일시정지 중에도 사라지게 (게임 시간과 상관없음)
             if (settings.allowMoldDebug && Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) moldDebug.Toggle();
             moldDebug.Tick();
@@ -341,6 +349,9 @@ namespace BungeoppangSim.Core
             if (challenge != null && challenge.Today != null) title += $"\n<size=30>오늘의 도전: {challenge.TaskText(1)}</size>";
             hud.ShowBanner(title, color);
         }
+
+        private void OnFeverStarted() =>
+            hud.ShowBanner($"피버 타임!\n<size=30>{Mathf.RoundToInt(fever.Seconds)}초 동안 딱 좋게 꺼내면 모두 황금 붕어빵이에요</size>", settings.golden, settings.shortBannerSeconds);
 
         private void OnChallengeStar(DailyChallenge c, int star, int reward)
         {

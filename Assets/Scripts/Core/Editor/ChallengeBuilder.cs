@@ -1,5 +1,4 @@
 using UnityEditor;
-using UnityEngine;
 
 namespace BungeoppangSim.Core.EditorTools
 {
@@ -18,16 +17,9 @@ namespace BungeoppangSim.Core.EditorTools
             GameSceneBuilder.Prop(so, "changeMaker").objectReferenceValue = changeMaker;
             GameSceneBuilder.Prop(so, "shop").objectReferenceValue = shop;
             so.ApplyModifiedPropertiesWithoutUndo();
-            Link(reputation, challenge);
-            Link(ui, challenge);
+            GameSceneBuilder.Link(reputation, "challenge", challenge);
+            GameSceneBuilder.Link(ui, "challenge", challenge);
             return challenge;
-        }
-
-        private static void Link(Object to, DailyChallenge challenge)
-        {
-            var so = new SerializedObject(to);
-            GameSceneBuilder.Prop(so, "challenge").objectReferenceValue = challenge;
-            so.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

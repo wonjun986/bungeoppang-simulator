@@ -9,7 +9,7 @@ namespace BungeoppangSim.Core
     /// </summary>
     public static class TitleArt
     {
-        private static Sprite fish, circle, softCircle, vignette;
+        private static Sprite fish, circle, softCircle, vignette, edgeGlow;
 
         // ---- 붕어빵 (머리 왼쪽, 꼬리 오른쪽) ----
         private const int FishW = 200, FishH = 136;
@@ -197,6 +197,26 @@ namespace BungeoppangSim.Core
             Sprite sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
             sp.name = name;
             return sp;
+        }
+
+        // ---- 화면 가장자리 빛 (피버 타임) ----
+        /// <summary>흰색, 가장자리만 진하고 안쪽은 투명함 (색을 입혀서 화면 전체에 늘려 씀)</summary>
+        public static Sprite EdgeGlow()
+        {
+            if (edgeGlow != null) return edgeGlow;
+            const int w = 160, h = 90;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float dx = Mathf.Min(x + 0.5f, w - x - 0.5f), dy = Mathf.Min(y + 0.5f, h - y - 0.5f);
+                float a = Mathf.Max(1f - dx / 16f, 1f - dy / 12f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a > 0f ? a * a : 0f));
+            }
+            tex.Apply();
+            edgeGlow = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
+            edgeGlow.name = "EdgeGlow";
+            return edgeGlow;
         }
 
         // ---- 화면 가장자리 어둡게 ----

@@ -44,7 +44,7 @@ MonoBehaviour:
   - kind: 3
     label: "\uD669\uAE08 \uBD95\uC5B4\uBE75"
     task: "\uD669\uAE08 \uBD95\uC5B4\uBE75 {0}\uAC1C \uAD7D\uAE30"
-    steps: 010000000200000004000000i
+    steps: 010000000300000006000000i
     demoSteps: 
     fromDay: 2
   - kind: 5

@@ -37,6 +37,9 @@ namespace BungeoppangSim.Core
         /// <summary>날씨(눈) 손님 등장 간격 배율 (작을수록 자주)</summary>
         public static float WeatherInterval { get; internal set; } = 1f;
 
+        /// <summary>피버 타임 동안 황금 붕어빵 확률 (0이면 MoldSettings.goldenChance 그대로)</summary>
+        public static float GoldenChance { get; internal set; }
+
         // ---- 평판 (하루 시작 때 정해짐) ----
         /// <summary>평판 손님 등장 간격 배율 (작을수록 자주)</summary>
         public static float ReputationInterval { get; internal set; } = 1f;
@@ -57,6 +60,7 @@ namespace BungeoppangSim.Core
             RushPrice = 1f;
             WeatherCooling = 1f;
             WeatherInterval = 1f;
+            GoldenChance = 0f;
             ReputationInterval = 1f;
             ReputationTip = 1f;
         }

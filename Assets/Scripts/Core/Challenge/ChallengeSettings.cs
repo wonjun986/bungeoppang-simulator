@@ -55,7 +55,7 @@ namespace BungeoppangSim.Core
             new ChallengeGoal { kind = ChallengeKind.Combo, label = "뒤집기 콤보", task = "뒤집기 콤보 {0} 잇기", steps = new[] { 4, 10, 20 }, demoSteps = new[] { 3, 5, 8 } },
             new ChallengeGoal { kind = ChallengeKind.HappyCustomers, label = "만족한 손님", task = "손님 {0}명 만족시키기", steps = new[] { 4, 8, 13 }, demoSteps = new[] { 2, 3, 5 } },
             new ChallengeGoal { kind = ChallengeKind.NoBurn, label = "안 태우고 이어 굽기", task = "태우지 않고 {0}개 이어 굽기", steps = new[] { 5, 12, 22 }, demoSteps = new[] { 3, 6, 9 }, fromDay = 2 },
-            new ChallengeGoal { kind = ChallengeKind.Golden, label = "황금 붕어빵", task = "황금 붕어빵 {0}개 굽기", steps = new[] { 1, 2, 4 }, demoSteps = new int[0], fromDay = 2 },
+            new ChallengeGoal { kind = ChallengeKind.Golden, label = "황금 붕어빵", task = "황금 붕어빵 {0}개 굽기", steps = new[] { 1, 3, 6 }, demoSteps = new int[0], fromDay = 2 },
             new ChallengeGoal { kind = ChallengeKind.ExactChange, label = "딱 맞는 거스름돈", task = "거스름돈 {0}번 딱 맞게 주기", steps = new[] { 1, 2, 4 }, demoSteps = new int[0], fromDay = 2 }
         };
 

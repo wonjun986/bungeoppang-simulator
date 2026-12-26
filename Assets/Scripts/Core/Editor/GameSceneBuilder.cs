@@ -108,6 +108,7 @@ namespace BungeoppangSim.Core.EditorTools
             LinkLightingToDay(day);
             RushHour rush = AddRushHour(day, spawner);
             FlipCombo combo = AddFlipCombo(day, moneyBox);
+            FeverTime fever = AddFeverTime(moldSettings, day, combo);
             Weather weather = AddWeather(day);
             NewMenu newMenu = AddNewMenu(day, spawner);
             StreetCat cat = CatBuilder.Build(catSettings, day);
@@ -128,6 +129,7 @@ namespace BungeoppangSim.Core.EditorTools
             PresenterKeys presenter = AddPresenterKeys(day, spawner, moneyBox, pause, home);
             BuildGameUI(uiSettings, day, upgrades, moneyBox, input, cam.GetComponent<FirstPersonCamera>(), sound,
                 spawner, dropper, moldSettings, pause, presenter, rush, combo, weather, newMenu, reputation, home, cat, friend, shop, workshop, phone, breadBoard, news, regulars, machine, helper, helperAdvice);
+            foreach (Component c in new Component[] { sound, Object.FindAnyObjectByType<EffectPlayer>(), Object.FindAnyObjectByType<GameUI>() }) Link(c, "fever", fever);
             ChallengeBuilder.Build(challengeSettings, day, spawner, combo, input.ChangeMaker, shop, reputation, Object.FindAnyObjectByType<GameUI>());
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -701,6 +703,24 @@ namespace BungeoppangSim.Core.EditorTools
             Prop(so, "moneyBox").objectReferenceValue = moneyBox;
             so.ApplyModifiedPropertiesWithoutUndo();
             return combo;
+        }
+
+        /// <summary>피버 타임 (콤보를 이으면 잠깐 모두 황금): 하루 진행(Game)에 붙임. 소리·반짝임·화면은 Build 끝에서 연결</summary>
+        private static FeverTime AddFeverTime(MoldSettings settings, DayManager day, FlipCombo combo)
+        {
+            var fever = day.gameObject.AddComponent<FeverTime>();
+            Link(fever, "settings", settings);
+            Link(fever, "dayManager", day);
+            Link(fever, "combo", combo);
+            return fever;
+        }
+
+        /// <summary>컴포넌트의 연결 칸 하나 채우기</summary>
+        internal static void Link(Object to, string field, Object value)
+        {
+            var so = new SerializedObject(to);
+            Prop(so, field).objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>조명이 하루 진행을 읽게 (해 질 녘 → 밤)</summary>

@@ -47,6 +47,8 @@ MonoBehaviour:
   goldenBurst: 26
   goldenSparkleRate: 9
   goldenServeBurst: 30
+  feverStartBurst: 18
+  feverSparkleRate: 7
   snowColor: {r: 1, g: 1, b: 1, a: 0.85}
   snowRate: 240
   snowSize: {x: 0.06, y: 0.13}

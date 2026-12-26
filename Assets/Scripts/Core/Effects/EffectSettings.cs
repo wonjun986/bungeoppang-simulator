@@ -81,6 +81,12 @@ namespace BungeoppangSim.Core
         [Tooltip("손님이 황금 붕어빵을 받은 순간")]
         public int goldenServeBurst = 30;
 
+        [Header("피버 타임 (틀마다, 돈 반짝임과 같은 모양·색)")]
+        [Tooltip("피버가 시작된 순간")]
+        public int feverStartBurst = 18;
+        [Tooltip("피버 동안 초당 반짝임 개수")]
+        [Range(0f, 40f)] public float feverSparkleRate = 7f;
+
         [Header("눈 (눈 오는 날, SnowFall)")]
         [Tooltip("눈송이 색 (알파 = 진하기)")]
         public Color snowColor = new Color(1f, 1f, 1f, 0.85f);
