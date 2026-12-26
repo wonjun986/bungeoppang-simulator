@@ -6,7 +6,7 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 영업 중 화면 (GameUI가 만들고 매 프레임 Tick).
-    /// 왼쪽 위 날짜 / 가운데 위 남은 시간 / 오른쪽 위 오늘 매출·목표 / 왼쪽 아래 손에 든 도구 / 아래 조작법 /
+    /// 왼쪽 위 날짜 / 가운데 위 남은 시간 / 오른쪽 위 오늘 매출·목표 (계속 장사는 목표 대신 자릿세) / 왼쪽 아래 손에 든 도구 / 아래 조작법 /
     /// 가운데 알림(하루 시작·마감·목표 달성) / 돈이 들어오면 +금액 / Esc로 커서가 풀리면 안내
     /// </summary>
     internal class HudView
@@ -32,7 +32,10 @@ namespace BungeoppangSim.Core
         private int shownStars = -1;
         private readonly Text timeText;
         private readonly Image timeFill;
+        private readonly Text salesCaption;
         private readonly Text salesText;
+        private readonly Text rentCaption;
+        private readonly Text rentText;
         private readonly Image salesFill;
         private readonly RectTransform salesPanel;
         private readonly Image toolIcon;
@@ -108,10 +111,15 @@ namespace BungeoppangSim.Core
             salesPanel = sales.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -30f), new Vector2(430f, 120f));
             UIKit.Icon(sales.transform, "Coin", UIIcons.Get(UIIcon.Coin)).rectTransform
                 .Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -14f), new Vector2(66f, 66f));
-            UIKit.Label(sales.transform, "Caption", "오늘 매출 / 목표", 22, s.text * 0.85f, TextAnchor.MiddleLeft)
-                .rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(94f, -8f), new Vector2(320f, 30f));
+            salesCaption = UIKit.Label(sales.transform, "Caption", "", 22, s.text * 0.85f, TextAnchor.MiddleLeft);
+            salesCaption.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(94f, -8f), new Vector2(320f, 30f));
             salesText = UIKit.Label(sales.transform, "Text", "", 36, s.text, TextAnchor.MiddleLeft, FontStyle.Bold);
             salesText.rectTransform.Place(new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(94f, -38f), new Vector2(326f, 46f));
+            // 계속 장사: 같은 칸 오른쪽에 자릿세 (칸 높이는 그대로. 말풍선이 HUD 바로 밑까지 옴)
+            rentCaption = UIKit.Label(sales.transform, "RentCaption", "", 22, s.text * 0.85f, TextAnchor.MiddleRight);
+            rentCaption.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -8f), new Vector2(210f, 30f));
+            rentText = UIKit.Label(sales.transform, "RentText", "", 26, s.text, TextAnchor.MiddleRight, FontStyle.Bold);
+            rentText.rectTransform.Place(new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -40f), new Vector2(150f, 44f));
             salesFill = UIKit.Bar(sales.transform, "Bar", s.barBack, s.accent);
             ((RectTransform)salesFill.transform.parent).Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(386f, 12f));
 
@@ -189,7 +197,7 @@ namespace BungeoppangSim.Core
                 targetReachedShown = false;
             }
 
-            dayText.text = $"{d.Day}일차 <size=26>/ {d.DayCount}일</size>";
+            dayText.text = d.IsEndless ? $"{d.Day}일차" : $"{d.Day}일차 <size=26>/ {d.DayCount}일</size>";
             UpdateReputation();
 
             // 남은 시간
@@ -209,18 +217,8 @@ namespace BungeoppangSim.Core
             }
             UIKit.SetFill(timeFill, d.TimeRemaining01);
 
-            // 매출
-            int sales = d.TodaySales, target = d.TodayTarget;
-            bool reached = target > 0 && sales >= target;
-            salesText.text = $"{UIKit.Won(sales)} <size=26>/ {UIKit.Won(target)}</size>";
-            salesText.color = reached ? s.good : s.text;
-            salesFill.color = reached ? s.good : s.accent;
-            UIKit.SetFill(salesFill, target > 0 ? (float)sales / target : 0f);
-            if (reached && !targetReachedShown)
-            {
-                targetReachedShown = true;
-                ShowBanner("오늘 목표 매출 달성!", s.good);
-            }
+            if (d.IsEndless) UpdateRent(d);
+            else UpdateTarget(d);
 
             FlipCombo combo = ui.Combo;
             FeverTime fever = ui.Fever;
@@ -263,11 +261,55 @@ namespace BungeoppangSim.Core
             if (escNotice.activeSelf != released) escNotice.SetActive(released);
         }
 
+        // 5일 장사·시연: 오늘 매출 / 목표
+        private void UpdateTarget(DayManager d)
+        {
+            int sales = d.TodaySales, target = d.TodayTarget;
+            bool reached = target > 0 && sales >= target;
+            salesCaption.text = "오늘 매출 / 목표";
+            salesText.text = $"{UIKit.Won(sales)} <size=26>/ {UIKit.Won(target)}</size>";
+            salesText.color = reached ? s.good : s.text;
+            rentCaption.text = rentText.text = "";
+            salesFill.color = reached ? s.good : s.accent;
+            UIKit.SetFill(salesFill, target > 0 ? (float)sales / target : 0f);
+            if (reached && !targetReachedShown)
+            {
+                targetReachedShown = true;
+                ShowBanner("오늘 목표 매출 달성!", s.good);
+            }
+        }
+
+        // 계속 장사: 오늘 매출 + 다음 자릿세 (빚이 있으면 합쳐서). 막대는 모은 돈(저금 + 오늘 매출)
+        private void UpdateRent(DayManager d)
+        {
+            salesCaption.text = "오늘 매출";
+            salesText.text = UIKit.Won(d.TodaySales);
+            salesText.color = s.text;
+            StallRent rent = ui.Rent;
+            bool on = rent != null && rent.Enabled;
+            if (!on)
+            {
+                rentCaption.text = rentText.text = "";
+                UIKit.SetFill(salesFill, 0f);
+                return;
+            }
+            int left = rent.DaysLeft(d.Day), needed = rent.Needed;
+            bool enough = rent.Gathered >= needed;
+            rentCaption.text = $"{(rent.Debt > 0 ? "빚+자릿세" : "자릿세")} {RentWhen(left)}";
+            rentText.text = UIKit.Won(needed);
+            rentText.color = enough ? s.good : left == 0 ? s.bad : s.text;
+            salesFill.color = enough ? s.good : s.accent;
+            UIKit.SetFill(salesFill, needed > 0 ? (float)rent.Gathered / needed : 1f);
+        }
+
+        /// <summary>"오늘", "내일", "3일 뒤"</summary>
+        internal static string RentWhen(int daysLeft) => daysLeft <= 0 ? "오늘" : daysLeft == 1 ? "내일" : $"{daysLeft}일 뒤";
+
         /// <summary>가운데 알림을 잠깐 띄움. seconds를 안 정하면 GameUISettings.bannerSeconds</summary>
         public void ShowBanner(string message, Color color, float seconds = 0f)
         {
             bannerText.text = message;
-            bannerPanel.rectTransform.sizeDelta = new Vector2(1000f, 110f + 40f * (message.Split('\n').Length - 1)); // 줄이 늘면 판도 높게
+            bannerPanel.rectTransform.sizeDelta = new Vector2(1000f, 110f + 43f * (message.Split('\n').Length - 1)); // 줄이 늘면 판도 높게
             bannerPanel.color = new Color(color.r * 0.55f, color.g * 0.55f, color.b * 0.55f, 0.9f);
             bannerTimer = Mathf.Max(0.1f, seconds > 0f ? seconds : s.bannerSeconds);
         }

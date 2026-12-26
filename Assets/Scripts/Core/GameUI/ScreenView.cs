@@ -6,8 +6,8 @@ namespace BungeoppangSim.Core
 {
     /// <summary>
     /// 영업 시간이 아닐 때 화면 (GameUI가 만들고 매 프레임 Tick). 게임 단계(DayManager.Phase)를 보고 바꿈.
-    /// - 시작 전: 타이틀 (게임 이름, 하는 법, 장사 시작 → StartNextDay / 시연 모드 → StartDemo). 꾸미기는 TitleScreen
-    /// - 하루 결과 (집이 있으면 집 안에서): 매출·목표·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 버튼
+    /// - 시작 전: 타이틀 (게임 이름, 하는 법, 5일 장사 → StartNextDay / 계속 장사 → StartEndless / 시연 모드 → StartDemo). 꾸미기는 TitleScreen
+    /// - 하루 결과 (집이 있으면 집 안에서): 매출·목표(계속 장사는 빚·자릿세)·손님 수·못 챙긴 돈 + 업그레이드 카드 3장 (→ UpgradeManager.Choose) 또는 다음 버튼
     /// - 클리어: 신문 (NewspaperView) → "가게 성적 보기"를 누르면 성적 (신문이 꺼져 있으면 바로 성적)
     /// - 폐업: 폐업 신문 → "가게 성적 보기"를 누르면 폐업 화면 (처음부터 → RestartGame)
     /// - 장사 중·집에 가는 길·집 안 일시정지(GamePause.IsPaused): 마우스 빠르기 막대, 계속하기 / 처음부터 다시
@@ -118,13 +118,16 @@ namespace BungeoppangSim.Core
             if (last == null) return;
 
             Heading($"{last.day}일차 장사 끝!", 64, s.accent);
-            Line($"매출 <b>{UIKit.Won(last.sales)}</b>  /  목표 {UIKit.Won(last.target)}   <color=#{Hex(s.good)}>{UIKit.Bold("달성!")}</color>", 36, s.cardText);
+            bool endless = ui.DayManager.IsEndless;
+            Line(endless ? $"매출 <b>{UIKit.Won(last.sales)}</b>"
+                : $"매출 <b>{UIKit.Won(last.sales)}</b>  /  목표 {UIKit.Won(last.target)}   <color=#{Hex(s.good)}>{UIKit.Bold("달성!")}</color>", 36, s.cardText);
             Line($"만족한 손님 {last.happyCustomers}명  ·  화나서 간 손님 {last.angryCustomers}명", 28, s.cardText);
             if (last.uncollectedLost > 0)
                 Line($"못 챙긴 돈 {UIKit.Won(last.uncollectedLost)}은 사라졌어요", 26, s.bad);
             ReputationToday();
             ChallengeToday();
             RegularHearts();
+            RentToday();
             if (ui.Shop != null && ui.Shop.Enabled && ui.DayManager.HasHome)
                 Line($"저금 <b>{UIKit.Won(ui.Shop.Savings)}</b>{SavingsUse()}", 26, s.cardText);
 
@@ -133,7 +136,9 @@ namespace BungeoppangSim.Core
             bool menuNext = ui.NewMenu != null && ui.NewMenu.IsLaunchDay(next);
             string forecast = (snowNext ? $"   <color=#{Hex(s.snow)}>{UIKit.Bold("내일은 눈 예보")}</color>" : "") +
                               (menuNext ? $"   <color=#{Hex(s.sweetPotatoColor)}>{UIKit.Bold("내일 새 메뉴 고구마 출시")}</color>" : "");
-            Line($"다음은 {next}일차  ·  목표 {UIKit.Won(ui.DayManager.TargetFor(next))}{forecast}", 28, s.cardText * 0.8f);
+            string goal = !endless ? $"  ·  목표 {UIKit.Won(ui.DayManager.TargetFor(next))}"
+                : ui.Rent != null && ui.Rent.Enabled ? $"  ·  {RentNote(next)}" : "";
+            Line($"다음은 {next}일차{goal}{forecast}", 28, s.cardText * 0.8f);
             Spacer(4f);
 
             IReadOnlyList<UpgradeOption> offers = ui.UpgradeManager.Offers;
@@ -146,6 +151,27 @@ namespace BungeoppangSim.Core
             {
                 ButtonRow((ui.DayManager.HasHome ? "확인" : "다음 날", s.accent, () => ui.DayManager.FinishResult()));
             }
+        }
+
+        // 계속 장사 하루 결과: 오늘 나간 빚·자릿세 (없으면 안 나옴)
+        private void RentToday()
+        {
+            StallRent rent = ui.Rent;
+            RentBill b = rent != null && rent.Enabled ? rent.LastBill : null;
+            if (b == null || b.day != last.day) return;
+            if (b.repaid > 0)
+                Line(b.debt == 0 || b.rent > 0 ? $"빚 {UIKit.Won(b.repaid)}을 갚았어요" : $"빚 {UIKit.Won(b.repaid)}을 갚았어요  ·  남은 빚 {UIKit.Won(b.debt)}", 28, s.good);
+            if (b.rent <= 0) return;
+            if (b.paid >= b.rent) Line($"자릿세 {UIKit.Won(b.rent)}을 냈어요", 28, s.good);
+            else Line($"자릿세 {UIKit.Won(b.rent)} 중 {UIKit.Won(b.rent - b.paid)}이 모자라요  ·  빚 {UIKit.Won(b.debt)}은 번 돈에서 먼저 갚아요", 28, s.bad);
+        }
+
+        /// <summary>계속 장사: 다음 자릿세 ("자릿세 3일 뒤 30,000원"). day는 견줄 날</summary>
+        private string RentNote(int day)
+        {
+            StallRent rent = ui.Rent;
+            string when = day == ui.DayManager.Day + 1 && rent.IsRentDay(day) ? "그날 자릿세" : $"자릿세 {HudView.RentWhen(rent.DaysLeft(day))}";
+            return $"{when} {UIKit.Won(rent.RentFor(day))}";
         }
 
         // 저금으로 할 수 있는 것 (하루 결과)
@@ -222,7 +248,8 @@ namespace BungeoppangSim.Core
             }
             else time = d.Phase == GamePhase.GoingHome ? "집에 가는 길" : d.Phase == GamePhase.AtHome ? "집에서 쉬는 중" : "마감 중";
             bool inDay = d.Phase == GamePhase.Open || d.Phase == GamePhase.Closing;
-            Line($"{d.Day}일차  ·  {time}  ·  매출 {UIKit.Won(d.TodaySales)} / {UIKit.Won(d.TodayTarget)}", 30, s.cardText);
+            string goal = !d.IsEndless ? $" / {UIKit.Won(d.TodayTarget)}" : ui.Rent != null && ui.Rent.Enabled && inDay ? $"  ·  {RentNote(d.Day)}" : "";
+            Line($"{d.Day}일차  ·  {time}  ·  매출 {UIKit.Won(d.TodaySales)}{goal}", 30, s.cardText);
             Line(inDay ? "굽기·식기·손님 인내심이 모두 멈춰 있어요. Esc를 누르면 이어서 해요" : "Esc를 누르면 이어서 해요", 26, s.cardText * 0.8f);
             Spacer(2f);
             LookSpeedRow();
@@ -236,7 +263,7 @@ namespace BungeoppangSim.Core
             if (presenter && d.Phase == GamePhase.AtHome)
                 Line("발표자 단축키  F7 걷지 않고 바로 자고 다음 날로", 22, s.cardText * 0.7f);
             if (presenter && inDay)
-                Line("발표자 단축키  F1 오늘 장사 끝내기 · F2 오늘 목표 채우기 · F4 손님 부르기 · F5 까다로운 손님 · F6 특이 주문" +
+                Line($"발표자 단축키  F1 오늘 장사 끝내기 · F2 {(d.IsEndless ? "자릿세만큼" : "오늘 목표")} 채우기 · F4 손님 부르기 · F5 까다로운 손님 · F6 특이 주문" +
                      (s.allowMoldDebug ? " · F3 틀 디버그 표시" : ""), 22, s.cardText * 0.7f);
         }
 

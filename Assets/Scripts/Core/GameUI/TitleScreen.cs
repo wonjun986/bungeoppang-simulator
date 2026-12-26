@@ -94,10 +94,13 @@ namespace BungeoppangSim.Core
 
             DaySettings ds = ui.DayManager.Settings;
             RectTransform row = UIKit.Rect("Buttons", card);
-            UIKit.Row(row.gameObject, 44f, expandWidth: false);
+            UIKit.Row(row.gameObject, 22f, expandWidth: false);
             row.Layout(preferredHeight: 124f);
-            BigButton(row, "장사 시작", $"하루 {Mathf.RoundToInt(ds.DayLength(false))}초 · {ds.DayCountFor(false)}일",
+            BigButton(row, $"{ds.DayCountFor(false)}일 장사", $"하루 {Mathf.RoundToInt(ds.DayLength(false))}초 · 날마다 목표 매출",
                 s.accent, () => ui.DayManager.StartNextDay());
+            if (ui.DayManager.Endless != null)
+                BigButton(row, "계속 장사", $"날짜 제한 없음 · {ui.DayManager.Endless.rentEveryDays}일마다 자릿세",
+                    s.snow, () => ui.DayManager.StartEndless());
             BigButton(row, "시연 모드", $"하루 {Mathf.RoundToInt(ds.DayLength(true))}초 · {ds.DayCountFor(true)}일 · 목표 낮춤",
                 s.good, () => ui.DayManager.StartDemo());
 
@@ -235,7 +238,7 @@ namespace BungeoppangSim.Core
         private void BigButton(RectTransform row, string label, string caption, Color color, System.Action action)
         {
             RectTransform holder = UIKit.Rect(label, row);
-            holder.Layout(preferredWidth: 410f);
+            holder.Layout(preferredWidth: 330f);
             holder.gameObject.AddComponent<UIHoverScale>();
 
             Image lip = UIKit.Panel(holder, "Lip", Color.Lerp(color, Color.black, 0.32f));

@@ -113,8 +113,14 @@ namespace BungeoppangSim.Core
             List<ChallengeGoal> fresh = Choices(day);
             if (fresh.Count == 0)
             {
-                used.Clear(); // 다 나왔으면 처음부터
+                used.Clear(); // 다 나왔으면 처음부터. 어제 것(Today는 아직 어제 것)만 빼고
+                if (Today != null) used.Add(Today.kind);
                 fresh = Choices(day);
+                if (fresh.Count == 0)
+                {
+                    used.Clear();
+                    fresh = Choices(day);
+                }
             }
             return fresh.Count > 0 ? fresh[UnityEngine.Random.Range(0, fresh.Count)] : null;
         }
@@ -180,7 +186,7 @@ namespace BungeoppangSim.Core
             {
                 Stars++;
                 TotalStars++;
-                bool canSave = shop != null && shop.Enabled && dayManager.HasHome && dayManager.Day < dayManager.DayCount; // 마지막 날은 저금을 쓸 데가 없음
+                bool canSave = shop != null && shop.Enabled && dayManager.HasHome && !dayManager.IsFinalDay; // 마지막 날은 저금을 쓸 데가 없음
                 int reward = canSave ? settings.RewardFor(Stars, dayManager.IsDemo) : 0;
                 if (reward > 0) shop.AddSavings(reward);
                 EarnedToday += reward;
