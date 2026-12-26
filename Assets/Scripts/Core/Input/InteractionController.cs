@@ -12,7 +12,8 @@ namespace BungeoppangSim.Core
     /// - 속 도구로 틀 클릭: 속 넣기
     /// - 굽는 틀 클릭: 뒤집기 / 굽는 틀에서 드래그: 꺼내서 바로 들고 이동
     /// - 붕어빵 드래그: 보온통·손님(IBungeoppangReceiver)에 놓으면 들어감, 빈 곳이면 가판대 위에 놓임 (붕어빵이 있는 자리면 위에 쌓임).
-    ///   대상이 거부하면(틀린 속, 꽉 참) 집었던 곳(보온통이면 보온통)으로 돌아감
+    ///   대상이 거부하거나(틀린 속, 꽉 참) 가판대 밖에 놓으면 집었던 곳(보온통이면 보온통)으로 돌아감.
+    ///   가판대를 볼 때는 조준한 자리 위에, 손님이나 옆·뒤를 볼 때는 손에 든 것처럼 눈앞에 보임
     /// - 돈 클릭: 돈통으로 날아감
     /// - 누르는 곳(ClickSpot: 집 문·이불) 클릭: 가까이 있을 때만. SpotsOnly면 이것만 반응 (집에 가는 길·집 안)
     /// </summary>
@@ -25,6 +26,8 @@ namespace BungeoppangSim.Core
         [SerializeField] private float maxRayDistance = 100f;
         [Tooltip("누른 채 마우스를 이 픽셀 이상 움직이면 클릭이 아니라 드래그(꺼내기)")]
         [SerializeField] private float dragThresholdPixels = 20f;
+        [Tooltip("이 시간(초)보다 짧게 눌렀다 떼면 고개를 돌리는 중이어도 클릭 (뒤집으려다 꺼내지 않게)")]
+        [SerializeField] private float clickSeconds = 0.12f;
         [Tooltip("거스름돈 미니게임 (없으면 지폐로 낸 돈도 바로 돈통으로)")]
         [SerializeField] private ChangeMaker changeMaker;
 
@@ -33,17 +36,32 @@ namespace BungeoppangSim.Core
         [SerializeField] private float counterHeight = 0.1f;
         [Tooltip("들고 있을 때 가판대보다 띄우는 높이")]
         [SerializeField] private float holdLift = 0.4f;
+        [Tooltip("붕어빵을 놓을 수 있는 가판대 크기의 절반 (x, z). 가판대 가운데 = 0")]
+        [SerializeField] private Vector2 counterHalfSize = new Vector2(4.4f, 1.1f);
+        [Tooltip("옆이나 뒤를 볼 때 눈앞에 들고 있는 거리 (m)")]
+        [SerializeField] private float handReach = 2.4f;
+        [Tooltip("눈앞에 들 때 조준점보다 아래로 내리는 만큼 (m, 조준한 손님이 보이게)")]
+        [SerializeField] private float handDrop = 0.35f;
+        [Tooltip("조준한 손님·고양이보다 이만큼 앞에 듦 (m)")]
+        [SerializeField] private float handGap = 0.5f;
+        [Tooltip("가판대 위 ↔ 눈앞으로 옮겨 가는 빠르기 (클수록 빠름)")]
+        [SerializeField] private float handSmoothing = 18f;
 
         private Mold pouringMold;
         private Mold pressedMold;
         // 누른 뒤 마우스가 움직인 양 (커서가 고정돼도 쓸 수 있게 위치 대신 이동량)
         private Vector2 pressMove;
+        private float pressTime;
 
         private Bungeoppang held;
         private Collider[] heldColliders;
         // 놓을 대상이 거부하면 돌아갈 곳
         private Vector3 pickupPosition;
         private Warmer pickupWarmer;
+        // 들고 있는 자리: 가판대 위인지, 눈앞이면 얼마나 멀리, 자리를 바꾼 직후 남은 차이 (부드럽게 줄어듦)
+        private bool heldOverCounter;
+        private float handDistance;
+        private Vector3 heldOffset;
 
         public HandTool CurrentTool { get; private set; } = HandTool.None;
         /// <summary>false면 마우스 입력을 무시 (영업 시간이 아닐 때, DayManager가 끔)</summary>
@@ -79,7 +97,7 @@ namespace BungeoppangSim.Core
             CancelInteraction();
         }
 
-        /// <summary>붓기·누르기·드래그 중인 조작을 끝냄 (들고 있던 붕어빵은 가판대 위에 놓임)</summary>
+        /// <summary>붓기·누르기·드래그 중인 조작을 끝냄 (들고 있던 붕어빵은 가판대 위에 놓이고, 가판대 밖이었으면 집었던 곳으로)</summary>
         public void CancelInteraction()
         {
             if (pouringMold != null) pouringMold.EndPour();
@@ -88,9 +106,12 @@ namespace BungeoppangSim.Core
             if (held != null)
             {
                 Bungeoppang b = held;
-                PlaceOnCounter(held.transform.position);
+                IBungeoppangReceiver receiver = null;
+                if (heldOverCounter && IsOverCounter(b.transform.position)) PlaceOnCounter(b.transform.position);
+                else receiver = PutBack();
+                pickupWarmer = null;
                 b.NotifyDropped();
-                DragEnded?.Invoke(b, null);
+                DragEnded?.Invoke(b, receiver);
             }
         }
 
@@ -120,24 +141,20 @@ namespace BungeoppangSim.Core
             if (mouse.leftButton.wasPressedThisFrame && (look == null || look.LockedFrame != Time.frameCount))
             {
                 pressMove = Vector2.zero;
+                pressTime = Time.unscaledTime;
                 OnPress(pos);
             }
             if (mouse.leftButton.isPressed) pressMove += mouse.delta.ReadValue();
 
             if (pressedMold != null && mouse.leftButton.isPressed &&
-                pressMove.magnitude >= dragThresholdPixels)
+                pressMove.magnitude >= dragThresholdPixels && Time.unscaledTime - pressTime >= clickSeconds)
             {
                 Bungeoppang b = pressedMold.TakeOut();
                 pressedMold = null;
                 if (b != null) StartDrag(b, null);
             }
 
-            if (held != null && TryGetCounterPoint(pos, out Vector3 point))
-            {
-                // 쌓인 붕어빵 위를 지날 때는 그 위로 띄움
-                point.y = CounterStack.RestY(held, point, counterHeight);
-                held.transform.position = point + Vector3.up * holdLift;
-            }
+            if (held != null) UpdateHeld(pos);
 
             if (mouse.leftButton.wasReleasedThisFrame) OnRelease(pos);
 
@@ -285,10 +302,75 @@ namespace BungeoppangSim.Core
             // 들고 있는 동안은 Raycast에 안 걸리게 (놓을 대상 판정용)
             heldColliders = b.GetComponentsInChildren<Collider>();
             SetHeldColliders(false);
+            heldOverCounter = true;
+            heldOffset = Vector3.zero;
             // 가판대에 쌓인 것 중 하나를 빼면 그 위의 붕어빵이 내려앉음
             if (from == null) CounterStack.Settle(b, CounterStack.BoundsOf(b), counterHeight);
             b.NotifyPickedUp();
             DragStarted?.Invoke(b);
+        }
+
+        /// <summary>들고 있는 붕어빵 자리: 가판대를 보면 조준한 곳 위, 손님이나 옆·뒤를 보면 눈앞</summary>
+        private void UpdateHeld(Vector2 screenPos)
+        {
+            float t = 1f - Mathf.Exp(-handSmoothing * Time.unscaledDeltaTime);
+            bool over = TryGetCounterPoint(screenPos, out Vector3 at) && IsOverCounter(at);
+            if (over)
+            {
+                // 쌓인 붕어빵 위를 지날 때는 그 위로 띄움
+                at.y = CounterStack.RestY(held, at, counterHeight) + holdLift;
+            }
+            else
+            {
+                Ray ray = cam.ScreenPointToRay(screenPos);
+                float want = ReachAlong(ray);
+                if (TryRaycast(screenPos, out RaycastHit hit)) want = Mathf.Min(want, hit.distance - handGap);
+                want = Mathf.Max(want, 1f);
+                handDistance = heldOverCounter ? want : Mathf.Lerp(handDistance, want, t);
+                at = ray.GetPoint(handDistance) - cam.transform.up * handDrop;
+            }
+
+            if (over != heldOverCounter)
+            {
+                heldOverCounter = over;
+                heldOffset = held.transform.position - at; // 튀지 않고 옮겨 가게
+            }
+            heldOffset *= 1f - t;
+            held.transform.position = at + heldOffset;
+        }
+
+        /// <summary>눈앞에 들 거리: 가판대 너머를 보면 가판대 앞 끝까지, 옆이나 뒤를 보면 handReach</summary>
+        private float ReachAlong(Ray ray)
+        {
+            // 위에서 본 가판대 네모를 조준 방향이 지나 나가는 곳
+            float enter = 0f, exit = float.MaxValue;
+            for (int i = 0; i < 2; i++)
+            {
+                float o = i == 0 ? ray.origin.x : ray.origin.z, d = i == 0 ? ray.direction.x : ray.direction.z, half = i == 0 ? counterHalfSize.x : counterHalfSize.y;
+                if (Mathf.Abs(d) < 0.0001f)
+                {
+                    if (Mathf.Abs(o) > half) return handReach;
+                    continue;
+                }
+                float a = (-half - o) / d, b = (half - o) / d;
+                enter = Mathf.Max(enter, Mathf.Min(a, b));
+                exit = Mathf.Min(exit, Mathf.Max(a, b));
+            }
+            return exit > enter && exit < float.MaxValue ? Mathf.Max(exit, handReach) : handReach;
+        }
+
+        private bool IsOverCounter(Vector3 p) => Mathf.Abs(p.x) <= counterHalfSize.x && Mathf.Abs(p.z) <= counterHalfSize.y;
+
+        /// <summary>집었던 곳으로 돌려놓기. 보온통에 다시 들어가면 그 보온통, 가판대 위면 null</summary>
+        private IBungeoppangReceiver PutBack()
+        {
+            if (pickupWarmer != null && pickupWarmer.TryReceive(held))
+            {
+                ReleaseHeld();
+                return pickupWarmer;
+            }
+            PlaceOnCounter(pickupPosition);
+            return null;
         }
 
         private void Drop(Vector2 screenPos)
@@ -300,35 +382,13 @@ namespace BungeoppangSim.Core
             if (TryRaycast(screenPos, out RaycastHit hit))
             {
                 var target = hit.collider.GetComponentInParent<IBungeoppangReceiver>();
-                if (target != null)
-                {
-                    if (target.TryReceive(b)) receiver = target;
-                    else rejected = true;
-                }
+                rejected = target != null && !target.TryReceive(b);
+                if (target != null && !rejected) receiver = target;
             }
 
-            if (rejected)
-            {
-                // 거부됨 (틀린 속, 꽉 찬 보온통 등) → 집었던 곳으로 돌려놓기
-                if (pickupWarmer != null && pickupWarmer.TryReceive(b))
-                {
-                    receiver = pickupWarmer;
-                    ReleaseHeld();
-                }
-                else
-                {
-                    PlaceOnCounter(pickupPosition);
-                }
-            }
-            else if (receiver == null)
-            {
-                Vector3 point = TryGetCounterPoint(screenPos, out Vector3 p) ? p : b.transform.position;
-                PlaceOnCounter(point);
-            }
-            else
-            {
-                ReleaseHeld();
-            }
+            if (receiver != null) ReleaseHeld();
+            else if (!rejected && TryGetCounterPoint(screenPos, out Vector3 point) && IsOverCounter(point)) PlaceOnCounter(point);
+            else receiver = PutBack(); // 거부됨 (틀린 속, 꽉 찬 보온통 등) 또는 가판대 밖
 
             pickupWarmer = null;
             b.NotifyDropped();
